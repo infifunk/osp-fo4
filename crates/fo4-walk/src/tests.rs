@@ -1780,3 +1780,60 @@ fn frames_of_any_length_give_whole_steps() {
     };
     assert_eq!(walk(30.0), walk(144.0));
 }
+
+/// Confirmation batch 3 (osp-f4se-measure `docs/cf3-preregistration.md`): what
+/// this controller predicts, fixed before the run, at the points the batch
+/// reads, with the batch's speeds and eye height set by the caller (the
+/// provisional values are not changed). The four key directions move at the
+/// gait's speed (the judged rule's claim); the forward and right keys together
+/// move at the gait's speed, not 2^0.5 times it (a measured point, candidate
+/// "normalised"); the eye sits the set height above the feet; and from rest
+/// the provisional gravity drops the feet g dt^2 n(n+1)/2 after n ticks (the
+/// batch measures the game's drop; the placeholder is a candidate there).
+#[test]
+fn confirm_batch_3_directions_diagonal_eye_and_drop_fixed_before_the_run() {
+    let p = Params {
+        walk_speed: 92.550_003_051_757_81,
+        run_speed: 372.980_010_986_328_1,
+        eye_height: 120.485_94,
+        ..P
+    };
+    let b = budget();
+    let mut w = World::new();
+    floor(&mut w, &b);
+    let dt = Settings::DEFAULT.tick;
+    for run_key in [false, true] {
+        let speed = if run_key { p.run_speed } else { p.walk_speed };
+        for (forward, right, scale) in [
+            (1.0, 0.0, 1.0),
+            (-1.0, 0.0, 1.0),
+            (0.0, 1.0, 1.0),
+            (0.0, -1.0, 1.0),
+            (1.0, 1.0, 1.0),
+        ] {
+            let mut c = Character::new(p, Settings::DEFAULT, [0.0, 0.0, 0.0]).unwrap();
+            c.settle(&w, 600);
+            assert!(near(c.eye()[2] - c.feet[2], 120.485_94, 1e-9));
+            let start = c.feet;
+            let input = Input {
+                forward,
+                right,
+                heading: 0.3,
+                run: run_key,
+            };
+            run(&mut c, &w, input, 120);
+            let moved = (c.feet[0] - start[0]).hypot(c.feet[1] - start[1]);
+            assert!(
+                near(moved, speed * scale * 120.0 * dt, 1e-6),
+                "run {run_key} keys ({forward}, {right}): {moved}"
+            );
+        }
+    }
+    let mut c = Character::new(p, Settings::DEFAULT, [0.0, 0.0, 80.0]).unwrap();
+    for n in 1..=24u32 {
+        c.tick(&w, Input::default());
+        let n = f64::from(n);
+        let want = 80.0 - p.gravity * dt * dt * n * (n + 1.0) / 2.0;
+        assert!(near(c.feet[2], want, 1e-6), "tick {n}: {:?}", c.feet);
+    }
+}
