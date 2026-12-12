@@ -317,20 +317,29 @@ cases where both answered). The rows of 46, 70, 71, 73, 74, 448 and 560 and the
 natives `GetFactionRank`, `ActorBase.GetSex`, `HasPerk` (actor and player) and
 `IsInFaction` are `supported` within the cases each row of
 [hypotheses.tsv](hypotheses.tsv) names; templated bases were not tested and stay
-open. The rows of 67 and 359 stay `pending` as the switch-off readings: C1
-found that the record place is not where an actor is.
+open. The row of 67 stays `pending` as the switch-off reading: C1 found that
+the record place is not where an actor is. The row of 359
+(`cond_fn_359_location_v1`, the cell's XLCN as the current location) is
+`refuted`: in one of CF1's two places (2026-12-12) the player and 3 placed
+actors stood in the cell, yet 359 for the cell's location gave 0 in 8 of 8
+reads, the current location being its parent. No model of the current location
+is registered; one needs its own measurement (docs/next-steps.md).
 
 C1's corrections and additions, each behind its own switch, off by default
-(`fo4_vm::cond::C1`; every mode, `cond_blockers` too but the keyword one). All
-four are `observed`: their models were written after the data, so the measured
-preset leaves their switches off until a confirmation run:
+(`fo4_vm::cond::C1`; every mode, `cond_blockers` too but the keyword one). Their
+models were written after the data. CF1 (results/cf1-windows-2026-12-12.json,
+2026-12-12), with its predictions fixed before the run, confirmed three on new
+subjects, places, factions and keywords: they are `supported`, and the measured
+preset turns their switches on (359's own reading, which the parent reading
+needs, stays held, so 359 stays undetermined under it). The current place is
+still `observed`, its switch off under the preset:
 
 | Switch | Rule | What C1 found | Not measured |
 | --- | --- | --- | --- |
-| `--faction-rank-not-member` (with `--cond-fn-73` or `--faction-ranks`) | `faction_rank_not_member_c1_v1` | a faction the actor does not list: -2 on both routes, 6 subjects; -1 only for a listed -1 | a faction the run removed the actor from (stays open); templates |
+| `--faction-rank-not-member` (with `--cond-fn-73` or `--faction-ranks`) | `faction_rank_not_member_c1_v1` | a faction the actor does not list: -2 on both routes, 6 subjects; -1 only for a listed -1. CF1: -2 in 20 of 20 (5 new subjects, 2 new factions) | a faction the run removed the actor from (stays open); templates |
 | `--cond-place-current` (with `--cond-fn-67` or `--cond-fn-359`) | `cond_fn_67_359_current_place_c1_v1` | the game's AI moves record actors: of two, one stood 280 units from its record position, the other in an unloaded exterior (0 for its record's place) | where the AI puts an actor: one the run has not placed (a native's move, or the caller's assumed move under `--actor-positions`) stays open |
-| `--cond-fn-359-parents` (with `--cond-fn-359`) | `cond_fn_359_parent_grandparent_c1_v1` | the parent and the grandparent of the current location give 1 (13 cases) | the great-grandparent and further up (open) |
-| `--keywords-base-form` (with `--keywords-records`; `quest_run` only) | `keyword_base_form_own_c1_v1` | `HasKeyword` on the base form of 6 subjects for a race-only keyword: 0 (on the reference: 1) | a keyword the base's own KWDA lists (answered true from the record); templates |
+| `--cond-fn-359-parents` (with `--cond-fn-359`) | `cond_fn_359_parent_grandparent_c1_v1` | the parent and the grandparent of the current location give 1 (13 cases). CF1: 24 of 24 in a new place, 12 of them parent or grandparent; in a second place the game's current location was the cell location's parent, read as this rule gives from it | the great-grandparent and further up (open) |
+| `--keywords-base-form` (with `--keywords-records`; `quest_run` only) | `keyword_base_form_own_c1_v1` | `HasKeyword` on the base form of 6 subjects for a race-only keyword: 0 (on the reference: 1). CF1: 45 of 45 on 5 new subjects, the base's own keyword 1 | templates |
 
 Function 391 (`--cond-fn-391`, `cond_fn_391_first_person_placeholder_v1`,
 pending): the public condition index list of the earlier game names it the

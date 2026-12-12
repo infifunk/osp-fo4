@@ -198,7 +198,11 @@ const MAX: u64 = 1 << 24;
 #[test]
 fn the_manifest_lists_every_published_result_and_each_copy_is_unchanged() {
     let s = sources();
-    assert_eq!(s.len(), 12, "the twelve results files published at 5033d95");
+    assert_eq!(
+        s.len(),
+        13,
+        "the twelve results files published at 5033d95 and CF1's"
+    );
     let ex = extracts();
     for r in &s {
         assert!(
@@ -829,6 +833,32 @@ fn pk1_damage_before_the_resistance_replays_three_cases() {
             engine,
             e.x(&format!("/models/rules/{at_r}/observed")),
             (0.005 * engine).max(0.011),
+        );
+    }
+}
+
+/// CF1 part B: the player's energy shots at an energy resistance R lose the
+/// same weapon's loss at 0 in the same run times `Formula::E2`'s multiplier
+/// at its typed amount T (`loss(T, R) / T`), the physical resistance not
+/// counted (the two controls), within the pre-registered 0.5 %.
+#[test]
+fn cf1_energy_losses_replay_ten_points() {
+    rows(&[("damage_typed_energy_dm1_v1", Status::Supported)]);
+    let e = Extract::new("cf1-windows-2026-12-12.json");
+    let b = "/models/B/rules/damage_typed_energy_dm1_v1";
+    for (i, weapon) in (0..10).map(|i| (i, if i < 7 { "energy" } else { "energy_alt" })) {
+        let t = e.x(&format!("{b}/weapons/{weapon}/typed_damage"));
+        let at_zero = e.x(&format!("{b}/weapons/{weapon}/reference_classes/0/loss"));
+        let r = e.x(&format!("{b}/points/{i}/er"));
+        let engine = at_zero * Formula::E2.loss(t, r).unwrap().0 / t;
+        close(
+            &format!(
+                "CF1 {weapon} R {r} physical {}",
+                e.x(&format!("{b}/points/{i}/dr"))
+            ),
+            engine,
+            e.x(&format!("{b}/points/{i}/classes/0/loss")),
+            0.005 * engine,
         );
     }
 }

@@ -756,14 +756,17 @@ pub const PENDING_FAMILIES: [&str; 4] = ["--effect", "--perk-", "--perks", "--se
 pub const CALLER: [&str; 2] = ["--perk-entry-point", "--perk-entry-points-unnamed-other"];
 
 /// The registry's `supported` rules no switch turns on: the drawing side's
-/// rules (always on in the window) and DM1's death events
+/// rules (always on in the window), DM1's energy reading (confirmed by CF1;
+/// the engine does not know which damage type is energy: the caller's
+/// `--damage-type` names it, and its loss at 0 rests on the pending
+/// `damage_player_shot_factor_two_v1`) and DM1's death events
 /// (`--damage-events` needs the fight step's `--hit-events` and
 /// `--death-events`, whose rules are pending, and carries the pending
-/// `OnHit`). IT1's sums of a container never opened and DM1's energy
-/// reading have no switch either; they are `observed`, so not listed here.
+/// `OnHit`). IT1's sums of a container never opened have no switch either;
+/// they are `observed`, so not listed here.
 /// A test fails when the registry gains a `supported` rule that is neither
 /// here nor in [`ENTRIES`].
-pub const NO_SWITCH: [&str; 11] = [
+pub const NO_SWITCH: [&str; 12] = [
     "modt_not_in_frame_v1",
     "editor_marker_hidden_v1",
     "refr_absent_xscl_identity_v1",
@@ -774,6 +777,7 @@ pub const NO_SWITCH: [&str; 11] = [
     "asset_path_data_relative_strip_v1",
     "nif_editor_marker_named_hidden_v1",
     "nif_visibility_editor_marker_hidden_v1",
+    rules::DAMAGE_TYPED_ENERGY_DM1,
     rules::DAMAGE_DEATH_EVENTS_DM1,
 ];
 
@@ -1231,7 +1235,7 @@ mod tests {
 
     /// The rules whose model was written after the data (`observed`), each
     /// with the switch that turns it on (`None`: no switch).
-    const OBSERVED: [(&str, Option<&str>); 12] = [
+    const OBSERVED: [(&str, Option<&str>); 7] = [
         (
             rules::INVENTORY_MAX_COUNT_FIRST_GAVE_AM1,
             Some("--item-list-max-count-first-gave"),
@@ -1240,12 +1244,10 @@ mod tests {
             rules::INVENTORY_WEAPON_AMMO_DIRECT_ONE_DRAW_AM1,
             Some("--item-weapon-ammo-list"),
         ),
-        (rules::DAMAGE_TYPED_ENERGY_DM1, None),
         (
             rules::DAMAGE_DEAD_AT_START_FLAG_DM1,
             Some("--damage-dead-at-start-flag"),
         ),
-        (rules::AV_LEVEL_RELATIVE_ZERO, Some("--actor-values")),
         (
             rules::EFFECT_ADDICTION_ODDS_EF1,
             Some("--effect-addiction-odds"),
@@ -1255,14 +1257,43 @@ mod tests {
             Some("--effect-conditions-continuous"),
         ),
         (rules::INVENTORY_UNOPENED_SUMS, None),
-        (
-            rules::FACTION_RANK_NOT_MEMBER_C1,
-            Some("--faction-rank-not-member"),
-        ),
-        (rules::LOCATION_PARENTS_C1, Some("--cond-fn-359-parents")),
         (rules::PLACE_CURRENT_C1, Some("--cond-place-current")),
-        (rules::KEYWORD_BASE_FORM_C1, Some("--keywords-base-form")),
     ];
+
+    /// CF1 (2026-12-12), a confirmation run with its predictions fixed
+    /// before it, brought four observed rules back to supported and the
+    /// floor of relative levels to supported: the preset turns them on.
+    /// Function 359's own reading (`cond_fn_359_location_v1`, the cell's
+    /// location as the current one) is refuted and held, so the parent
+    /// reading never answers alone under the preset. DM1's energy reading,
+    /// confirmed too, has no switch.
+    #[test]
+    fn the_preset_turns_on_the_rules_cf1_confirmed() {
+        let mut a = locals();
+        a.push(FLAG.into());
+        let m = Measured::expand(&mut a).unwrap().unwrap();
+        for (r, flag) in [
+            (rules::LOCATION_PARENTS_C1, "--cond-fn-359-parents"),
+            (
+                rules::FACTION_RANK_NOT_MEMBER_C1,
+                "--faction-rank-not-member",
+            ),
+            (rules::KEYWORD_BASE_FORM_C1, "--keywords-base-form"),
+            (rules::AV_LEVEL_RELATIVE_ZERO, "--actor-values"),
+            (rules::AV_LEVEL_RELATIVE_FLOOR, "--av-level-relative-floor"),
+        ] {
+            assert!(supported(r), "{r}");
+            assert!(m.rules_on.iter().any(|(_, x)| *x == r), "{r} is off");
+            assert!(m.on.contains(&flag), "{flag} is off");
+            assert!(!m.held.holds(r), "{r} is held");
+        }
+        assert!(m.on.contains(&"--cond-fn-359"));
+        assert!(m.held.holds(rules::COND_FN_359_LOCATION));
+        assert_eq!(rules::status(rules::COND_FN_359_LOCATION), Some("refuted"));
+        assert!(supported(rules::DAMAGE_TYPED_ENERGY_DM1));
+        assert!(NO_SWITCH.contains(&rules::DAMAGE_TYPED_ENERGY_DM1));
+        assert!(!supported(rules::PLACE_CURRENT_C1));
+    }
 
     #[test]
     fn the_preset_turns_on_no_observed_rule() {

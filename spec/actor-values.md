@@ -70,7 +70,7 @@ fixed the decision rules before the runs):
 | `av_xp_level_curve_v1` | the total XP to obtain level L is 200(L-1) + 75(L-1)(L-2)/2; the XP actor value is a running total of the XP given; the level is the highest L whose total it reaches | exact at all 101 levels 1 to 101 in both parts; 10 of 10 console steps: 199 gives 1, 200 gives 2, 474 gives 2, 475 gives 3, 5,476 gives 11 |
 | `av_reward_xp_av1_v1` | `Game.RewardPlayerXP(N, direct)`: N when direct, else N(1 + 0.03I), I the Intelligence, a float never rounded | 8 of 8 rewards; 17 at I 1 gave 17.51, 2 at I 10 gave 2.60, 3 at I 1 gave 3.09 |
 | `av_value_layers_av1_v1` | value = base + modifier - damage; `SetValue` sets the base (maximum moves, damage kept), `DamageValue` lowers the value, `RestoreValue` raises it at most to no damage, `ModValue` moves the maximum and the value, not the base | 2 actors x 2 values x 8 steps, every step agreeing; whether `ModValue`'s modifier is the permanent or the temporary one cannot be told by these reads, and the store keeps one modifier |
-| `av_level_relative_zero_av1_v1` | a relative level is not raised to 1 (`observed`: the model was written after the data; the measured preset holds it) | a word of 750 at player level 1 reads 0 |
+| `av_level_relative_zero_av1_v1` | a relative level is not raised to 1 (written after AV1's data; confirmed by CF1, 2026-12-12, with the prediction fixed before the run) | a word of 750 at player level 1 reads 0; CF1: 11 new bases at level 1, 0 in 11 of 11 |
 
 Measured (`supported`), from the published DM1 (same repository,
 `results/dm1-windows-2026-12-06.json`, commit 5f2c8f7, sha256
@@ -114,7 +114,7 @@ Pending (`spec/hypotheses.tsv`, with what would settle each):
 | `av_base_avif_default_v1` | with no PRPS entry, the AVIF's NAM0. AV1: 43 of 45 unlisted rows, every NPC row among them; two player resistances read 5 and 10 where the default is 0 |
 | `av_level_record_v1` | an actor's level is its base's ACBS u16 at 6 (bit 7 clear); the player's start level is its base's |
 | `av_level_relative_v1` | bit 7 set: the player's level times the word in thousandths, bounded by the u16 at 8 as written and at 10 when not 0; a result that is not whole is left undetermined |
-| `av_level_relative_floor_v1` | a relative level that is not whole is rounded down (`--av-level-relative-floor`). AV1 saw floor with the bounds as written at 170 of 170 points of 10 actors after the run; not judged |
+| `av_level_relative_floor_v1` | a relative level that is not whole is rounded down (`--av-level-relative-floor`). AV1 saw floor with the bounds as written at 170 of 170 points of 10 actors after the run; not judged. CF1 (2026-12-12) pre-registered it and read it at 33 of 33 points (player levels 13, 17, 26 on 11 new bases); `supported` since (the prediction was fixed before the run) |
 | `av_natives_store_v1` | `GetValue`, `GetBaseValue`, `SetValue`, `DamageValue`, `RestoreValue`, `ModValue`, `GetLevel` and `RewardPlayerXP` read and change the store |
 | `cond_fn_14_actor_value_v1`, `cond_fn_80_level_v1` | functions 14 and 80 compare the store's value and level of the run-on subject |
 | `av_set_by_caller_v1` | the caller's `--player-level` and `--set-actor-value` (the situation's `level` and `av`) |

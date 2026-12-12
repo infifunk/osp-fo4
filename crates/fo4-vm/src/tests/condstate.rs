@@ -493,10 +493,14 @@ fn the_state_functions_are_off_by_default_and_each_names_its_pending_rule() {
     assert_eq!(t, Truth::True);
     assert!(!used.contains(rules::COND_FN_74_RUN_VALUE));
     // Every rule the step names is registered, pending or measured.
-    // (C1 moved those it confirmed to the measured list.)
+    // (C1 moved those it confirmed to the measured list.) CF1 refuted 359's
+    // own reading (the cell's location as the current one); its switch
+    // stays, read only under hypotheses.
     for (_, r) in STATE {
         assert!(
-            rules::ALL.contains(&r) || rules::MEASURED.contains(&r),
+            rules::ALL.contains(&r)
+                || rules::MEASURED.contains(&r)
+                || (r == rules::COND_FN_359_LOCATION && rules::status(r) == Some("refuted")),
             "{r}"
         );
     }

@@ -662,6 +662,8 @@ fn the_measured_rules_are_supported_and_listed_apart_from_the_pending() {
             "ef1-windows-2026-12-06.json"
         } else if rules::MEASURED_PK1.contains(&r) {
             "pk1-windows-2026-12-06.json"
+        } else if rules::MEASURED_CF1.contains(&r) {
+            "cf1-windows-2026-12-12.json"
         } else {
             "e1-windows-2026-12-05.json"
         };
@@ -678,7 +680,6 @@ fn the_measured_rules_are_supported_and_listed_apart_from_the_pending() {
     for r in [
         rules::AV_DERIVED_OUTSIDE_E1,
         rules::AV_LEVEL_RELATIVE,
-        rules::AV_LEVEL_RELATIVE_FLOOR,
         rules::AV_NPC_ATTRIBUTES_PLUS_FOUR,
         rules::AV_BASE_RECORDS,
         rules::AV_BASE_AVIF_DEFAULT,

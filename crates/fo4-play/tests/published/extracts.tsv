@@ -1,4 +1,4 @@
-# Numbers copied from results files of the measuring repository (osp-f4se-measure at 5033d95) that
+# Numbers copied from results files of the measuring repository (osp-f4se-measure at 5033d95; CF1's at 263d65e) that
 # cannot be copied whole (they also hold names). One number a line: the file, the JSON pointer into it
 # and the value. Checked against a checkout of that repository by the ignored test
 # extracts_match_their_published_sources (OSP_F4SE_MEASURE_RESULTS names its results directory).
@@ -126,3 +126,37 @@ pk1-windows-2026-12-06.json	/models/rules/perk_fn_1_set_v1/cases/B:taken_set_r0/
 pk1-windows-2026-12-06.json	/models/rules/perk_damage_taken_after_loss_v1/cases/B:taken_set_r50/observed	3.5664
 pk1-windows-2026-12-06.json	/models/rules/perk_run_actors_v1/cases/B:placed_r0/observed	8.25
 pk1-windows-2026-12-06.json	/models/rules/perk_damage_dealt_before_resistance_v1/cases/B:placed_r50/observed	2.1385
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/weapons/energy/typed_damage	24
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/weapons/energy/reference_classes/0/loss	48.0
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/weapons/energy_alt/typed_damage	21
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/weapons/energy_alt/reference_classes/0/loss	42.0
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/0/dr	0
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/0/er	2
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/0/classes/0/loss	47.52
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/1/dr	0
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/1/er	25
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/1/classes/0/loss	23.6616
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/2/dr	0
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/2/er	75
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/2/classes/0/loss	15.8451
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/3/dr	0
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/3/er	300
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/3/classes/0/loss	9.553
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/4/dr	0
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/4/er	20000
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/4/classes/0/loss	2.4
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/5/dr	200
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/5/er	0
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/5/classes/0/loss	48.0
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/6/dr	100
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/6/er	25
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/6/classes/0/loss	23.6616
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/7/dr	0
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/7/er	5
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/7/classes/0/loss	35.4821
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/8/dr	0
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/8/er	40
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/8/classes/0/loss	16.6104
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/9/dr	0
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/9/er	150
+cf1-windows-2026-12-12.json	/models/B/rules/damage_typed_energy_dm1_v1/points/9/classes/0/loss	10.2532

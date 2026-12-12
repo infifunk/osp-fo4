@@ -169,7 +169,7 @@ pub const XESP_BIT1: &str = "xesp_flag_bit1_not_presence_v1";
 pub const XESP_PROPAGATES: &str = "xesp_script_change_propagates_v1";
 
 /// Every rule above.
-pub const ALL: [&str; 280] = [
+pub const ALL: [&str; 278] = [
     ARITHMETIC,
     COMPARE,
     NOT_COPY_CAST,
@@ -389,7 +389,6 @@ pub const ALL: [&str; 280] = [
     AV_BASE_AVIF_DEFAULT,
     AV_LEVEL_RECORD,
     AV_LEVEL_RELATIVE,
-    AV_LEVEL_RELATIVE_FLOOR,
     AV_NPC_ATTRIBUTES_PLUS_FOUR,
     AV_DERIVED_OUTSIDE_E1,
     AV_NATIVES,
@@ -415,7 +414,6 @@ pub const ALL: [&str; 280] = [
     COLLECTION_UNFILLED_EMPTY,
     COND_FN_45_DETECTION,
     COND_FN_67_CELL,
-    COND_FN_359_LOCATION,
     DAMAGE_HIT_HEALTH,
     DAMAGE_PHYSICAL_OUTSIDE,
     DAMAGE_REDUCTION_BOUNDS,
@@ -458,10 +456,12 @@ pub const ALL: [&str; 280] = [
 /// a156b5d), of IT1, E2, C1, AL1, DM1, AM1 and EF1 (`MEASURED_IT1`,
 /// `MEASURED_E2`, `MEASURED_C1`, `MEASURED_AL1`, `MEASURED_DM1`,
 /// `MEASURED_AM1`, `MEASURED_EF1`) and of PK1 (`MEASURED_PK1`), kept apart
-/// from [`ALL`], whose rules are pending. Twelve of them are `observed`, not
+/// from [`ALL`], whose rules are pending, and the floor of relative levels
+/// CF1 confirmed (`MEASURED_CF1`). Seven of them are `observed`, not
 /// `supported`: seen in the running game, their model written after the
-/// data, awaiting a confirmation run (`crate::preset` holds them).
-pub const MEASURED: [&str; 83] = [
+/// data, awaiting a confirmation run (`crate::preset` holds them); CF1, the
+/// first such run, confirmed five of the twelve first marked so.
+pub const MEASURED: [&str; 84] = [
     AV_PLAYER_HEALTH_E1,
     AV_PLAYER_ACTION_POINTS_E1,
     AV_PLAYER_CARRY_WEIGHT_E1,
@@ -545,6 +545,7 @@ pub const MEASURED: [&str; 83] = [
     PERK_XP_GAIN_NOT_DIRECT_PK1,
     PERK_ENTRY_ORDER_DESCENDING_PK1,
     PERK_DAMAGE_TAKEN_BEFORE_RESISTANCE_PK1,
+    AV_LEVEL_RELATIVE_FLOOR,
 ];
 
 /// The rules of [`MEASURED`] that PK1 measured
@@ -672,6 +673,12 @@ pub const MEASURED_C1: [&str; 17] = [
     KEYWORD_BASE_FORM_C1,
     INVENTORY_TEMPLATE_INVENTORY_OWN_C1,
 ];
+
+/// The rules of [`MEASURED`] that CF1 measured first
+/// (results/cf1-windows-2026-12-12.json of the measuring repository at
+/// commit 263d65e, predictions fixed before the run). CF1 also confirmed
+/// rules of C1, AV1 and DM1, which stay in their lists.
+pub const MEASURED_CF1: [&str; 1] = [AV_LEVEL_RELATIVE_FLOOR];
 
 /// The rules of [`MEASURED`] that AV1 measured.
 pub const MEASURED_AV1: [&str; 4] = [
