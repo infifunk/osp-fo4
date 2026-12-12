@@ -1291,3 +1291,31 @@ fn dm1_rules_are_registered_measured_or_pending_as_the_data_allows() {
         assert_eq!(rules::status(r), Some("refuted"), "{r}");
     }
 }
+
+/// Confirmation batch 1 (osp-f4se-measure `docs/cf1.md`, rule
+/// `damage_typed_energy_dm1_v1`): the multipliers the pre-registration
+/// fixes before the run, from the function the typed path calls
+/// (`Formula::loss` at the settings the run reads, E2's), at points DM1 did
+/// not read: the record's typed amount T 24 at energy resistance 2, 25, 75,
+/// 300 and 20000, and T 21 at 5, 40 and 150. The predicted loss is the
+/// same weapon's loss at 0 in the same run times the multiplier.
+#[test]
+fn confirm_batch_1_energy_multipliers_fixed_before_the_run() {
+    let points: [(f64, f64, f64, bool); 8] = [
+        (24.0, 2.0, 0.990_000, true),
+        (24.0, 25.0, 0.492_949, false),
+        (24.0, 75.0, 0.330_106, false),
+        (24.0, 300.0, 0.199_022, false),
+        (24.0, 20000.0, 0.050_000, true),
+        (21.0, 5.0, 0.844_811, false),
+        (21.0, 40.0, 0.395_486, false),
+        (21.0, 150.0, 0.244_124, false),
+    ];
+    for (t, r, m, bound) in points {
+        let (loss, held) = Formula::E2.loss(t, r).unwrap();
+        assert!((loss / t - m).abs() < 5e-7, "T {t} R {r}: {}", loss / t);
+        assert_eq!(held, bound, "T {t} R {r}");
+    }
+    // At resistance 0 the loss is the amount itself.
+    assert_eq!(Formula::E2.loss(24.0, 0.0).unwrap(), (24.0, false));
+}

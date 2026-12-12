@@ -41,6 +41,9 @@ const CELL: u32 = 0x930;
 const A_REL: u32 = 0x931;
 const A_TPL: u32 = 0x932;
 const R_OBJ: u32 = 0x933;
+/// Level relative to the player: 0.75 times, bounds 0 and 0 (as written).
+const REL750: u32 = 0x924;
+const A_REL750: u32 = 0x934;
 const STAT: u32 = 0x940;
 
 fn w(v: u32) -> Vec<u8> {
@@ -115,6 +118,16 @@ fn store() -> Store {
         ),
         record(
             b"NPC_",
+            REL750,
+            &[
+                sub(b"EDID", b"Q\0"),
+                acbs(stats::LEVEL_RELATIVE, 750, 0, 0),
+                sub(b"RNAM", &w(RACE)),
+            ]
+            .concat(),
+        ),
+        record(
+            b"NPC_",
             TPL,
             &[
                 sub(b"EDID", b"T\0"),
@@ -140,6 +153,7 @@ fn store() -> Store {
     let refs = [
         record(b"ACHR", A_REL, &sub(b"NAME", &w(REL))),
         record(b"ACHR", A_TPL, &sub(b"NAME", &w(TPL))),
+        record(b"ACHR", A_REL750, &sub(b"NAME", &w(REL750))),
         record(b"REFR", R_OBJ, &sub(b"NAME", &w(STAT))),
     ]
     .concat();
@@ -400,6 +414,38 @@ fn levels_are_the_players_state_or_the_base_words_relative_ones_clamped() {
     assert!(a
         .level(&s, max, &Holder::Ref(key(A_TPL)), &mut used)
         .is_err());
+}
+
+/// Confirmation batch 1 (osp-f4se-measure `docs/cf1.md`, rule
+/// `av_level_relative_zero_av1_v1`, with the pending
+/// `av_level_relative_floor_v1` under its switch): the levels the
+/// pre-registration fixes before the run for a base with the relative flag,
+/// word 750 and bounds 0 and 0 (the only relative word below 1000 among
+/// the untemplated bases of the first master), at player levels 1, 13, 17
+/// and 26. Only level 1 rests on the lower bound 0 staying 0.
+#[test]
+fn confirm_batch_1_relative_750_levels_fixed_before_the_run() {
+    let s = store();
+    let max = 1 << 24;
+    let mut used = Used::new();
+    let mut a = avs(&s, &mut used);
+    a.relative_floor = true;
+    let rel = Holder::Ref(key(A_REL750));
+    for (player, want) in [(1, 0), (13, 9), (17, 12), (26, 19)] {
+        a.player_level = Some(player);
+        let mut used = Used::new();
+        assert_eq!(
+            a.level(&s, max, &rel, &mut used),
+            Ok(want),
+            "player level {player}"
+        );
+        assert_eq!(
+            used.contains(rules::AV_LEVEL_RELATIVE_ZERO),
+            want < 1,
+            "player level {player}"
+        );
+        assert!(used.contains(rules::AV_LEVEL_RELATIVE_FLOOR));
+    }
 }
 
 fn ctda(function: u16, value: f32, p1: u32, run_on: u32, reference: u32) -> Ctda {
