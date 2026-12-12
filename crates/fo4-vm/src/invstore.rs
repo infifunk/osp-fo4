@@ -1815,8 +1815,10 @@ impl Inventories {
     /// The value `who` holds: the sum over what it holds of the count times
     /// the record's value, open as [`Inventories::carried_weight`] is. For a
     /// container never opened IT1 found the game's weight and value equal
-    /// to these sums over the record's fixed entries
-    /// (`inventory_unopened_container_sums_it1_v1`).
+    /// to these sums over the record's fixed entries, but CF2 refuted that
+    /// as written (`inventory_unopened_container_sums_it1_v1`): 5 of 19
+    /// such containers differed, so these sums are the engine's start rule
+    /// (pending), not the game's reading.
     pub fn held_value(
         &mut self,
         store: &Store,

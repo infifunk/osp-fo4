@@ -323,9 +323,10 @@ fn confirm_batch_2_containers_never_opened_fixed_before_the_run() {
         m.held_value(&s, MAX, &fixed, Some(&mut a), &mut used),
         Ok(28)
     );
+    // Refuted as written by CF2's part A (5 of 19 differed).
     assert_eq!(
         rules::status(rules::INVENTORY_UNOPENED_SUMS),
-        Some("observed")
+        Some("refuted")
     );
     // With a leveled list: the engine draws it when the run first asks
     // (`inventory_unopened_container_counts_v1`, pending): the fixed sums

@@ -4463,24 +4463,24 @@ edit, and a file of switches would be a hand list that drifts.
   inventory model and its readings, the damage model and its readings, the conditions state step's
   `--cond-fn-N`, C1's readings, the base readings of the run state, AL1's readings of the alias search, AL1's
   quest starts and globals), the rules it turns on and the switches it needs. A switch with a `supported` rule is
-  on, and so is every switch it needs, closed. With today's registry (87 `supported`, 7 `observed`) and every
-  value only the caller gives: 75 rules on, by model actor values 10, inventories 9, damage 6, conditions state
-  step 10, C1 readings 3, base readings 5, alias search 3, effects 14, perks 13, quest starts and globals 2; 33
-  pending, observed or refuted rules held; 69 switches on (80 rules and 74 switches before 12 rules moved to
+  on, and so is every switch it needs, closed. With today's registry (89 `supported`, 4 `observed`) and every
+  value only the caller gives: 77 rules on, by model actor values 10, inventories 11, damage 6, conditions state
+  step 10, C1 readings 3, base readings 5, alias search 3, effects 14, perks 13, quest starts and globals 2; 32
+  pending, observed or refuted rules held; 70 switches on (80 rules and 74 switches before 12 rules moved to
   `observed` on 2026-12-12, 70 and 64 after; CF1's confirmation run of the same day brought 5 of them back to
-  `supported` and confirmed the floor of relative levels). DM1's
+  `supported` and confirmed the floor of relative levels, 75 and 69; CF2's brought AM1's one draw a unit given
+  directly and first-gave back, 77 and 70, and refuted IT1's sums of a container never opened). DM1's
   `--damage-formula-dm1` needs the caller's `--damage-settings` (the four game settings' editor IDs, which name
   the person's records): without them it stays off, one rule and one switch fewer. The 12 `supported` rules
   without a switch are the drawing side's 10 (always on in the window), DM1's energy reading (the engine does not
   know which damage type is energy, and its loss at 0 rests on the pending factor two) and DM1's death events
   (`--damage-events` needs the fight step's pending switches) (`preset::NO_SWITCH`). IT1's sums of a container
-  never opened have no switch either and are `observed`.
+  never opened had no switch either; CF2 refuted them.
 - **Held parts.** The models those rules sit in have pending parts: an inventory starts from the records
   (`inventory_start_records_v1`), the store's values start from the records (`av_base_records_v1`) and its
   natives are `av_natives_store_v1`, a hit's loss is taken off the health by `damage_hit_health_damage_v1`,
   function 359 under C1's parent reading rests on the state step's own reading (`cond_fn_359_location_v1`, the
-  cell's XLCN as the current location, refuted by CF1: every answer of 359 stays undetermined), the one draw of ammo of a weapon given directly
-  (`inventory_weapon_ammo_direct_one_draw_am1_v1`) is `observed`, and the alias search
+  cell's XLCN as the current location, refuted by CF1: every answer of 359 stays undetermined), and the alias search
   under AL1's readings is `quest_alias_match_conditions_v1` with functions 561 and 562 (a searched alias's fill
   stays undetermined; the one answer given is AL1's measured case, a searched reference alias with the In Loaded
   Area bit that no candidate stood near when its quest started: empty, which needs only the candidates the
@@ -4495,7 +4495,7 @@ edit, and a file of switches would be a hand list that drifts.
   relied on (its `preset` lines, `check: ...`).
 - **Refused beside it**: the switches of pending rules of those models (`--item-equip-settle`, the damage model's
   pending readings, `--cond-fn-45`, `--cond-fn-67`, `--av-npc-attributes-plus-four`, the
-  switches whose rule is `observed`: C1's current place (`--cond-place-current`), `--item-list-max-count-first-gave`,
+  switches whose rule is `observed`: C1's current place (`--cond-place-current`),
   `--damage-dead-at-start-flag`, `--effect-conditions-continuous`, `--effect-addiction-odds`; the caller's `--set-item-count`,
   `--set-actor-value`, `--player-level`), and the effect and perk models whole (`--effect*`, `--perks`,
   `--perk-*`, `--set-perk`), every rule of which is pending. The run's other switches (the opening's) are the

@@ -457,11 +457,13 @@ pub const ALL: [&str; 278] = [
 /// `MEASURED_E2`, `MEASURED_C1`, `MEASURED_AL1`, `MEASURED_DM1`,
 /// `MEASURED_AM1`, `MEASURED_EF1`) and of PK1 (`MEASURED_PK1`), kept apart
 /// from [`ALL`], whose rules are pending, and the floor of relative levels
-/// CF1 confirmed (`MEASURED_CF1`). Seven of them are `observed`, not
+/// CF1 confirmed (`MEASURED_CF1`). Four of them are `observed`, not
 /// `supported`: seen in the running game, their model written after the
 /// data, awaiting a confirmation run (`crate::preset` holds them); CF1, the
-/// first such run, confirmed five of the twelve first marked so.
-pub const MEASURED: [&str; 84] = [
+/// first such run, confirmed five of the twelve first marked so and CF2 two
+/// more. CF2 refuted IT1's sums of a container never opened
+/// (`inventory_unopened_container_sums_it1_v1`), which left this list.
+pub const MEASURED: [&str; 83] = [
     AV_PLAYER_HEALTH_E1,
     AV_PLAYER_ACTION_POINTS_E1,
     AV_PLAYER_CARRY_WEIGHT_E1,
@@ -474,7 +476,6 @@ pub const MEASURED: [&str; 84] = [
     INVENTORY_MAX_COUNT_FIRST,
     INVENTORY_FIELDS_NO_EFFECT,
     INVENTORY_TEMPLATE_OWN,
-    INVENTORY_UNOPENED_SUMS,
     INVENTORY_OVER_ENCUMBERED,
     DAMAGE_PHYSICAL_E2,
     COND_FN_46_RUN_DEAD,
@@ -639,14 +640,14 @@ pub const MEASURED_AL1: [&str; 5] = [
 pub const MEASURED_E2: [&str; 1] = [DAMAGE_PHYSICAL_E2];
 
 /// The rules of [`MEASURED`] that IT1 measured (results/it1-windows-2026-12-05.json
-/// of the measuring repository at commit 073b9cd).
-pub const MEASURED_IT1: [&str; 7] = [
+/// of the measuring repository at commit 073b9cd), less the sums of a
+/// container never opened, which CF2 refuted.
+pub const MEASURED_IT1: [&str; 6] = [
     INVENTORY_ENTRY_CHANCE,
     INVENTORY_LIST_GLOBAL,
     INVENTORY_MAX_COUNT_FIRST,
     INVENTORY_FIELDS_NO_EFFECT,
     INVENTORY_TEMPLATE_OWN,
-    INVENTORY_UNOPENED_SUMS,
     INVENTORY_OVER_ENCUMBERED,
 ];
 
@@ -1401,6 +1402,8 @@ pub const INVENTORY_LISTED_WEAPON_AMMO: &str = "inventory_listed_weapon_ammo_it1
 pub const INVENTORY_TEMPLATE_OWN: &str = "inventory_template_no_inventory_bit_own_it1_v1";
 /// IT1: a container never opened weighs, and is worth, the sums of count
 /// times the record's weight and value over its record's fixed entries.
+/// Refuted as written by CF2 (5 of 19 such containers differed); no
+/// replacement, and no code answers by it.
 pub const INVENTORY_UNOPENED_SUMS: &str = "inventory_unopened_container_sums_it1_v1";
 /// IT1 (`--item-over-encumbered`): the player is over-encumbered when the
 /// carried weight is greater than the carry weight (equal is not), and the

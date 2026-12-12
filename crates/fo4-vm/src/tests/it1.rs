@@ -702,7 +702,7 @@ fn a_templated_base_without_the_inventory_bit_holds_its_own_entries() {
 }
 
 #[test]
-fn a_never_opened_containers_weight_and_value_are_its_records_sums() {
+fn a_never_opened_containers_weight_and_value_by_the_start_rule_are_its_records_sums() {
     let s = store();
     let mut used = Used::new();
     let mut a = avs();
@@ -714,9 +714,10 @@ fn a_never_opened_containers_weight_and_value_are_its_records_sums() {
         Ok(4.5)
     );
     assert_eq!(m.held_value(&s, MAX, &c, Some(&mut a), &mut used), Ok(25));
+    // IT1's reading of these sums as the game's was refuted by CF2.
     assert_eq!(
         rules::status(rules::INVENTORY_UNOPENED_SUMS),
-        Some("observed")
+        Some("refuted")
     );
 }
 
