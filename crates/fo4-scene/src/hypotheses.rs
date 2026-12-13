@@ -1071,6 +1071,22 @@ mod tests {
         assert_eq!(status("not_a_registered_rule"), None);
     }
     #[test]
+    fn cf14s_judged_reading_of_a_dead_actor_left_out_is_refuted_and_not_relied_on() {
+        // CF14 version 2: the bodies of the three actors killed by Kill
+        // stayed enabled and 3D loaded 30 s after their death. The switch
+        // stays as the refuted alternative; no level relies on it, and the
+        // lying placeholder (where the body lies) stays pending.
+        assert_eq!(status(TIMELINE_DEAD_LEFT_OUT), Some(Status::Refuted));
+        for level in [
+            crate::RuleLevel::Facts,
+            crate::RuleLevel::Measured,
+            crate::RuleLevel::Hypotheses,
+        ] {
+            assert!(!usable_at(TIMELINE_DEAD_LEFT_OUT, level));
+        }
+        assert_eq!(status(TIMELINE_DEAD_LYING), Some(Status::Pending));
+    }
+    #[test]
     fn record_field_rules_cover_only_the_measured_fields() {
         let e = |code: &str, found: &str| Error::new(code, "synthetic", 0, "known", found);
         for (code, found, rule) in [
