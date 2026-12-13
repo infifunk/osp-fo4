@@ -102,7 +102,7 @@ answers 0.
 | `av_set_by_caller_v1` | the console's setlevel and setav: 6 of 6 levels, 18 of 18 attribute bases at the values set | actor values other than attributes |
 
 The store takes A and S from its own value of the actor's attribute: the
-caller's value, or the listed sum plus 4 under the pending
+caller's value, or the listed sum plus 4 under the waiting
 `--av-npc-attributes-plus-four`; otherwise the derived value stays open, and
 the measured preset holds it. NPC health stays without a rule: E1's player
 formula fails for all six; the listed sum holds for four (levels 5 to 14); two
@@ -126,10 +126,12 @@ Pending (`spec/hypotheses.tsv`, with what would settle each):
 | Rule | What it assumes |
 | --- | --- |
 | `av_base_records_v1` | an actor's base value is the sum of its race's and its untemplated base's PRPS values for that actor value. AV1 agreed on 37 of 75 listed rows; the NPC attributes (below), one creature's heal-rate multiplier (200 for 100 listed) and one player value (1 for 0.5) did not |
-| `av_npc_attributes_plus_four_v1` | an NPC's listed attribute reads the listed sum plus 4 (AV1, 35 rows of 5 actors, observed after the run; the source of the 4 is not identified). Off by default (`--av-npc-attributes-plus-four`): without it an NPC's seven attributes are open. NPC action points and carry weight are DM1's (above); NPC health has no rule and stays open |
-| `av_level_record_v1` | an actor's level is its base's ACBS u16 at 6 (bit 7 clear); the player's start level is its base's |
 | `av_level_relative_floor_v1` | a relative level that is not whole is rounded down (`--av-level-relative-floor`). AV1 saw floor with the bounds as written at 170 of 170 points of 10 actors after the run; not judged. CF1 (2026-12-12) pre-registered it and read it at 33 of 33 points (player levels 13, 17, 26 on 11 new bases); `supported` since (the prediction was fixed before the run) |
-| `cond_fn_14_actor_value_v1`, `cond_fn_80_level_v1` | functions 14 and 80 compare the store's value and level of the run-on subject |
+| `cond_fn_80_level_v1` | function 80 compares the store's level of the run-on subject |
+
+Measured by confirmation runs (`spec/hypotheses.tsv` cites each): `av_level_record_v1` (CF10, 8 of 8 at the level
+the base stores, level 6 only), `av_npc_attributes_plus_four_v1` (CF10, on bases with ACBS bit 0x10 set; in
+`preset::WAITING`, since its switch answers every base) and `cond_fn_14_actor_value_v1` (CF12, the player only).
 
 Left out, each with its reason in the answer: every other derived value or
 contribution (perks, effects, equipment, regeneration, radiation, damage
