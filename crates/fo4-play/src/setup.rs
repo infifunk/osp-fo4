@@ -433,6 +433,17 @@ pub fn measured_run_args(fn70: &[String]) -> String {
             fn70.len()
         ));
     }
+    // The run's values the data did not give, as in opening.run.args: the
+    // person adds them to the -MeasuredLocal file (`--player-base` first,
+    // without which the lines above are refused).
+    for (i, (lines, _, _)) in MISSING.iter().enumerate() {
+        if lines.contains("the run's") {
+            s.push_str(&format!(
+                "# missing (MISSING.txt, item {}): {lines}\n",
+                i + 1
+            ));
+        }
+    }
     s
 }
 
@@ -1018,6 +1029,15 @@ mod tests {
         assert!(!lines.contains(&"--cond-70-player-sex-for"));
         assert!(s.contains("1 quest lines of --cond-70-player-sex-for"));
         assert!(lines.contains(&"--player-base-object") && lines.contains(&"--keywords-records"));
+        // The run's missing values are named as in opening.run.args.
+        let notes = |x: &str| {
+            x.lines()
+                .filter(|l| l.starts_with("# missing (MISSING.txt"))
+                .map(String::from)
+                .collect::<Vec<_>>()
+        };
+        assert!(!notes(&full).is_empty());
+        assert_eq!(notes(&s), notes(&full));
     }
 
     #[test]
