@@ -1252,7 +1252,7 @@ mod tests {
 
     /// The rules whose model was written after the data (`observed`), each
     /// with the switch that turns it on (`None`: no switch).
-    const OBSERVED: [(&str, Option<&str>); 8] = [
+    const OBSERVED: [(&str, Option<&str>); 10] = [
         (
             rules::EFFECT_CONDITIONS_CONTINUOUS_EF1,
             Some("--effect-conditions-continuous"),
@@ -1270,6 +1270,10 @@ mod tests {
         // container's totals stay the same within a run.
         ("perk_remove_one_takes_all_cf6_v1", None),
         ("inventory_container_draw_kept_in_run_cf6_v1", None),
+        // CF7's first judged container readings: one draw per placed copy of
+        // a templated base, and a plain base's copies at the record's sums.
+        ("inventory_container_template_drawn_per_reference_cf6_v1", None),
+        ("inventory_container_fixed_only_copies_cf6_v1", None),
     ];
 
     /// CF1 (2026-12-12), a confirmation run with its predictions fixed
