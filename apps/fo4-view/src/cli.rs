@@ -2117,7 +2117,10 @@ mod tests {
         }
         for (s, r) in &rows {
             assert!(switches.contains(s), "{s}: on the page, not in the preset");
-            assert_eq!(status.get(r), Some(&"pending"), "{r}");
+            assert!(
+                matches!(status.get(r), Some(&("pending" | "convention"))),
+                "{r}"
+            );
             assert!(
                 page.lines()
                     .any(|l| l.starts_with(&format!("| `{s}` | `{r}` | pending |"))),

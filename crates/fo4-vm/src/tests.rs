@@ -1148,8 +1148,13 @@ fn a_missing_script_is_a_named_error() {
 
 #[test]
 fn every_rule_the_interpreter_names_is_registered_pending() {
+    // A `convention` rule (our own choice, not game behaviour) stays in the
+    // pending list: the code treats it as pending.
     for r in rules::ALL {
-        assert_eq!(rules::status(r), Some("pending"), "{r}");
+        assert!(
+            matches!(rules::status(r), Some("pending" | "convention")),
+            "{r}"
+        );
     }
     for op in 1..=46u8 {
         let measured = OPCODES[usize::from(op)].is_some();

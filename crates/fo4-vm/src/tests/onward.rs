@@ -1213,7 +1213,10 @@ fn the_offset_switch_and_its_input_seconds_are_checked() {
         ]
     );
     assert!(rules::ALL.contains(&rules::ACTION_AFTER_OFFSET));
-    assert_eq!(rules::status(rules::ACTION_AFTER_OFFSET), Some("pending"));
+    assert_eq!(
+        rules::status(rules::ACTION_AFTER_OFFSET),
+        Some("convention")
+    );
 }
 
 /// Runs `quest_run new-game` over a room holding one placed actor (at
@@ -1347,5 +1350,5 @@ fn an_assumed_actor_move_waits_for_the_stage_that_sends_the_actor_only_under_the
     assert_eq!(at.get(&5), Some(&8.0));
     assert_eq!(moves, vec![12.0]);
     assert!(rules::ALL.contains(&rules::ACTOR_MOVE_AFTER));
-    assert_eq!(rules::status(rules::ACTOR_MOVE_AFTER), Some("pending"));
+    assert_eq!(rules::status(rules::ACTOR_MOVE_AFTER), Some("convention"));
 }

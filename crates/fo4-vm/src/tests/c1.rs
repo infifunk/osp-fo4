@@ -246,7 +246,7 @@ fn function_391_is_a_named_placeholder_an_assumption_still_answers() {
     assert!(rules::ALL.contains(&rules::COND_FN_391_FIRST_PERSON));
     assert_eq!(
         rules::status(rules::COND_FN_391_FIRST_PERSON),
-        Some("pending")
+        Some("convention")
     );
 }
 

@@ -544,7 +544,7 @@ fn a_global_set_to_an_undetermined_value_answers_undetermined_only_under_its_swi
     assert!(w.runstate.used.contains(&rules::GLOBAL_VALUE_UNDETERMINED));
     assert_eq!(
         rules::status(rules::GLOBAL_VALUE_UNDETERMINED),
-        Some("pending")
+        Some("convention")
     );
     assert!(rules::ALL.contains(&rules::GLOBAL_VALUE_UNDETERMINED));
 }
