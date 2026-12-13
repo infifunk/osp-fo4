@@ -1106,6 +1106,12 @@ pub const KEYWORD_RUNTIME: &str = "vm_keyword_runtime_v1";
 /// carrying the type in the location's cells; the switch stays for old
 /// runs, refused under the measured preset and out of play's defaults.
 pub const COLLECTION_LOCATION: &str = "quest_collection_alias_location_refs_v1";
+/// Observed by CF15 (12 of 14 aliases, after the fact), pending: a
+/// collection alias filled from a forced location by a ref type with no
+/// row holds every placed reference of the location's cells carrying the
+/// type in its own `XLRT`. No switch reads it; it waits for the next alias
+/// batch's pre-registered confirmation (`docs/next-steps.md`).
+pub const COLLECTION_LOCATION_PLACED: &str = "quest_collection_alias_location_placed_v1";
 /// A scene action whose start phase the scene skipped starts with the first
 /// later phase it spans that the scene enters.
 pub const SCENE_ACTION_SKIPPED_START: &str = "scene_action_skipped_start_v1";

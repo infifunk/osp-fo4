@@ -1650,6 +1650,14 @@ What the frames show is missing, in order of what blocks a playable opening:
 Each pending rule's row in `spec/hypotheses.tsv` says what observation of the running game would settle it.
 A contribution that records such a measurement (method, game version, what was seen) is as useful as code.
 
+### Next alias batch (2026-12-13)
+
+`quest_collection_alias_location_placed_v1` (pending, observed by CF15 in 12 of 14 aliases after the fact) goes into
+the next batch that reads aliases, as a pre-registered confirmation: collection aliases of the same kind not among
+CF15's 14, members predicted by the reading and hashed before the run, the two exception kinds CF15 showed counted
+apart. CF16 is not an alias batch and its pre-registration is pinned, so it does not carry it. No engine behaviour
+reads the rule until then.
+
 ### Test plugins (2026-12-13)
 
 `crates/fo4-testplugin` builds the first test cell's plugin (the quest lab: globals, a keyword, an activator, one

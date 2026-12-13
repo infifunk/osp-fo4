@@ -554,3 +554,27 @@ fn every_rule_of_the_step_is_registered_pending() {
             && !rules::ALL.contains(&rules::KEYWORD_RECORDS)
     );
 }
+
+/// The collection reading CF15 observed after the fact is registered
+/// pending, with both exceptions, and nothing turns it on.
+#[test]
+fn cf15s_observed_collection_reading_is_registered_pending_and_unused() {
+    let r = rules::COLLECTION_LOCATION_PLACED;
+    assert_eq!(rules::status(r), Some("pending"));
+    let row = rules::REGISTRY
+        .lines()
+        .find(|l| l.starts_with(&format!("{r}\t")))
+        .unwrap();
+    assert!(row.contains("12 of 14") && row.contains("child location") && row.contains("own XLRT"));
+    assert!(!rules::ALL.contains(&r));
+    assert!(crate::preset::switch_status("--collection-location-placed").is_none());
+    let src = [
+        include_str!("../quest.rs"),
+        include_str!("../run/game.rs"),
+        include_str!("../run/cli.rs"),
+        include_str!("../preset.rs"),
+    ];
+    assert!(src
+        .iter()
+        .all(|s| !s.contains("COLLECTION_LOCATION_PLACED")));
+}
