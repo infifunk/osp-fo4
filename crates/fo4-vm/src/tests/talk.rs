@@ -824,7 +824,6 @@ fn a_childs_own_flag_is_read_only_under_its_rule() {
 #[test]
 fn every_rule_of_the_step_is_registered_pending() {
     for r in [
-        rules::ALIAS_UNIQUE_ACTOR,
         rules::WORLD_ACTOR_POSITION,
         rules::WORLD_ACTOR_TRIGGER,
         rules::DIALOGUE_PARTIES,
@@ -844,6 +843,12 @@ fn every_rule_of_the_step_is_registered_pending() {
         Some("supported")
     );
     assert!(rules::MEASURED_CF9.contains(&rules::XESP_CHILD_FLAG_IGNORED));
+    // Confirmed by CF15 (results/cf15-windows-2026-12-13.json): measured.
+    assert_eq!(rules::status(rules::ALIAS_UNIQUE_ACTOR), Some("supported"));
+    assert!(
+        rules::MEASURED_CF15.contains(&rules::ALIAS_UNIQUE_ACTOR)
+            && !rules::ALL.contains(&rules::ALIAS_UNIQUE_ACTOR)
+    );
 }
 
 /// `--play-door-toggle` as it is (`spec/play.md`, Actors and a door the

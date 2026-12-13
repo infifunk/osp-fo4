@@ -87,6 +87,7 @@ const STATE: &str = "conditions state step";
 const C1: &str = "C1 readings";
 const BASES: &str = "base readings";
 const SEARCH: &str = "alias search";
+const ALIASES: &str = "quest aliases";
 const QUESTS: &str = "quest starts and globals";
 const EFFECTS: &str = "effects";
 const PERKS: &str = "perks";
@@ -523,6 +524,22 @@ pub const ENTRIES: &[Entry] = &[
         base: true,
         ..e("--dead-state", BASES, &[rules::DEAD_STATE], &[])
     },
+    // Quest aliases filled from their records (`crate::quest`), CF15's.
+    Entry {
+        local: &["--player-base"],
+        ..e(
+            "--alias-unique-actors",
+            ALIASES,
+            &[rules::ALIAS_UNIQUE_ACTOR],
+            &[],
+        )
+    },
+    e(
+        "--alias-external",
+        ALIASES,
+        &[rules::ALIAS_EXTERNAL_LIVE],
+        &[],
+    ),
     // The alias search (`crate::matchfill`) and AL1's readings of it.
     e(
         "--alias-match-conditions",
@@ -875,20 +892,12 @@ pub const OTHER: &[(&str, Kind)] = &[
         Kind::Reading(&["quest_alias_created_reference_v1"]),
     ),
     (
-        "--alias-external",
-        Kind::Reading(&["quest_alias_external_live_v1"]),
-    ),
-    (
         "--alias-location-placed-refs",
         Kind::Reading(&["quest_alias_location_ref_placed_v1"]),
     ),
     (
         "--alias-location-refs",
         Kind::Reading(&["quest_alias_location_ref_v1"]),
-    ),
-    (
-        "--alias-unique-actors",
-        Kind::Reading(&["quest_alias_unique_actor_ref_v1"]),
     ),
     (
         "--anim-event-case",
@@ -1442,7 +1451,7 @@ pub fn unmeasured_relied<'a>(
 /// rows and switches).
 /// A test fails when the registry gains a `supported` rule that is neither
 /// here nor in [`ENTRIES`].
-pub const NO_SWITCH: [&str; 42] = [
+pub const NO_SWITCH: [&str; 45] = [
     "modt_not_in_frame_v1",
     "editor_marker_hidden_v1",
     "refr_absent_xscl_identity_v1",
@@ -1489,6 +1498,14 @@ pub const NO_SWITCH: [&str; 42] = [
     "cond_fn_71_in_faction_v1",
     "cond_fn_359_in_location_v1",
     "cond_fn_560_keyword_v1",
+    // CF15's: forced references answer in every run; the run does not
+    // evaluate function 426; the placed reference's switch needs
+    // `--alias-location-refs`, whose one-row reading is pending, and the
+    // location fill does not yet leave that reading's answer open when it
+    // is held, so the preset does not turn it on.
+    rules::QUEST_ALIAS_FORCED,
+    rules::COND_FN_426,
+    rules::ALIAS_LOCATION_PLACED,
 ];
 
 /// Measured rules the preset still holds until the owner decides: a rule
@@ -2416,6 +2433,45 @@ mod tests {
     /// a caller sets are measured; the first two are on through the
     /// actor-value store, the caller's switches stay the caller's. The AVIF
     /// default waits: the store keeps holding what rests on it.
+    /// CF15 (2026-12-13 UTC), predictions fixed before the run: unique
+    /// actors and borrowed aliases are on through their switches (the
+    /// unique actors with the caller's `--player-base`); forced references
+    /// answer in every run, function 426 is not evaluated, and the placed
+    /// reference's switch needs the pending one-row reading, so those three
+    /// have no switch of the preset.
+    #[test]
+    fn the_preset_takes_cf15s_rules() {
+        for r in rules::MEASURED_CF15 {
+            assert!(supported(r), "{r}");
+            assert!(
+                rules::MEASURED.contains(&r) && !rules::ALL.contains(&r),
+                "{r}"
+            );
+        }
+        let mut a = locals();
+        a.push(FLAG.into());
+        let m = Measured::expand(&mut a).unwrap().unwrap();
+        for (f, r) in [
+            ("--alias-unique-actors", rules::ALIAS_UNIQUE_ACTOR),
+            ("--alias-external", rules::ALIAS_EXTERNAL_LIVE),
+        ] {
+            assert!(a.iter().any(|x| x == f), "{f} is not on");
+            assert!(m.rules_on.iter().any(|(_, x)| *x == r), "{r} is not on");
+        }
+        for r in [
+            rules::QUEST_ALIAS_FORCED,
+            rules::COND_FN_426,
+            rules::ALIAS_LOCATION_PLACED,
+        ] {
+            assert!(NO_SWITCH.contains(&r), "{r}");
+        }
+        // Without the player's base the unique actors stay off.
+        let mut b = vec![FLAG.to_string()];
+        Measured::expand(&mut b).unwrap().unwrap();
+        assert!(!b.iter().any(|x| x == "--alias-unique-actors"));
+        assert!(b.iter().any(|x| x == "--alias-external"));
+    }
+
     #[test]
     fn the_preset_takes_cf13s_rules() {
         let mut a = locals();

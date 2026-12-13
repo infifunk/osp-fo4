@@ -132,6 +132,10 @@ pub const COND_FN_576: &str = "cond_fn_576_event_data_v1";
 pub const COND_RUN_ON: &str = "cond_run_on_subject_v1";
 /// Function 72: whether the base of the subject reference is parameter 1.
 pub const COND_FN_72: &str = "cond_fn_72_reference_base_v1";
+/// Condition function 426 (GetIsVoiceType): the held actor's base has the
+/// voice type the parameter names, or one of a list's (CF15). Not
+/// evaluated by the run: it runs on fill candidates or event data.
+pub const COND_FN_426: &str = "cond_fn_426_voice_type_v1";
 /// Function 84: how many actors of the base of parameter 1 died.
 pub const COND_FN_84: &str = "cond_fn_84_dead_count_v1";
 /// Function 248: whether the scene of parameter 1 plays.
@@ -169,7 +173,7 @@ pub const XESP_BIT1: &str = "xesp_flag_bit1_not_presence_v1";
 pub const XESP_PROPAGATES: &str = "xesp_script_change_propagates_v1";
 
 /// Every rule above.
-pub const ALL: [&str; 247] = [
+pub const ALL: [&str; 243] = [
     ARITHMETIC,
     COMPARE,
     NOT_COPY_CAST,
@@ -208,7 +212,6 @@ pub const ALL: [&str; 247] = [
     QUEST_START,
     QUEST_STOP,
     QUEST_OBJECTIVES,
-    QUEST_ALIAS_FORCED,
     QUEST_START_GAME,
     QUEST_ISOLATED,
     QUEST_ON_STAGE_SET,
@@ -276,7 +279,6 @@ pub const ALL: [&str; 247] = [
     WORLD_DISTANCE_EVENTS,
     WORLD_DISTANCE_ONCE,
     WORLD_LOCATION_NATIVE,
-    ALIAS_UNIQUE_ACTOR,
     WORLD_ACTOR_POSITION,
     WORLD_ACTOR_TRIGGER,
     DIALOGUE_PARTIES,
@@ -298,7 +300,6 @@ pub const ALL: [&str; 247] = [
     COND_FN_131,
     SCENE_CONDITIONS_END,
     ALIAS_LOCATION_DISTINCT,
-    ALIAS_LOCATION_PLACED,
     COND_FN_1_TRACK,
     COND_PLAYER_WORD,
     EVENT_ACTIVATE_ACTOR,
@@ -344,7 +345,6 @@ pub const ALL: [&str; 247] = [
     INVENTORY_FILTER_INIT,
     ITEM_ADDED_COUNT,
     ALIAS_CREATED_REFERENCE,
-    ALIAS_EXTERNAL_LIVE,
     ALIAS_MATCH_CONDITIONS,
     ALIAS_MATCH_ORDER,
     ALIAS_ALLOW_DISABLED,
@@ -436,9 +436,9 @@ pub const ALL: [&str; 247] = [
 /// CF6 confirmed the perk rank rule PK1 left unjudged (`MEASURED_CF6`).
 /// CF7 confirmed eight of the interpreter's own pending rules (`MEASURED_CF7`),
 /// CF8 one more (`MEASURED_CF8`), CF9 three (`MEASURED_CF9`), CF10 three
-/// (`MEASURED_CF10`), CF12 eight (`MEASURED_CF12`) and CF13 five
-/// (`MEASURED_CF13`).
-pub const MEASURED: [&str; 112] = [
+/// (`MEASURED_CF10`), CF12 eight (`MEASURED_CF12`), CF13 five
+/// (`MEASURED_CF13`) and CF15 five (`MEASURED_CF15`).
+pub const MEASURED: [&str; 117] = [
     AV_PLAYER_HEALTH_E1,
     AV_PLAYER_ACTION_POINTS_E1,
     AV_PLAYER_CARRY_WEIGHT_E1,
@@ -551,6 +551,11 @@ pub const MEASURED: [&str; 112] = [
     AV_NATIVES,
     AV_DERIVED_OUTSIDE_E1,
     AV_SET_BY_CALLER,
+    QUEST_ALIAS_FORCED,
+    ALIAS_UNIQUE_ACTOR,
+    ALIAS_LOCATION_PLACED,
+    ALIAS_EXTERNAL_LIVE,
+    COND_FN_426,
 ];
 
 /// The rules of [`MEASURED`] that PK1 measured
@@ -775,6 +780,20 @@ pub const MEASURED_CF13: [&str; 5] = [
     AV_NATIVES,
     AV_DERIVED_OUTSIDE_E1,
     AV_SET_BY_CALLER,
+];
+
+/// The rules of [`MEASURED`] that CF15 confirmed
+/// (results/cf15-windows-2026-12-13.json of the measuring repository at
+/// commit a5a3a51, predictions fixed before the run), each within the cases
+/// it read (`spec/hypotheses.tsv` names them): quest aliases of quests that
+/// start with the game read at the level-1 save, and of quests started
+/// safely read right after the start, at aliases no earlier input read.
+pub const MEASURED_CF15: [&str; 5] = [
+    QUEST_ALIAS_FORCED,
+    ALIAS_UNIQUE_ACTOR,
+    ALIAS_LOCATION_PLACED,
+    ALIAS_EXTERNAL_LIVE,
+    COND_FN_426,
 ];
 
 /// The rules of [`MEASURED`] that AV1 measured.

@@ -455,7 +455,6 @@ fn menu_registrations_are_kept_and_the_callers_events_delivered_only_with_the_sw
 fn every_rule_of_the_step_is_registered_pending() {
     for r in [
         rules::ALIAS_LOCATION_DISTINCT,
-        rules::ALIAS_LOCATION_PLACED,
         rules::COND_FN_1_TRACK,
         rules::COND_PLAYER_WORD,
         rules::EVENT_ACTIVATE_ACTOR,
@@ -472,6 +471,15 @@ fn every_rule_of_the_step_is_registered_pending() {
     assert!(
         rules::MEASURED.contains(&rules::PLAYER_BASE_OBJECT)
             && !rules::ALL.contains(&rules::PLAYER_BASE_OBJECT)
+    );
+    // Confirmed by CF15 (results/cf15-windows-2026-12-13.json): measured.
+    assert_eq!(
+        rules::status(rules::ALIAS_LOCATION_PLACED),
+        Some("supported")
+    );
+    assert!(
+        rules::MEASURED_CF15.contains(&rules::ALIAS_LOCATION_PLACED)
+            && !rules::ALL.contains(&rules::ALIAS_LOCATION_PLACED)
     );
 }
 

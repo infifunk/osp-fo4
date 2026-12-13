@@ -4478,14 +4478,14 @@ edit, and a file of switches would be a hand list that drifts.
   inventory model and its readings, the damage model and its readings, the conditions state step's
   `--cond-fn-N`, C1's readings, the base readings of the run state, AL1's readings of the alias search, AL1's
   quest starts and globals), the rules it turns on and the switches it needs. A switch with a `supported` rule is
-  on, and so is every switch it needs, closed. With today's registry (135 `supported`, 10 `observed`) and every
-  value only the caller gives: 89 rules on, by model actor values 15, inventories 12, damage 7, conditions state
-  step 10, C1 readings 3, base readings 8, alias search 3, effects 15, perks 14, quest starts and globals 2; 23
-  pending, observed or refuted rules held; 73 switches on (80 rules and 74 switches before 12 rules moved to
+  on, and so is every switch it needs, closed. With today's registry (140 `supported`, 10 `observed`) and every
+  value only the caller gives: 91 rules on, by model actor values 15, inventories 12, damage 7, conditions state
+  step 10, C1 readings 3, base readings 8, quest aliases 2, alias search 3, effects 15, perks 14, quest starts and
+  globals 2; 23 pending, observed or refuted rules held; 75 switches on (80 rules and 74 switches before 12 rules moved to
   `observed` on 2026-12-12, 70 and 64 after; CF1's confirmation run of the same day brought 5 of them back to
   `supported` and confirmed the floor of relative levels, 75 and 69; CF2's brought AM1's one draw a unit given
   directly and first-gave back, 77 and 70, and refuted IT1's sums of a container never opened; CF4's brought
-  DM1's dead-at-start flag and EF1's addiction odds back, 79 and 72, the odds only with the caller's odds role; CF5's confirmed four rules that have no switch, CF3's diagonal and sneaking speeds and CF4's two container readings, and refuted CF4's reading of the current location, with no change to these counts; CF6's confirmed the perk rank rule, 80 and 73; CF7's eight rules have no switch of the preset, nor have CF8's three, CF9's own-flag reading and toggle propagation, with no change to these counts; CF9's global set at run time, answered with since the owner's word of 2026-12-13, 81 rules on and 31 held, its switch already on through `--cond-fn-74`'s need; CF10's stored level and outfit held and worn and CF12's function 14, keyword records and player's base object, all through switches already on, 86 rules on and 26 held, the two rules in `preset::WAITING` leaving their switches off and the other nine without a switch of the run; CF13's relative level, natives and derived values outside E1's range, through the actor-value store already on, 89 rules on and 23 held, its AVIF default in `preset::WAITING` and held, and what a caller sets left to the caller's own switches). DM1's
+  DM1's dead-at-start flag and EF1's addiction odds back, 79 and 72, the odds only with the caller's odds role; CF5's confirmed four rules that have no switch, CF3's diagonal and sneaking speeds and CF4's two container readings, and refuted CF4's reading of the current location, with no change to these counts; CF6's confirmed the perk rank rule, 80 and 73; CF7's eight rules have no switch of the preset, nor have CF8's three, CF9's own-flag reading and toggle propagation, with no change to these counts; CF9's global set at run time, answered with since the owner's word of 2026-12-13, 81 rules on and 31 held, its switch already on through `--cond-fn-74`'s need; CF10's stored level and outfit held and worn and CF12's function 14, keyword records and player's base object, all through switches already on, 86 rules on and 26 held, the two rules in `preset::WAITING` leaving their switches off and the other nine without a switch of the run; CF13's relative level, natives and derived values outside E1's range, through the actor-value store already on, 89 rules on and 23 held, its AVIF default in `preset::WAITING` and held, and what a caller sets left to the caller's own switches; CF15's unique actors (with the caller's `--player-base`) and borrowed aliases through their own switches, 91 rules on and 75 switches, its forced references, function 426 and the placed reference of a location without a switch, the last because its switch needs the pending one-row reading). DM1's
   `--damage-formula-dm1` needs the caller's `--damage-settings` (the four game settings' editor IDs, which name
   the person's records): without them it stays off, one rule and one switch fewer. The 20 `supported` rules
   without a switch are the drawing side's 10 (always on in the window), DM1's energy reading (the engine does not
@@ -4493,7 +4493,8 @@ edit, and a file of switches would be a hand list that drifts.
   (`--damage-events` needs the fight step's pending switches) (`preset::NO_SWITCH`). IT1's sums of a container
   never opened had no switch either; CF2 refuted them. M1's walk and run speeds, eye height and camera frustum,
   confirmed by CF3, are four more without a switch of the run; CF3's diagonal and sneaking speeds and CF4's two
-  container readings, confirmed by CF5, four more (20 in all).
+  container readings, confirmed by CF5, four more (20 in all). Later confirmation runs added more to
+  `preset::NO_SWITCH`, each with its reason there (CF15's three among them).
 - **The walker.** Under the preset the play mode's walker (`play_run`, the window's scripted run and its keys)
   takes the measured value of each walk row the registry marks `supported`
   (`fo4_play::options::Play::walker_params`, `fo4_walk::Params::measured`): walking 92.55, running 372.98, the
