@@ -396,6 +396,8 @@ fn talk_case_faults_are_named_errors() {
         code(&|c| c.quests[0].scenes[0].actors[0].alias = 3),
         "CaseAlias"
     );
+    // The ACHR view writes no layer and no primitive.
+    assert_eq!(code(&|c| c.cells[0].actors[0].layer = Some(1)), "CaseActor");
     assert_eq!(
         code(&|c| c.quests[0].scenes[0].actions[0].kind = "dance".into()),
         "CaseAction"

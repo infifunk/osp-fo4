@@ -377,6 +377,13 @@ pub(crate) fn npc(n: &Names<'_>, c: &NpcCase) -> Result<Node> {
 
 /// A placed actor: the record and whether it is persistent.
 pub(crate) fn actor(n: &Names<'_>, r: &RefCase, out: &mut Vec<ScriptUse>) -> Result<Achr> {
+    if r.primitive.is_some() || r.layer.is_some() {
+        return Err(err(
+            "CaseActor",
+            "a placed actor without primitive or layer (the ACHR view writes neither)",
+            &r.role,
+        ));
+    }
     Ok(Achr {
         editor_id: r.editor_id.as_ref().map(|e| e.as_bytes().to_vec()),
         vmad: object_vmad(n, &r.scripts, *b"ACHR", &r.role, out)?,
@@ -428,6 +435,7 @@ fn fragment_use(
             .iter()
             .map(|p| (p.name.clone(), crate::case::kind_name(&p.value).into()))
             .collect(),
+        events: Vec::new(),
     }
 }
 

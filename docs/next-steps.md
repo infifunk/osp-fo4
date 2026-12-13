@@ -1627,5 +1627,8 @@ interior room with its references, quests with stage fragments, objectives, alia
 case file and checks it without the game ([docs/test-plugin.md](test-plugin.md)). Next: the measuring harness's
 test profile (the plugin journaled into the data folder, the plugin list rewritten and restored, a third save
 folder, the cell check before any reading), then the fragment and alias scripts the plugin's `.scripts.json`
-names, then the second cell (walk gym), whose collision markers need an `XPRM` view first. Results read with a test
+names, then the second cell (walk gym). The reference view now reads and writes the primitive (`XPRM`) and `XTRI`
+(9,985 vanilla references with a primitive rebuilt byte for byte), so a cell of collision markers and triggers
+can be written: markers on the vanilla collision marker base by FormID, triggers on activators of ours whose
+scripts handle the enter and leave events ([docs/test-plugin.md](test-plugin.md), Collision markers and triggers). Results read with a test
 plugin are labelled `profile: test` and are at best `observed`.

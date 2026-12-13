@@ -660,6 +660,12 @@ const RACE: &[[u8; 4]] = &[*b"RACE"];
 const CLAS: &[[u8; 4]] = &[*b"CLAS"];
 const OTFT: &[[u8; 4]] = &[*b"OTFT"];
 const ANY: &[[u8; 4]] = &[];
+/// The base kinds of the references that store a primitive (XPRM) in the
+/// base master: activators, statics (the collision marker's among them),
+/// texture sets, acoustic spaces, sounds, containers, furniture, doors.
+const PRIMITIVE_BASES: &[[u8; 4]] = &[
+    *b"ACTI", *b"STAT", *b"TXST", *b"ASPC", *b"SOUN", *b"CONT", *b"FURN", *b"DOOR",
+];
 /// Condition functions whose first parameter is a FormID, with the type
 /// it names (the reading of `fo4_vm::cond`); other functions' parameter
 /// words are left unchecked.
@@ -848,7 +854,15 @@ pub fn read_back(
                 v.encode(localized)
             }),
             b"REFR" => Refr::read(&rec).and_then(|v| {
-                w.push(word(v.base, ANY, "NAME"));
+                match &v.primitive {
+                    Some(p) => {
+                        w.push(word(v.base, PRIMITIVE_BASES, "NAME"));
+                        if let Some(why) = crate::case::primitive_fault(p) {
+                            e_view.push(format!("{what}: XPRM is not {why}"));
+                        }
+                    }
+                    None => w.push(word(v.base, ANY, "NAME")),
+                }
                 if let Some(p) = &v.enable_parent {
                     w.push(word(p.parent, PLACED, "XESP"));
                 }

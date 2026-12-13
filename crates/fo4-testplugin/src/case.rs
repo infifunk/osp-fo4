@@ -8,7 +8,7 @@ use crate::plugin::{
     PERSISTENT,
 };
 use crate::talkcase::{self, BranchCase, NpcCase, SceneCase, TopicCase, VoiceTypeCase};
-use crate::views::{Acti, Cell, Glob, Kywd, Lighting, Refr};
+use crate::views::{Acti, Cell, Glob, Kywd, Lighting, Primitive, Refr};
 use fo4_core::{Budget, Error, Limits, Result};
 use fo4_plugin::condition::{flag, Ctda};
 use fo4_plugin::quest::{
@@ -166,8 +166,61 @@ pub struct RefCase {
     pub rotation: [f32; 3],
     #[serde(default)]
     pub scale: Option<f32>,
+    /// The reference's primitive (XPRM), for a collision marker or a
+    /// trigger. References only; a placed actor refuses it.
+    #[serde(default)]
+    pub primitive: Option<PrimitiveCase>,
+    /// The XTRI word as stored, when written. References only.
+    #[serde(default)]
+    pub layer: Option<u32>,
     #[serde(default)]
     pub scripts: Vec<ScriptCase>,
+}
+/// A primitive's eight words as stored (`views::Primitive`). The builder
+/// refuses a kind word outside 1 to 5 (the kinds the census holds), a bound
+/// that is not finite and positive, and a kind 2 whose three bounds differ
+/// (all 220 kind-2 primitives of the base master and its add-ons store
+/// three equal bounds).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PrimitiveCase {
+    pub kind: u32,
+    pub bounds: [f32; 3],
+    pub color: [f32; 3],
+    pub word6: f32,
+}
+impl PrimitiveCase {
+    pub(crate) fn primitive(&self, role: &str) -> Result<Primitive> {
+        let p = Primitive {
+            bounds: self.bounds,
+            color: self.color,
+            word6: self.word6,
+            kind: self.kind,
+        };
+        match primitive_fault(&p) {
+            None => Ok(p),
+            Some(why) => Err(err("CasePrimitive", why, role)),
+        }
+    }
+}
+/// What is wrong with a primitive a test plugin writes, if anything.
+pub fn primitive_fault(p: &Primitive) -> Option<&'static str> {
+    if !(1..=5).contains(&p.kind) {
+        Some("a kind word of 1 to 5")
+    } else if p.bounds.iter().any(|b| !b.is_finite() || *b <= 0.0) {
+        Some("three finite positive bound words")
+    } else if p.kind == 2 && (p.bounds[0] != p.bounds[1] || p.bounds[0] != p.bounds[2]) {
+        Some("three equal bound words for kind 2")
+    } else if p
+        .color
+        .iter()
+        .chain([&p.word6])
+        .any(|v| !(0.0..=1.0).contains(v))
+    {
+        Some("colour words and word 6 in 0 to 1")
+    } else {
+        None
+    }
 }
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -323,6 +376,10 @@ pub struct ScriptCase {
     pub flags: u8,
     #[serde(default)]
     pub properties: Vec<PropCase>,
+    /// The events the compiled script must handle, for the bench's
+    /// contract only (`.scripts.json`); nothing of them is written.
+    #[serde(default)]
+    pub events: Vec<String>,
 }
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -369,6 +426,9 @@ pub struct ScriptUse {
     pub functions: Vec<String>,
     /// (property name, VMAD kind name).
     pub properties: Vec<(String, String)>,
+    /// Events the script must handle, when the case names any.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub events: Vec<String>,
 }
 #[derive(Debug)]
 pub struct Output {
@@ -567,6 +627,7 @@ pub(crate) fn uses(
             .iter()
             .map(|p| (p.name.clone(), kind_name(&p.value).into()))
             .collect(),
+        events: s.events.clone(),
     }
 }
 pub(crate) fn object_vmad(
@@ -641,6 +702,7 @@ fn quest(n: &Names<'_>, q: &QuestCase, out: &mut Vec<ScriptUse>) -> Result<Built
                         .iter()
                         .map(|p| (p.name.clone(), kind_name(&p.value).into()))
                         .collect(),
+                    events: Vec::new(),
                 });
                 Script {
                     name: name.as_bytes(),
@@ -1020,6 +1082,11 @@ pub fn build(case: &Case, l: &Limits, b: &Budget) -> Result<Output> {
                 editor_id: r.editor_id.as_ref().map(|e| e.as_bytes().to_vec()),
                 vmad: object_vmad(&n, &r.scripts, *b"REFR", &r.role, &mut scripts)?,
                 base: n.link(&r.base)?,
+                primitive: match &r.primitive {
+                    Some(p) => Some(p.primitive(&r.role)?),
+                    None => None,
+                },
+                layer: r.layer,
                 enable_parent: None,
                 scale: r.scale,
                 position: r.position,

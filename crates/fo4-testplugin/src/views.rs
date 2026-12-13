@@ -443,20 +443,59 @@ pub struct EnableParent {
     pub reserved: [u8; 3],
 }
 
-/// A placed reference (REFR): `EDID? VMAD? NAME XESP? XSCL? DATA`. NAME is
-/// the base FormID, XSCL an f32 scale, DATA six f32 (position, then
-/// rotation as the existing `Refr` view reads them).
+/// A reference's primitive (XPRM): 32 bytes, eight words kept as stored.
+/// Words 0 to 2 are bound words, 3 to 5 colour words, 6 a float whose
+/// meaning is not read (every stored value lies in 0 to 1), 7 the kind
+/// word (`REFR.XPRM` in `fo4_plugin::layout`). What a kind and the bounds
+/// mean for collision or a trigger is a pending rule's matter
+/// (`walk_collision_marker_box_v1`, `world_trigger_box_v1`,
+/// `world_trigger_sphere_v1`), never this view's.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct Primitive {
+    pub bounds: [f32; 3],
+    pub color: [f32; 3],
+    pub word6: f32,
+    pub kind: u32,
+}
+impl Primitive {
+    pub const SIZE: usize = 32;
+    pub fn from_bytes(d: &[u8; Self::SIZE]) -> Self {
+        Self {
+            bounds: std::array::from_fn(|i| f32_at(d, 4 * i)),
+            color: std::array::from_fn(|i| f32_at(d, 12 + 4 * i)),
+            word6: f32_at(d, 24),
+            kind: u32_at(d, 28),
+        }
+    }
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let mut d = floats(&self.bounds);
+        d.extend(floats(&self.color));
+        d.extend(floats(&[self.word6]));
+        d.extend(self.kind.to_le_bytes());
+        d
+    }
+}
+
+/// A placed reference (REFR): `EDID? VMAD? NAME XPRM? XTRI? XESP? XSCL?
+/// DATA`. NAME is the base FormID, XPRM a [`Primitive`], XTRI one word
+/// kept as stored (the walk model reads it as a marker box's layer), XSCL
+/// an f32 scale, DATA six f32 (position, then rotation as the existing
+/// `Refr` view reads them). Each pair of these subrecords stands in the
+/// order most references of the base master store it (XPRM before XESP
+/// 1,187 to 29, XTRI before XESP 494 to 60, XPRM before XTRI 1,181 to 1).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Refr {
     pub editor_id: Option<Vec<u8>>,
     pub vmad: Option<Vec<u8>>,
     pub base: u32,
+    pub primitive: Option<Primitive>,
+    pub layer: Option<u32>,
     pub enable_parent: Option<EnableParent>,
     pub scale: Option<f32>,
     pub position: [f32; 3],
     pub rotation: [f32; 3],
 }
-pub const REFR_ORDER: &str = "REFR: EDID? VMAD? NAME XESP? XSCL? DATA";
+pub const REFR_ORDER: &str = "REFR: EDID? VMAD? NAME XPRM? XTRI? XESP? XSCL? DATA";
 impl Refr {
     pub fn read(r: &Record) -> Result<Self> {
         let mut f = Fields::new(r, b"REFR", REFR_ORDER)?;
@@ -466,6 +505,16 @@ impl Refr {
         };
         let vmad = f.opt(b"VMAD").map(<[u8]>::to_vec);
         let base = u32::from_le_bytes(f.fixed(b"NAME")?);
+        let primitive = if f.at(b"XPRM") {
+            Some(Primitive::from_bytes(&f.fixed(b"XPRM")?))
+        } else {
+            None
+        };
+        let layer = if f.at(b"XTRI") {
+            Some(u32::from_le_bytes(f.fixed(b"XTRI")?))
+        } else {
+            None
+        };
         let enable_parent = if f.at(b"XESP") {
             let d: [u8; 8] = f.fixed(b"XESP")?;
             Some(EnableParent {
@@ -487,6 +536,8 @@ impl Refr {
             editor_id,
             vmad,
             base,
+            primitive,
+            layer,
             enable_parent,
             scale,
             position: std::array::from_fn(|i| f32_at(&d, 4 * i)),
@@ -502,6 +553,12 @@ impl Refr {
             v.push(OwnedSubrecord::new(b"VMAD", m.clone()));
         }
         v.push(OwnedSubrecord::new(b"NAME", word(self.base)));
+        if let Some(p) = &self.primitive {
+            v.push(OwnedSubrecord::new(b"XPRM", p.to_bytes()));
+        }
+        if let Some(l) = self.layer {
+            v.push(OwnedSubrecord::new(b"XTRI", word(l)));
+        }
         if let Some(e) = &self.enable_parent {
             let mut d = word(e.parent);
             d.push(e.flags);

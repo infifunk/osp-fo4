@@ -42,9 +42,9 @@ a test aid, never game data and never part of a play run.
   children. With a manifest whose plugins are the plugin's masters, master words resolve against the masters.
 - **The game's own records:** `rebuild MANIFEST [CAP]` reads every record of the base master of each kind a test
   plugin writes (GLOB, KYWD, ACTI, CELL, REFR, QUST and the talk-stage kinds below) and writes again those inside the view from the view. On one
-  installation of 1.10.163: 1,346 GLOB, 2,590 KYWD, 300 ACTI, 579 CELL, 676,845 REFR and 1,336 QUST came back byte
-  for byte, with 2,414 VMAD subrecords, and none differed; the rest hold subrecords the views do not write and
-  are counted by reason. The ignored tests in `crates/fo4-testplugin/tests/game_data.rs` run both checks on a
+  installation of 1.10.163: 1,346 GLOB, 2,590 KYWD, 300 ACTI, 579 CELL, 686,830 REFR (9,985 of them with a
+  primitive, below) and 1,336 QUST came back byte for byte, with 2,863 VMAD subrecords, and none differed; the
+  rest hold subrecords the views do not write and are counted by reason. The ignored tests in `crates/fo4-testplugin/tests/game_data.rs` run both checks on a
   user's own installation (`FO4_MANIFEST`, `FO4_TESTPLUGIN`).
 
 ## Collision under the player: check before the bench
@@ -86,6 +86,43 @@ it (one installation of 1.10.163):
   distance to a placed reference), phase fragments against the phases, and template slots against the flags.
   `rebuild` covers VTYP, DLBR, DIAL, INFO, SCEN, NPC_ and ACHR as well: 531 VTYP, 132 DLBR, 35,443 DIAL, 69,086
   INFO, 3,568 SCEN, 23 NPC_ and 361 ACHR came back byte for byte with 4,141 more VMAD subrecords, none differed.
+
+## Collision markers and triggers: the primitive
+
+A reference may store a primitive (`primitive` of a reference in the case: the `XPRM` subrecord's eight words
+as stored) and the word `XTRI` (`layer`). Census of the base master (one installation of 1.10.163, counts only):
+
+- **Who stores one.** 21,174 references (REFR only), every `XPRM` 32 bytes: bound words 0 to 2, colour words 3 to
+  5, word 6 (every value in 0 to 1, meaning not read), kind word 7 (18,839 of kind 1, 152 of 2, 1,917 of 3, 248
+  of 4, 18 of 5). Kind 2 always stores three equal bounds. By base: activators 5,335 (5,190 of kind 1, 145 of
+  2), statics without a model 7,860, texture sets 6,062, acoustic spaces 1,018, sounds 248 (all of kind 4),
+  statics with a model 637, a few containers, furniture and doors.
+- **Collision markers.** Ten statics have no model (`EDID OBND DNAM`, all ten); one of them carries record flag
+  0x02000000 (the play mode's obstacle flag) and is the base of 1,807 kind-1 boxes, 122 of kind 3 and 2 of kind 2.
+  Vanilla places its collision markers on that one shared base, so a test plugin names it by FormID and
+  writes no static of its own. Its boxes store colour (1, 1, 0) with word 6 0.3 most often (1,671 of 1,931),
+  `XTRI` on 1,070 (49 on 680, 31 on 183), no `XTRI` on 861.
+- **Triggers.** 292 activators are the bases of kind-1 primitives and 14 of kind 2. Of the 292, 285 have zero
+  bounds, 224 store marker colour `cc4c3300`, 290 flags 0, 215 their script on the base; `EDID VMAD? OBND PNAM FNAM` is
+  the most frequent order (163 with VMAD, 46 without), inside the activator view. 2,634 of the 5,335 trigger
+  references store the base's marker colour divided by 255 in the colour words; 4,455 of the kind-1 ones store
+  word 6 0.3.
+- **Orders.** Pairs of the reference view's subrecords stand in one order most of the time: `XPRM` before `XESP`
+  1,187 to 29, `XTRI` before `XESP` 494 to 60, `XPRM` before `XTRI` 1,181 to 1, `XPRM` and `XTRI` before `XSCL`
+  every time. The reference view is `EDID? VMAD? NAME XPRM? XTRI? XESP? XSCL? DATA`; the most frequent order of a
+  primitive's reference is `NAME XPRM DATA` (8,832). Of the references whose subrecords all lie in the view,
+  9,985 store a primitive (859 collision-marker boxes, 2,132 kind-1 and 16 kind-2 trigger references) and 16
+  stand in another order and are outside; the editor's layer word (`XLYR`, on 7,542 references with a primitive) is outside the view.
+- **Checks.** The builder refuses a kind word outside 1 to 5, a bound that is not finite and positive, a kind 2
+  with unequal bounds, colour words or word 6 outside 0 to 1, and a primitive or layer on a placed actor;
+  read-back holds the same and names the base kinds a primitive's reference may have (activator, static, texture
+  set, acoustic space, sound, container, furniture, door). A script of the case may list the `events` its
+  compiled form must handle; `.scripts.json` carries them for the bench (nothing of them is written).
+- **What the walk model does with them.** `fo4-unpack cell-collision` and `walk` leave a collision marker's
+  reference out as an editor marker and a modelless activator's as not ready: neither places a box. The boxes
+  are read by `fo4_walk::platform` (`walk_collision_marker_box_v1`) and the triggers by the quest run's track
+  (`world_trigger_*`), each behind its own switch; a test cell's bench reading checks them, and its predictions
+  come from those readings, not from the drops.
 
 ## What a test-cell result can and cannot establish
 

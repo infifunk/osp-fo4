@@ -445,6 +445,8 @@ fn views_write_back_what_they_read() {
         editor_id: Some(b"x".to_vec()),
         vmad: Some(vec![6, 0, 2, 0, 0, 0]),
         base: 0x14,
+        primitive: None,
+        layer: None,
         enable_parent: Some(fo4_testplugin::views::EnableParent {
             parent: 0x0100_0801,
             flags: 1,
