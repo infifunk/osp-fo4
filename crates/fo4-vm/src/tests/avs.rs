@@ -684,6 +684,8 @@ fn the_measured_rules_are_supported_and_listed_apart_from_the_pending() {
             "cf13e-windows-2026-12-13.json"
         } else if rules::MEASURED_CF16.contains(&r) {
             "cf16-windows-2026-12-13.json"
+        } else if rules::MEASURED_CF17.contains(&r) {
+            "cf17-windows-2026-12-13.json"
         } else {
             "e1-windows-2026-12-05.json"
         };

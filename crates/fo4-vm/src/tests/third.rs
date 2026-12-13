@@ -463,7 +463,6 @@ fn a_sit_from_events_ends_before_another_reference_is_activated() {
 #[test]
 fn every_rule_of_the_third_fight_step_is_registered_pending() {
     for r in [
-        rules::ALIAS_CREATED_REFERENCE,
         rules::LINE_SCRIPT_EVENTS,
         rules::SIT_ENDED_BY_TRACK,
         rules::SIT_EVENTS_ENDED_BY_TRACK,
@@ -471,6 +470,15 @@ fn every_rule_of_the_third_fight_step_is_registered_pending() {
         assert_eq!(rules::status(r), Some("pending"), "{r}");
         assert!(rules::ALL.contains(&r), "{r}");
     }
+    // Confirmed by CF17 (results/cf17-windows-2026-12-13.json): measured.
+    assert_eq!(
+        rules::status(rules::ALIAS_CREATED_REFERENCE),
+        Some("supported")
+    );
+    assert!(
+        rules::MEASURED_CF17.contains(&rules::ALIAS_CREATED_REFERENCE)
+            && !rules::ALL.contains(&rules::ALIAS_CREATED_REFERENCE)
+    );
     // Confirmed by CF15 (results/cf15-windows-2026-12-13.json): measured.
     assert_eq!(rules::status(rules::ALIAS_EXTERNAL_LIVE), Some("supported"));
     assert!(

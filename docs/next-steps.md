@@ -1661,6 +1661,14 @@ read apart), the created references with `quest_alias_created_reference_base_v1`
 the start-state block SAS. `quest_alias_location_ref_distinct_v1` stays out: every start-game case was read by CF15
 or earlier, and the only aliases left are in quests with a story event and scripts, which no batch starts.
 
+CF17 ran on 2026-12-13: the created reference, its base and actors alive at the start confirmed; the one-row fill
+as first stated and the placed collection reading refuted; persistent references in the square left open. Read after
+the run, not judged: every location of CF15's and CF17's collection and placed aliases holds its rows in the added
+list ACSR, which no reader of ours reads (`quest_location_special_refs_added_v1`,
+`quest_collection_alias_location_rows_v2`, pending); and the one-row fill's three empty aliases are references that
+start disabled through their chain under aliases without flag 0x80 (`quest_alias_location_ref_v2`, pending). The
+next alias batch pre-registers both lists and the start states the 60 judged aliases did not separate.
+
 ### Test plugins (2026-12-13)
 
 `crates/fo4-testplugin` builds the first test cell's plugin (the quest lab: globals, a keyword, an activator, one

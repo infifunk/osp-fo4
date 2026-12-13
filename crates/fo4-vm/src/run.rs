@@ -138,7 +138,7 @@ pub struct Options {
     /// default).
     pub action_conditions: bool,
     /// Reference aliases filled from their location's special references
-    /// (`quest_alias_location_ref_v1`, `--alias-location-refs`; off by
+    /// (`quest_alias_location_ref_v2`, `--alias-location-refs`; off by
     /// default).
     pub location_fills: bool,
     /// The TIQS of a line a timed dialogue action plays when the records

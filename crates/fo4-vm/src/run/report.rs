@@ -672,7 +672,7 @@ mod tests {
         assert_eq!(l.len(), 3, "{l:?}");
         assert!(l.iter().any(|x| x.starts_with("--alias-location-refs\t")
             && x.contains(
-                "rule quest_alias_location_ref_v1 (pending): an assumption of ours, not measured"
+                "rule quest_alias_location_ref_v2 (pending): an assumption of ours, not measured"
             )));
         assert!(l.iter().any(|x| x.starts_with("--alias-unique-actors\t")
             && x.contains("measured rule quest_alias_unique_actor_ref_v1 (supported)")));

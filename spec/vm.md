@@ -1060,7 +1060,9 @@ Measured over one installation (every count in the census):
 - Location special references: 300 LCTN lists (LCSR) all divide into
   16-byte rows, every row an LCRT then a placed REFR, ACHR or PHZD; of the
   2,850 reference aliases filled from a location alias with a ref type,
-  790 resolve to exactly one row (`quest_alias_location_ref_v1`).
+  790 resolve to exactly one row (`quest_alias_location_ref_v1`, refuted by
+  CF17; `quest_alias_location_ref_v2` reads the row's reference with its
+  start state).
 
 **Reachability** (`quest_run new-game --next-blockers`): at the end of a
 run, every scene stopped in a phase on its conditions is read for
@@ -1098,7 +1100,7 @@ is performed. Every assumption is counted as one in the census.
 | `--scene-recheck` | a scene stopped on its phase's conditions is offered that phase again after any change of quest state | `scene_condition_recheck_v1` |
 | `--stage-fields` | scene and phase SCQS set stages when a scene starts or ends and a phase is entered or completed (INFO TIQS only with `--line-stage-fields`, below) | `record_set_stage_fields_v1` |
 | `--cond-550-clock` | function 550 reads the actions the scene clock completed | `cond_fn_550_clock_actions_v1` |
-| `--alias-location-refs` | a reference alias filled from a location alias with a ref type holds the location's special reference | `quest_alias_location_ref_v1` |
+| `--alias-location-refs` | a reference alias filled from a location alias with a ref type holds the location's one special reference of the type when it starts enabled or the alias allows a disabled one (FNAM 0x80); any other start leaves the alias undetermined | `quest_alias_location_ref_v2` (CF17 refuted `quest_alias_location_ref_v1`: two aliases without 0x80 whose reference starts disabled through its enable parent read empty) |
 | `--assume-start-scene-actions` | caller assumption: a start-scene action completes as it starts; it starts the scene LCEP names | `scene_start_scene_action_v1` |
 
 Each is off by default. With none of them every versioned census
@@ -3283,7 +3285,7 @@ before. The play mode's elevator ride: `spec/play.md`, The elevator ride.
 
 | Switch | Reading | Rule |
 | --- | --- | --- |
-| `--alias-created-refs` | a created alias holds one run-only reference while its quest runs (no record, no scripts, alive until killed) | `quest_alias_created_reference_v1` |
+| `--alias-created-refs` | a created alias holds one run-only reference while its quest runs (no record, no scripts, alive until killed) | `quest_alias_created_reference_v1` (supported by CF17 for the reference and its keeping; what it carries is the engine's, so the measured preset holds it, `WAITING`) |
 | `--alias-external` | an alias filled from another quest's alias holds what that alias holds whenever it is read | `quest_alias_external_live_v1` |
 | `--alias-match-conditions` | an alias storing only conditions holds the placed references whose conditions hold, each tried as the subject | `quest_alias_match_conditions_v1` |
 | `--alias-match-order` | of several matches of a reference alias the first in placement order (a searched collection's order stays open) | `quest_alias_match_placement_order_v1` |
@@ -3808,7 +3810,8 @@ census could refute ([stage-setter-census.txt](stage-setter-census.txt)):
 - that a start-scene action starts the scene LCEP names
   (`scene_start_scene_action_v1`);
 - the row layout of a location's special reference list (LCSR) and that a
-  location alias's ref type picks a row (`quest_alias_location_ref_v1`);
+  location alias's ref type picks a row (`quest_alias_location_ref_v2`;
+  the added list ACSR is not read, `quest_location_special_refs_added_v1`);
 - the quest type's struct of a quest and a stage and its global setter,
   read from the installed compiled script.
 

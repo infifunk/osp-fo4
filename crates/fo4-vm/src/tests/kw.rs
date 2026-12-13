@@ -555,47 +555,75 @@ fn every_rule_of_the_step_is_registered_pending() {
     );
 }
 
-/// The collection reading CF15 observed after the fact is registered
-/// pending, with both exceptions, and nothing turns it on.
+/// The collection reading CF15 observed after the fact, refuted by CF17,
+/// and the two readings observed after CF17 (both special lists, the reuse
+/// flag) are registered, and nothing turns them on.
 #[test]
-fn cf15s_observed_collection_reading_is_registered_pending_and_unused() {
+fn cf15s_observed_collection_reading_is_registered_and_unused() {
     let r = rules::COLLECTION_LOCATION_PLACED;
-    assert_eq!(rules::status(r), Some("pending"));
+    assert_eq!(rules::status(r), Some("refuted"));
     let row = rules::REGISTRY
         .lines()
         .find(|l| l.starts_with(&format!("{r}\t")))
         .unwrap();
-    assert!(row.contains("12 of 14") && row.contains("child location") && row.contains("own XLRT"));
+    assert!(
+        row.contains("12 held exactly")
+            && row.contains("child location")
+            && row.contains("own XLRT")
+    );
+    assert!(row.contains("9 held exactly") && row.contains("ACSR"));
     assert!(!rules::ALL.contains(&r));
+    for n in [
+        rules::LOCATION_SPECIAL_ADDED,
+        rules::COLLECTION_LOCATION_ROWS,
+    ] {
+        assert_eq!(rules::status(n), Some("pending"), "{n}");
+        assert!(!rules::ALL.contains(&n), "{n}");
+    }
     assert!(crate::preset::switch_status("--collection-location-placed").is_none());
+    for n in [
+        r,
+        rules::LOCATION_SPECIAL_ADDED,
+        rules::COLLECTION_LOCATION_ROWS,
+    ] {
+        assert!(
+            !crate::preset::ENTRIES.iter().any(|e| e.rules.contains(&n)),
+            "{n}"
+        );
+    }
     let src = [
         include_str!("../quest.rs"),
         include_str!("../run/game.rs"),
         include_str!("../run/cli.rs"),
-        include_str!("../preset.rs"),
     ];
-    assert!(src
-        .iter()
-        .all(|s| !s.contains("COLLECTION_LOCATION_PLACED")));
+    for n in [
+        "COLLECTION_LOCATION_PLACED",
+        "LOCATION_SPECIAL_ADDED",
+        "COLLECTION_LOCATION_ROWS",
+    ] {
+        assert!(src.iter().all(|s| !s.contains(n)), "{n}");
+    }
 }
 
-/// The created reference's base reading CF15 observed after the fact is
-/// registered pending, and nothing reads it.
+/// The created reference's base reading CF15 observed after the fact and
+/// CF17 confirmed is supported, and nothing reads it.
 #[test]
-fn cf15s_observed_created_base_reading_is_registered_pending_and_unused() {
+fn cf15s_observed_created_base_reading_is_confirmed_and_unused() {
     let r = rules::ALIAS_CREATED_BASE;
-    assert_eq!(rules::status(r), Some("pending"));
+    assert_eq!(rules::status(r), Some("supported"));
     let row = rules::REGISTRY
         .lines()
         .find(|l| l.starts_with(&format!("{r}\t")))
         .unwrap();
     assert!(row.contains("leveled list") && row.contains("11 of 12"));
+    assert!(row.contains("CF17") && row.contains("never the list"));
     assert!(!rules::ALL.contains(&r));
+    assert!(rules::MEASURED_CF17.contains(&r));
+    assert!(crate::preset::NO_SWITCH.contains(&r));
     let src = [
         include_str!("../quest.rs"),
         include_str!("../run/game.rs"),
         include_str!("../run/cli.rs"),
-        include_str!("../preset.rs"),
     ];
     assert!(src.iter().all(|s| !s.contains("ALIAS_CREATED_BASE")));
 }

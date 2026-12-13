@@ -173,7 +173,7 @@ pub const XESP_BIT1: &str = "xesp_flag_bit1_not_presence_v1";
 pub const XESP_PROPAGATES: &str = "xesp_script_change_propagates_v1";
 
 /// Every rule above.
-pub const ALL: [&str; 226] = [
+pub const ALL: [&str; 224] = [
     ARITHMETIC,
     COMPARE,
     NOT_COPY_CAST,
@@ -336,7 +336,6 @@ pub const ALL: [&str; 226] = [
     ITEM_ADDED_EVENT,
     INVENTORY_FILTER_INIT,
     ITEM_ADDED_COUNT,
-    ALIAS_CREATED_REFERENCE,
     ALIAS_MATCH_CONDITIONS,
     ALIAS_MATCH_ORDER,
     ALIAS_ALLOW_DISABLED,
@@ -378,7 +377,6 @@ pub const ALL: [&str; 226] = [
     DAMAGE_TYPED_FORMULA,
     DAMAGE_ARMOUR_SUM,
     DAMAGE_DEATH_AT_ZERO,
-    DAMAGE_ALIVE_AT_START,
     DAMAGE_MODEL_EVENTS,
     DAMAGE_PLAYER_SHOT_FACTOR_TWO,
     DAMAGE_RADIATION_RADS,
@@ -421,8 +419,9 @@ pub const ALL: [&str; 226] = [
 /// CF8 one more (`MEASURED_CF8`), CF9 three (`MEASURED_CF9`), CF10 three
 /// (`MEASURED_CF10`), CF12 eight (`MEASURED_CF12`), CF13 five
 /// (`MEASURED_CF13`), CF15 five (`MEASURED_CF15`), CF13's part E three
-/// (`MEASURED_CF13E`) and CF16 eleven (`MEASURED_CF16`).
-pub const MEASURED: [&str; 131] = [
+/// (`MEASURED_CF13E`), CF16 eleven (`MEASURED_CF16`) and CF17 three
+/// (`MEASURED_CF17`).
+pub const MEASURED: [&str; 134] = [
     AV_PLAYER_HEALTH_E1,
     AV_PLAYER_ACTION_POINTS_E1,
     AV_PLAYER_CARRY_WEIGHT_E1,
@@ -554,6 +553,9 @@ pub const MEASURED: [&str; 131] = [
     COND_FN_56,
     COND_FN_58,
     COND_FN_59,
+    ALIAS_CREATED_REFERENCE,
+    ALIAS_CREATED_BASE,
+    DAMAGE_ALIVE_AT_START,
 ];
 
 /// The rules of [`MEASURED`] that PK1 measured
@@ -724,7 +726,8 @@ pub const MEASURED_CF8: [&str; 1] = [WORLD_CELL_NATIVES];
 /// it read (`spec/hypotheses.tsv` names them): a child's own flag against a
 /// chain that starts enabled, children after a console toggle of their
 /// parent, and a global set through the script interface.
-/// `ALIAS_LOCATION_REF` stays pending (one alias of 38 read empty).
+/// `ALIAS_LOCATION_REF_V1` stayed pending (one alias of 38 read empty;
+/// CF17 refuted it).
 pub const MEASURED_CF9: [&str; 3] = [
     XESP_CHILD_FLAG_IGNORED,
     XESP_PROPAGATES,
@@ -836,6 +839,21 @@ pub const MEASURED_CF16: [&str; 11] = [
     COND_FN_59,
 ];
 
+/// The rules of [`MEASURED`] that CF17 confirmed
+/// (results/cf17-windows-2026-12-13.json of the measuring repository at
+/// commit bd65d79, predictions fixed before the run), each within the cases
+/// it read (`spec/hypotheses.tsv` names them): created reference aliases
+/// and their base, and placed actors alive at the save. The same run
+/// refuted [`ALIAS_LOCATION_REF_V1`] (the switch reads
+/// [`ALIAS_LOCATION_REF`] since) and [`COLLECTION_LOCATION_PLACED`], and
+/// left `world_persistent_refs_drawn_in_square_v1` open (one reference the
+/// save had enabled).
+pub const MEASURED_CF17: [&str; 3] = [
+    ALIAS_CREATED_REFERENCE,
+    ALIAS_CREATED_BASE,
+    DAMAGE_ALIVE_AT_START,
+];
+
 /// The rules of [`MEASURED`] that AV1 measured.
 pub const MEASURED_AV1: [&str; 4] = [
     AV_XP_LEVEL_CURVE,
@@ -934,8 +952,15 @@ pub const COND_FN_550_CLOCK: &str = "cond_fn_550_clock_actions_v1";
 pub const START_SCENE_ACTION: &str = "scene_start_scene_action_v1";
 
 /// A reference alias filled from a forced location's special reference of
-/// its location ref type.
-pub const ALIAS_LOCATION_REF: &str = "quest_alias_location_ref_v1";
+/// its location ref type, when that reference starts enabled or the alias
+/// allows a disabled one (`quest_alias_location_ref_v2`, pending). CF17
+/// refuted the reading without the start state
+/// ([`ALIAS_LOCATION_REF_V1`]): two aliases without flag 0x80 whose
+/// reference starts disabled through its enable parent read empty.
+pub const ALIAS_LOCATION_REF: &str = "quest_alias_location_ref_v2";
+/// Refuted by CF17 (28 of 30): the one-row reading without the start
+/// state; the location switch reads [`ALIAS_LOCATION_REF`] instead.
+pub const ALIAS_LOCATION_REF_V1: &str = "quest_alias_location_ref_v1";
 
 /// A placed reference opening runs OnOpen with the opener on its scripts.
 pub const EVENT_OPEN: &str = "vm_event_open_v1";
@@ -1146,16 +1171,26 @@ pub const KEYWORD_RUNTIME: &str = "vm_keyword_runtime_v1";
 /// carrying the type in the location's cells; the switch stays for old
 /// runs, refused under the measured preset and out of play's defaults.
 pub const COLLECTION_LOCATION: &str = "quest_collection_alias_location_refs_v1";
-/// Observed by CF15 (12 of 14 aliases, after the fact), pending: a
-/// collection alias filled from a forced location by a ref type with no
-/// row holds every placed reference of the location's cells carrying the
-/// type in its own `XLRT`. No switch reads it; it waits for the next alias
-/// batch's pre-registered confirmation (`docs/next-steps.md`).
+/// Observed by CF15 (12 of 14 aliases, after the fact) and refuted by
+/// CF17 (9 of 11): a collection alias filled from a forced location by a
+/// ref type with no LCSR row holds every placed reference of the
+/// location's cells carrying the type in its own `XLRT`. No switch ever
+/// read it.
 pub const COLLECTION_LOCATION_PLACED: &str = "quest_collection_alias_location_placed_v1";
-/// Observed by CF15 (12 of 12 created aliases, after the fact), pending:
-/// a created reference's base is the created object, or for a leveled
-/// list a record the list gives. The run's created reference has no base
-/// and no switch reads this; CF17 pre-registers its confirmation.
+/// Observed after the fact in CF15's and CF17's location aliases, pending:
+/// a location's special reference rows are its `LCSR`'s and its `ACSR`'s.
+/// The engine reads `LCSR` alone ([`special_references`](crate::quest::special_references));
+/// nothing reads this.
+pub const LOCATION_SPECIAL_ADDED: &str = "quest_location_special_refs_added_v1";
+/// Observed after the fact (CF17 11 of 11, CF15 13 of 14), pending: a
+/// collection alias filled from a forced location by a ref type holds the
+/// references both special lists name for the type, less one another
+/// alias of the quest holds when it lacks flag 0x8. No switch reads it.
+pub const COLLECTION_LOCATION_ROWS: &str = "quest_collection_alias_location_rows_v2";
+/// Confirmed by CF17 (16 of 16, 4 leveled lists): a created reference's
+/// base is the created object, or for a leveled list a record the list
+/// gives. The run's created reference has no base and no switch reads
+/// this.
 pub const ALIAS_CREATED_BASE: &str = "quest_alias_created_reference_base_v1";
 /// A scene action whose start phase the scene skipped starts with the first
 /// later phase it spans that the scene enters.
@@ -1714,10 +1749,11 @@ pub const DAMAGE_ARMOUR_SUM: &str = "damage_resistance_armour_sum_v1";
 /// Pending (`--damage-death-at-zero`): the player dies at 0 health or less
 /// (DM1 measured actors other than the player, [`DAMAGE_DEATH_AT_ZERO_DM1`]).
 pub const DAMAGE_DEATH_AT_ZERO: &str = "damage_death_at_zero_health_v1";
-/// Pending (`--damage-alive-at-start`): at the start of a new game the
-/// player and every placed actor whose record lacks header flag 0x200 is
-/// alive (`IsDead` false, condition 46 0). DM1: 5 of 6 such actors read
-/// alive, the sixth dead for a reason not known.
+/// Supported since CF17 (`--damage-alive-at-start`): at the start of a new
+/// game the player and every placed actor whose record lacks header flag
+/// 0x200 is alive (`IsDead` false, condition 46 0). DM1: 5 of 6 such
+/// actors read alive, the sixth dead for a reason not known; CF17: 64 of
+/// 64 persistent actors at the level-1 save.
 pub const DAMAGE_ALIVE_AT_START: &str = "damage_alive_at_start_v1";
 /// Pending (`--damage-events`): a hit the model computes raises `OnHit` as
 /// the caller's hits do.

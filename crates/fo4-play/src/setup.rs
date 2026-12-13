@@ -497,7 +497,7 @@ pub const ID_FREE: &[(&[&str], Kind, &str)] = &[
     (&["--scene-recheck"], Kind::Reading("scene_condition_recheck_v1"), "a scene stopped on its conditions is offered its phase again when the quest state changes"),
     (&["--stage-fields"], Kind::Reading("record_set_stage_fields_v1"), "scene and phase stage fields set their stages"),
     (&["--cond-550-clock"], Kind::Reading("cond_fn_550_clock_actions_v1"), "condition function 550 from the scene clock"),
-    (&["--alias-location-refs"], Kind::Reading("quest_alias_location_ref_v1"), "reference aliases filled from their location's special references"),
+    (&["--alias-location-refs"], Kind::Reading("quest_alias_location_ref_v2"), "reference aliases filled from their location's one special reference of the type, when it starts enabled or the alias allows a disabled one"),
     (&["--none-array-length"], Kind::Reading("pex_array_none_length_v1"), "the length of a none array"),
     (&["--line-stage-fields"], Kind::Reading("dialogue_line_stage_fields_v1"), "the stage fields of the line a timed dialogue action plays"),
     (&["--trigger-box"], Kind::Reading("world_trigger_box_v1"), "box trigger volumes from placed activators"),

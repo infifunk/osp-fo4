@@ -123,7 +123,7 @@ pub struct Delivery {
 /// fill a run set is the reference, or, without such a fill, whose forced
 /// reference (ALFR) it is (`quest_alias_forced_reference_v1`) or, with
 /// `Quests::location_fills`, whose location special reference it is
-/// (`quest_alias_location_ref_v1`); quests in
+/// (`quest_alias_location_ref_v2`); quests in
 /// record key order, aliases by id. A quest whose running state is
 /// undetermined is counted in the second value and left out.
 pub fn holders(

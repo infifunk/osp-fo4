@@ -85,10 +85,15 @@ pub struct QuestInfo {
     pub reference_aliases: BTreeMap<u32, Option<FormKey>>,
     /// Reference aliases filled from a location alias with a location ref
     /// type (ALFA, ALRT): the reference the forced location's special
-    /// reference list (LCSR) names for that type, or why none
-    /// (`quest_alias_location_ref_v1`; read only when a run turns
-    /// [`Quests::location_fills`] on).
+    /// reference list (LCSR) names for that type, when its start state lets
+    /// the alias hold it, or why none or why undetermined
+    /// (`quest_alias_location_ref_v2`, [`one_row_fill`]; read only when a
+    /// run turns [`Quests::location_fills`] on).
     pub location_refs: BTreeMap<u32, Result<FormKey, &'static str>>,
+    /// The enable-parent rules a one-row answer of [`Self::location_refs`]
+    /// relied on (a reference whose chain the rules decide enabled), by
+    /// alias id.
+    pub location_ref_rules: BTreeMap<u32, Vec<&'static str>>,
     /// The same aliases' location, ref type and the references the rows
     /// of that type name, in row order (repeats kept): what the readings
     /// after the list's (`quest_alias_location_ref_distinct_v1`,
@@ -151,7 +156,7 @@ impl QuestInfo {
     /// The reference an alias holds while the quest runs and no run set
     /// its fill: its forced reference (`quest_alias_forced_reference_v1`),
     /// else, with `location` on, the location's special reference
-    /// (`quest_alias_location_ref_v1`). `Ok(None)`: neither.
+    /// (`quest_alias_location_ref_v2`). `Ok(None)`: neither.
     pub fn fill_of(&self, id: u32, location: bool) -> Result<Option<FormKey>, &'static str> {
         let forced = self
             .reference_aliases
@@ -266,7 +271,7 @@ impl QuestInfo {
             .filter(|a| a.kind != fo4_plugin::quest::AliasKind::Location)
             .map(|a| (a.id, a.forced_reference().and_then(|f| f.key.clone())))
             .collect();
-        let (location_refs, location_rows) = location_refs(store, &q, b)?;
+        let (location_refs, location_rows, location_ref_rules) = location_refs(store, &q, b)?;
         let collections = q
             .aliases
             .iter()
@@ -375,6 +380,7 @@ impl QuestInfo {
                 objectives: q.objectives.iter().map(|o| o.objective).collect(),
                 reference_aliases,
                 location_refs,
+                location_ref_rules,
                 location_rows,
                 collections,
                 unfilled_collections,
@@ -436,8 +442,10 @@ pub type SpecialReference = (Option<FormKey>, Option<FormKey>);
 
 /// The rows of a location's special reference list (LCSR): 16 bytes each,
 /// a location ref type, a placed reference, its world or cell, a grid word
-/// (`quest_alias_location_ref_v1`); (ref type, reference) resolved through
+/// (`quest_alias_location_ref_v2`); (ref type, reference) resolved through
 /// the location's plugin. `None` when the list does not divide into rows.
+/// The added list (ACSR), which later masters' locations hold, is not read
+/// (`quest_location_special_refs_added_v1`, pending).
 pub fn special_references(
     store: &Store,
     location: &FormKey,
@@ -492,14 +500,66 @@ impl LocationRows {
 type LocationFills = (
     BTreeMap<u32, Result<FormKey, &'static str>>,
     BTreeMap<u32, LocationRows>,
+    BTreeMap<u32, Vec<&'static str>>,
 );
 
+/// The alias flag Allow Disabled (`FNAM` 0x80), as
+/// `quest_alias_allow_disabled_v1` reads it for searches.
+pub const ALIAS_FLAG_ALLOW_DISABLED: u32 = 0x80;
+
+/// The one row's reference as a reference alias's fill
+/// (`quest_alias_location_ref_v2`): held when the reference starts enabled
+/// (no enable parent and its own flag 0x800 clear, or a chain the enable
+/// rules decide enabled, those rules returned) or starts disabled by its
+/// own flag under an alias with [`ALIAS_FLAG_ALLOW_DISABLED`]; any other
+/// start leaves the alias undetermined. CF15 and CF17 read three aliases
+/// without the flag whose reference starts disabled through its chain
+/// empty: observed, not applied.
+pub fn one_row_fill(
+    store: &Store,
+    r: &FormKey,
+    alias_flags: u32,
+    b: &Budget,
+) -> fo4_core::Result<(Result<FormKey, &'static str>, Vec<&'static str>)> {
+    use fo4_plugin::enable::ChainEnd;
+    let Some(ch) = fo4_plugin::enable::chain(store, r, b)? else {
+        return Ok((
+            Err("the special reference names no winning record"),
+            Vec::new(),
+        ));
+    };
+    let allow = alias_flags & ALIAS_FLAG_ALLOW_DISABLED != 0;
+    if ch.depth() == 0 && matches!(ch.end, ChainEnd::Root) {
+        let off = ch.nodes.first().is_some_and(|n| n.initially_disabled);
+        return Ok((
+            if !off || allow {
+                Ok(r.clone())
+            } else {
+                Err("the special reference starts disabled by its own flag and the alias does not allow a disabled one: not measured")
+            },
+            Vec::new(),
+        ));
+    }
+    Ok(
+        match data::chain_state(&ch, &std::collections::HashMap::new()) {
+            Ok((true, used)) => (Ok(r.clone()), used),
+            Ok((false, _)) => (
+                Err("the special reference starts disabled through its enable parent: such an alias read empty, not applied"),
+                Vec::new(),
+            ),
+            Err(why) => (Err(why), Vec::new()),
+        },
+    )
+}
+
 /// The location fills of a quest's reference aliases
-/// (`quest_alias_location_ref_v1`), and the rows behind them.
+/// (`quest_alias_location_ref_v2`), the rows behind them and the enable
+/// rules each one-row answer relied on.
 fn location_refs(store: &Store, q: &Quest, b: &Budget) -> fo4_core::Result<LocationFills> {
     use fo4_plugin::quest::{AliasKind, AliasValue};
     let mut out = BTreeMap::new();
     let mut rows_of = BTreeMap::new();
+    let mut relied = BTreeMap::new();
     for a in q.aliases.iter().filter(|a| a.kind != AliasKind::Location) {
         let Some((l, t)) = a.values.iter().find_map(|v| match v {
             AliasValue::LocationAliasReference { alias, ref_type } => Some((*alias, ref_type)),
@@ -545,13 +605,19 @@ fn location_refs(store: &Store, q: &Quest, b: &Budget) -> fo4_core::Result<Locat
         out.insert(
             a.id,
             match refs.as_slice() {
-                [one] => Ok((*one).clone()),
+                [one] => {
+                    let (fill, used) = one_row_fill(store, one, a.flags, b)?;
+                    if !used.is_empty() {
+                        relied.insert(a.id, used);
+                    }
+                    fill
+                }
                 [] => Err("no special reference of that type in the location"),
                 _ => Err("several special references of that type in the location"),
             },
         );
     }
-    Ok((out, rows_of))
+    Ok((out, rows_of, relied))
 }
 
 /// The placed references tied to a location by their cell, with the
@@ -829,10 +895,10 @@ pub struct Quests {
     /// Jobs a [`Runner`] ran inside other runs.
     pub nested_runs: Vec<JobRun>,
     /// Fill reference aliases from their location's special references
-    /// (`quest_alias_location_ref_v1`; `quest_run --alias-location-refs`).
+    /// (`quest_alias_location_ref_v2`; `quest_run --alias-location-refs`).
     /// Off by default: such an alias has no reference, as before.
     pub location_fills: bool,
-    /// The measured preset holds `quest_alias_location_ref_v1` (pending):
+    /// The measured preset holds `quest_alias_location_ref_v2` (pending):
     /// an answer that rests on the one-row reading is left undetermined
     /// ([`crate::preset::HELD`]); the readings measured beside it (the placed
     /// reference of a location with no row) still answer.
@@ -1215,7 +1281,13 @@ impl Quests {
         if self.location_ref_held && self.location_fills && one_row {
             return Err(crate::preset::HELD);
         }
-        info.fill_of(id, self.location_fills)
+        let got = info.fill_of(id, self.location_fills);
+        if self.location_fills && one_row && matches!(got, Ok(Some(_))) {
+            if let Some(used) = info.location_ref_rules.get(&id) {
+                self.location_used.borrow_mut().extend(used.iter().copied());
+            }
+        }
+        got
     }
 
     /// [`QuestInfo::fill_of`] with the location readings the run turns on

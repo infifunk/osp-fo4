@@ -11,7 +11,7 @@
 //! 1. every reference alias of every winning quest by how it is filled and
 //!    what the readings that exist give it (a forced reference; a unique
 //!    actor's one placed actor or the player; a location's special
-//!    reference, `quest_alias_location_ref_v1`), or why it stays empty;
+//!    reference, `quest_alias_location_ref_v2`), or why it stays empty;
 //! 2. the aliases filled from a location alias with a location ref type
 //!    whose location is forced: the placed references that carry the ref
 //!    type in their own `XLRT` and are tied to the location, by three
@@ -92,7 +92,7 @@ fn several_n(n: usize) -> &'static str {
 const ENGINE_FILLS: [(&str, &str); 12] = [
     ("a forced reference (ALFR)", "always (quest_alias_forced_reference_v1)"),
     ("a unique actor (ALUA)", "--alias-unique-actors (quest_alias_unique_actor_ref_v1)"),
-    ("from a location alias (ALFA) with a ref type, a forced location", "--alias-location-refs, with --location-refs-distinct, --location-refs-shared, --alias-location-placed-refs (quest_alias_location_ref_v1 and after); collections --collection-location-refs"),
+    ("from a location alias (ALFA) with a ref type, a forced location", "--alias-location-refs, with --location-refs-distinct, --location-refs-shared, --alias-location-placed-refs (quest_alias_location_ref_v2 and after); collections --collection-location-refs"),
     ("from a location alias (ALFA), any other location", "not filled: the location alias is not filled"),
     ("created at run time (ALCO)", "--alias-created-refs (quest_alias_created_reference_v1), reference aliases only"),
     ("an alias of another quest (ALEQ)", "--alias-external (quest_alias_external_live_v1), reference aliases only"),

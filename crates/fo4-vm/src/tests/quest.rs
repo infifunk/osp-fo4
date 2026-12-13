@@ -930,3 +930,137 @@ fn an_alias_holds_the_runs_fill_else_its_forced_reference() {
     assert!(w.quests.unique_used.borrow().is_empty());
     assert!(w.quests.location_used.borrow().is_empty());
 }
+
+/// CF17's one-row location fill (`quest_alias_location_ref_v2`): the row's
+/// reference when it starts enabled, or disabled by its own flag under an
+/// alias that allows a disabled one (FNAM 0x80); a reference that starts
+/// disabled any other way leaves the alias undetermined. The first
+/// statement (`quest_alias_location_ref_v1`, refuted) held every one.
+#[test]
+fn a_one_row_location_fill_follows_the_references_start_state() {
+    const LOC: u32 = 0x900;
+    const T: [u32; 4] = [0x901, 0x902, 0x903, 0x904];
+    const ON: u32 = 0x910; // no enable parent, own flag clear
+    const OWN_OFF: u32 = 0x911; // no enable parent, own flag 0x800
+    const CHAIN_OFF: u32 = 0x912; // its parent starts disabled
+    const CHAIN_ON: u32 = 0x913; // its parent starts enabled
+    const PARENT_OFF: u32 = 0x914;
+    const PARENT_ON: u32 = 0x915;
+    const QL: u32 = 0x920;
+    const ROOM: u32 = 0x930;
+    let w = |v: u32| v.to_le_bytes().to_vec();
+    let flagged = |sig: &[u8; 4], id: u32, flags: u32, data: &[u8]| {
+        let mut r = record(sig, id, data);
+        r[8..12].copy_from_slice(&flags.to_le_bytes());
+        r
+    };
+    let xesp = |parent: u32| [w(parent), vec![0, 0, 0, 0]].concat();
+    let name = sub(b"NAME", &w(STAT));
+    let refs = [
+        flagged(b"REFR", ON, 0, &name),
+        flagged(b"REFR", OWN_OFF, 0x800, &name),
+        flagged(
+            b"REFR",
+            CHAIN_OFF,
+            0,
+            &[name.clone(), sub(b"XESP", &xesp(PARENT_OFF))].concat(),
+        ),
+        flagged(
+            b"REFR",
+            CHAIN_ON,
+            0,
+            &[name.clone(), sub(b"XESP", &xesp(PARENT_ON))].concat(),
+        ),
+        flagged(b"REFR", PARENT_OFF, 0x800, &name),
+        flagged(b"REFR", PARENT_ON, 0, &name),
+    ]
+    .concat();
+    let row = |t: u32, r: u32| [w(t), w(r), w(ROOM), w(0)].concat();
+    let lcsr = [
+        row(T[0], ON),
+        row(T[1], OWN_OFF),
+        row(T[2], CHAIN_OFF),
+        row(T[3], CHAIN_ON),
+    ]
+    .concat();
+    // (alias id, FNAM, ref type): what the location's one row of the type
+    // names for each.
+    let aliases = [
+        (1, 0, T[0]),
+        (2, 0, T[1]),
+        (3, 0x80, T[1]),
+        (4, 0, T[2]),
+        (5, 0x80, T[2]),
+        (6, 0, T[3]),
+    ];
+    let mut d = 0x0001u16.to_le_bytes().to_vec();
+    d.extend([30, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    let mut q = [sub(b"EDID", b"QL\0"), sub(b"DNAM", &d)].concat();
+    for (id, fnam, t) in aliases {
+        q.extend(
+            [
+                sub(b"ALST", &w(id)),
+                sub(b"ALID", b"A\0"),
+                sub(b"FNAM", &w(fnam)),
+                sub(b"ALFA", &w(10)),
+                sub(b"ALRT", &w(t)),
+                sub(b"ALED", &[]),
+            ]
+            .concat(),
+        );
+    }
+    q.extend(
+        [
+            sub(b"ALLS", &w(10)),
+            sub(b"ALID", b"L\0"),
+            sub(b"FNAM", &w(0)),
+            sub(b"ALFL", &w(LOC)),
+            sub(b"ALED", &[]),
+        ]
+        .concat(),
+    );
+    let cell = record(b"CELL", ROOM, &sub(b"EDID", b"Room\0"));
+    let children = group(6, ROOM.to_le_bytes(), &group(9, ROOM.to_le_bytes(), &refs));
+    let mut body = group(2, [0; 4], &[cell, children].concat());
+    body.extend(record(b"STAT", STAT, &sub(b"EDID", b"S\0")));
+    for t in T {
+        body.extend(record(b"LCRT", t, &sub(b"EDID", b"T\0")));
+    }
+    body.extend(record(
+        b"LCTN",
+        LOC,
+        &[sub(b"EDID", b"Loc\0"), sub(b"LCSR", &lcsr)].concat(),
+    ));
+    body.extend(record(b"QUST", QL, &q));
+    let mut hedr = 0.95f32.to_le_bytes().to_vec();
+    hedr.extend(16u32.to_le_bytes());
+    hedr.extend(0x940u32.to_le_bytes());
+    let mut plugin = {
+        let mut r = record(b"TES4", 0, &sub(b"HEDR", &hedr));
+        r[8..12].copy_from_slice(&fo4_plugin::MASTER.to_le_bytes());
+        r
+    };
+    plugin.extend(body);
+    let sources: Vec<(String, Box<dyn ReadAt>)> =
+        vec![("test.esm".into(), Box::new(Owned(plugin)))];
+    let b = Budget::new(8 << 20);
+    let s = Store::from_sources(fo4_core::Game::Fallout4, sources, Limits::default(), &b).unwrap();
+    let info = quest::QuestInfo::load(&s, &key(QL), &b).unwrap().unwrap();
+    let fill = |id: u32| info.fill_of(id, true);
+    assert_eq!(fill(1), Ok(Some(key(ON))));
+    assert!(fill(2).is_err(), "{:?}", fill(2));
+    assert_eq!(fill(3), Ok(Some(key(OWN_OFF))));
+    assert!(fill(4).is_err(), "{:?}", fill(4));
+    assert!(fill(5).is_err(), "{:?}", fill(5));
+    assert_eq!(fill(6), Ok(Some(key(CHAIN_ON))));
+    // Without the location switch, as before: no reference.
+    assert_eq!(info.fill_of(1, false), Ok(None));
+    // The chain's answer records the enable rules it relied on; the others
+    // rely on none.
+    let used = info.location_ref_rules.get(&6).unwrap();
+    assert!(used.contains(&rules::XESP_FOLLOWS) && used.contains(&rules::XESP_INITIAL));
+    assert!(!info.location_ref_rules.contains_key(&1));
+    assert!(!info.location_ref_rules.contains_key(&3));
+    assert_eq!(rules::status(rules::ALIAS_LOCATION_REF), Some("pending"));
+    assert_eq!(rules::status(rules::ALIAS_LOCATION_REF_V1), Some("refuted"));
+}

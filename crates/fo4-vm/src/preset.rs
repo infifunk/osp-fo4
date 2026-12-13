@@ -543,8 +543,17 @@ pub const ENTRIES: &[Entry] = &[
         &[rules::ALIAS_EXTERNAL_LIVE],
         &[],
     ),
-    // The one-row reading (pending): on only as the placed reference's
-    // need, and held (`quest::Quests::location_ref_held`).
+    // CF17: a created alias holds a run-time reference and keeps it; the
+    // rule waits (`WAITING`) for the statement's other parts.
+    e(
+        "--alias-created-refs",
+        ALIASES,
+        &[rules::ALIAS_CREATED_REFERENCE],
+        &[],
+    ),
+    // The one-row reading (pending; its first statement refuted by CF17,
+    // `quest_alias_location_ref_v2` since): on only as the placed
+    // reference's need, and held (`quest::Quests::location_ref_held`).
     e(
         "--alias-location-refs",
         ALIASES,
@@ -998,10 +1007,6 @@ pub const OTHER: &[(&str, Kind)] = &[
     (
         "--actor-triggers",
         Kind::Reading(&["world_actor_trigger_v1"]),
-    ),
-    (
-        "--alias-created-refs",
-        Kind::Reading(&["quest_alias_created_reference_v1"]),
     ),
     (
         "--anim-event-case",
@@ -1602,9 +1607,11 @@ pub fn unmeasured_relied<'a>(
 /// `--play-collision-child-flag-agrees` are not `quest_run`'s); function 1's
 /// meaning is not evaluated (the track's reading,
 /// `cond_fn_1_track_distance_v1`, stays pending).
+/// CF17's created reference's base: the run's created reference has no
+/// base, and nothing reads one.
 /// A test fails when the registry gains a `supported` rule that is neither
 /// here nor in [`ENTRIES`].
-pub const NO_SWITCH: [&str; 54] = [
+pub const NO_SWITCH: [&str; 55] = [
     "modt_not_in_frame_v1",
     "editor_marker_hidden_v1",
     "refr_absent_xscl_identity_v1",
@@ -1667,6 +1674,8 @@ pub const NO_SWITCH: [&str; 54] = [
     rules::DISABLE_HIDES,
     "xesp_child_flag_agrees_chain_v1",
     "cond_fn_1_distance_v1",
+    // CF17's (above).
+    rules::ALIAS_CREATED_BASE,
 ];
 
 /// Measured rules the preset still holds until the owner decides: a rule
@@ -1683,10 +1692,16 @@ pub const NO_SWITCH: [&str; 54] = [
 /// CF13's AVIF default was confirmed at 8 actor values of the player; the
 /// player's two resistances read 5 and 10 (AV1, and CF13 again with the
 /// inventory emptied) where the rule answers their default 0.
-pub const WAITING: [&str; 3] = [
+/// CF17's created reference was confirmed for the reference only (made at
+/// run time, kept while the quest runs); its statement also gives the
+/// engine's choices CF17 did not read (no scripts of its own, type Actor,
+/// IsDead false until a death, its events), so the switch waits
+/// (coordinator's decision).
+pub const WAITING: [&str; 4] = [
     rules::AV_NPC_ATTRIBUTES_PLUS_FOUR,
     rules::COND_FN_67_CELL,
     rules::AV_BASE_AVIF_DEFAULT,
+    rules::ALIAS_CREATED_REFERENCE,
 ];
 
 /// Whether the registry marks a rule measured (`supported`; an `observed`
@@ -2551,7 +2566,6 @@ mod tests {
         for r in [
             "world_location_native_v1",
             "inventory_unopened_container_counts_v1",
-            rules::DAMAGE_ALIVE_AT_START,
         ] {
             assert_eq!(rules::status(r), Some("pending"), "{r}");
             assert!(!m.rules_on.iter().any(|(_, x)| *x == r), "{r} is on");
@@ -2886,6 +2900,53 @@ mod tests {
         assert!(!b.iter().any(|x| x == "--trigger-enabled"));
         assert!(m.off.iter().any(|o| o.flag == "--trigger-enabled"));
         assert!(b.iter().any(|x| x == "--stage-current-highest"));
+    }
+
+    /// CF17 (2026-12-13), predictions fixed before the run, confirmed the
+    /// created reference alias, its base and actors alive at the start: the
+    /// preset turns the alive switch on, lists the base with no switch and
+    /// holds the created reference (`WAITING`: its statement also gives
+    /// choices CF17 did not read).
+    /// It refuted the one-row location reading as first stated; the switch
+    /// reads its narrowed statement, pending, on only as the placed
+    /// reference's need and held.
+    #[test]
+    fn the_preset_takes_cf17s_rules() {
+        for r in rules::MEASURED_CF17 {
+            assert!(supported(r), "{r}");
+            assert!(
+                rules::MEASURED.contains(&r) && !rules::ALL.contains(&r),
+                "{r}"
+            );
+        }
+        let mut a = locals();
+        a.push(FLAG.into());
+        let m = Measured::expand(&mut a).unwrap().unwrap();
+        assert!(a.iter().any(|x| x == "--damage-alive-at-start"));
+        assert!(m
+            .rules_on
+            .iter()
+            .any(|(_, x)| *x == rules::DAMAGE_ALIVE_AT_START));
+        assert!(!m.held.holds(rules::DAMAGE_ALIVE_AT_START));
+        assert!(WAITING.contains(&rules::ALIAS_CREATED_REFERENCE));
+        assert!(!a.iter().any(|x| x == "--alias-created-refs"));
+        assert!(!m
+            .rules_on
+            .iter()
+            .any(|(_, x)| *x == rules::ALIAS_CREATED_REFERENCE));
+        assert!(NO_SWITCH.contains(&rules::ALIAS_CREATED_BASE));
+        assert_eq!(rules::status(rules::ALIAS_LOCATION_REF_V1), Some("refuted"));
+        assert_eq!(rules::status(rules::ALIAS_LOCATION_REF), Some("pending"));
+        assert!(a.iter().any(|x| x == "--alias-location-refs"));
+        assert!(m.held.holds(rules::ALIAS_LOCATION_REF));
+        for r in [
+            rules::COLLECTION_LOCATION_PLACED,
+            rules::LOCATION_SPECIAL_ADDED,
+            rules::COLLECTION_LOCATION_ROWS,
+        ] {
+            assert!(!m.rules_on.iter().any(|(_, x)| *x == r), "{r}");
+            assert!(!ENTRIES.iter().any(|e| e.rules.contains(&r)), "{r}");
+        }
     }
 
     /// CF6 (2026-12-13), predictions fixed before the run, confirmed the

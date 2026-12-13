@@ -791,7 +791,6 @@ fn every_rule_of_the_damage_step_is_registered() {
         rules::DAMAGE_TYPED_FORMULA,
         rules::DAMAGE_ARMOUR_SUM,
         rules::DAMAGE_DEATH_AT_ZERO,
-        rules::DAMAGE_ALIVE_AT_START,
         rules::DAMAGE_PLAYER_SHOT_FACTOR_TWO,
         rules::DAMAGE_RADIATION_RADS,
         rules::DAMAGE_MODEL_EVENTS,
@@ -799,6 +798,10 @@ fn every_rule_of_the_damage_step_is_registered() {
         assert_eq!(rules::status(r), Some("pending"), "{r}");
         assert!(rules::ALL.contains(&r), "{r}");
     }
+    // Confirmed by CF17 (results/cf17-windows-2026-12-13.json): measured.
+    let r = rules::DAMAGE_ALIVE_AT_START;
+    assert_eq!(rules::status(r), Some("supported"));
+    assert!(rules::MEASURED_CF17.contains(&r) && !rules::ALL.contains(&r));
     let r = rules::DAMAGE_PHYSICAL_E2;
     assert_eq!(rules::status(r), Some("supported"));
     assert!(rules::MEASURED.contains(&r) && !rules::ALL.contains(&r));
