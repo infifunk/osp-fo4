@@ -297,3 +297,28 @@ fn what_does_not_fit_is_a_named_error() {
     f.push((b"EDID", z("late")));
     assert_eq!(code(&f), "QuestSubrecordOrder");
 }
+
+#[test]
+fn encode_writes_back_the_stored_subrecords() {
+    let b = Budget::new(1 << 20);
+    for (flags, localized) in [(1, false), (0x81, true)] {
+        let o = order(flags);
+        let fields = fixture(localized);
+        let r = rec(&fields);
+        let q = Quest::read(&r, ctx(&o), &b).unwrap();
+        let vmad = q.vmad.map(|i| r.data(&r.subrecords[i]));
+        let out = q.encode(vmad, localized).unwrap();
+        let want: Vec<OwnedSubrecord> = fields
+            .iter()
+            .map(|(t, d)| OwnedSubrecord::new(t, d.clone()))
+            .collect();
+        assert_eq!(out, want);
+        // Texts of the wrong kind for the plugin, and a VMAD that is
+        // missing, are refused.
+        assert_eq!(
+            q.encode(vmad, !localized).unwrap_err().code,
+            "QuestTextKind"
+        );
+        assert_eq!(q.encode(None, localized).unwrap_err().code, "QuestVmad");
+    }
+}

@@ -607,6 +607,269 @@ impl<'a> Vmad<'a> {
     }
 }
 
+/// The writer half of [`Vmad::read`]: every field is written where the
+/// reader takes it, so `Vmad::read(&v.encode(sig)?, sig, ..)` gives `v`
+/// back and a VMAD read from a record encodes to its stored bytes.
+struct W {
+    out: Vec<u8>,
+}
+impl W {
+    fn err(&self, code: &str, expected: impl ToString, found: impl ToString) -> Error {
+        Error::new(code, "VMAD writer", self.out.len() as u64, expected, found)
+    }
+    fn u8(&mut self, v: u8) {
+        self.out.push(v);
+    }
+    fn u16(&mut self, v: u16) {
+        self.out.extend(v.to_le_bytes());
+    }
+    fn u32(&mut self, v: u32) {
+        self.out.extend(v.to_le_bytes());
+    }
+    fn count16(&mut self, n: usize) -> Result<()> {
+        let n = u16::try_from(n).map_err(|_| self.err("VmadCount", "at most 65535", n))?;
+        self.u16(n);
+        Ok(())
+    }
+    fn count32(&mut self, n: usize) -> Result<()> {
+        let n = u32::try_from(n).map_err(|_| self.err("VmadCount", "a u32 count", n))?;
+        self.u32(n);
+        Ok(())
+    }
+    fn text(&mut self, t: &[u8]) -> Result<()> {
+        self.count16(t.len())?;
+        self.out.extend_from_slice(t);
+        Ok(())
+    }
+    fn object(&mut self, o: &ObjectRef) {
+        self.u16(o.zero);
+        self.u16(o.alias as u16);
+        self.u32(o.form_id);
+    }
+    fn simple(&mut self, kind: u8, v: &PropertyValue<'_>) -> Result<()> {
+        match (kind, v) {
+            (0, PropertyValue::None) => {}
+            (1, PropertyValue::Object(o)) => self.object(o),
+            (2, PropertyValue::String(t)) => self.text(t)?,
+            (3, PropertyValue::Int(i)) => self.u32(*i as u32),
+            (4, PropertyValue::Float(f)) => self.u32(f.to_bits()),
+            (5, PropertyValue::Bool(b)) => self.u8(u8::from(*b)),
+            _ => {
+                return Err(self.err(
+                    "PropertyKind",
+                    format!("a value of kind {kind}"),
+                    format!("{v:?}"),
+                ))
+            }
+        }
+        Ok(())
+    }
+    fn members(&mut self, m: &[Property<'_>], depth: usize) -> Result<()> {
+        if depth > MAX_DEPTH {
+            return Err(self.err("StructDepth", format!("<= {MAX_DEPTH}"), depth));
+        }
+        self.count32(m.len())?;
+        for p in m {
+            self.property(p, depth + 1)?;
+        }
+        Ok(())
+    }
+    fn property(&mut self, p: &Property<'_>, depth: usize) -> Result<()> {
+        self.text(p.name)?;
+        self.u8(p.kind);
+        self.u8(p.flags);
+        match (p.kind, &p.value) {
+            (0..=5, v) => self.simple(p.kind, v)?,
+            (7, PropertyValue::Struct(m)) => self.members(m, depth)?,
+            (11..=15, PropertyValue::Array(k, v)) if *k == p.kind - 10 => {
+                self.count32(v.len())?;
+                for x in v {
+                    self.simple(*k, x)?;
+                }
+            }
+            (17, PropertyValue::StructArray(v)) => {
+                self.count32(v.len())?;
+                for m in v {
+                    self.members(m, depth)?;
+                }
+            }
+            (k, v) => {
+                return Err(self.err(
+                    "PropertyKind",
+                    format!("a value of kind {k}"),
+                    format!("{v:?}"),
+                ))
+            }
+        }
+        Ok(())
+    }
+    fn script(&mut self, s: &Script<'_>) -> Result<()> {
+        self.text(s.name)?;
+        self.u8(s.flags);
+        self.count16(s.properties.len())?;
+        for p in &s.properties {
+            self.property(p, 0)?;
+        }
+        Ok(())
+    }
+    fn script_list(&mut self, s: &[Script<'_>]) -> Result<()> {
+        self.count16(s.len())?;
+        for x in s {
+            self.script(x)?;
+        }
+        Ok(())
+    }
+    fn quest(&mut self, q: &QuestBlock<'_>) -> Result<()> {
+        self.u8(q.version);
+        self.count16(q.fragments.len())?;
+        if q.script.name.is_empty() {
+            // The reader stores nothing after an empty name.
+            if q.script.flags != 0 || !q.script.properties.is_empty() {
+                return Err(self.err(
+                    "VmadEmptyFragmentScript",
+                    "no flags and no properties after an empty name",
+                    q.script.properties.len(),
+                ));
+            }
+            self.text(b"")?;
+        } else {
+            self.script(&q.script)?;
+        }
+        for f in &q.fragments {
+            self.u16(f.stage);
+            self.u16(f.word);
+            self.u32(f.log_entry as u32);
+            self.u8(f.byte);
+            self.text(f.script)?;
+            self.text(f.function)?;
+        }
+        self.count16(q.aliases.len())?;
+        for a in &q.aliases {
+            if a.object_format != OBJECT_FORMAT {
+                return Err(self.err("VmadObjectFormat", OBJECT_FORMAT, a.object_format));
+            }
+            self.object(&a.object);
+            self.u16(a.version);
+            self.u16(a.object_format);
+            self.script_list(&a.scripts)?;
+        }
+        Ok(())
+    }
+    fn fragment(&mut self, f: &Fragment<'_>) -> Result<()> {
+        self.u8(f.byte);
+        self.text(f.script)?;
+        self.text(f.function)
+    }
+    fn flagged(&mut self, f: &FlaggedFragments<'_>, allowed: u8) -> Result<()> {
+        if f.flags & !allowed != 0 {
+            return Err(self.err(
+                "FragmentFlags",
+                format!("bits within {allowed:#04x}"),
+                format!("{:#04x}", f.flags),
+            ));
+        }
+        // One fragment per set bit, lowest bit first, as the reader takes them.
+        let bits: Vec<u8> = [FRAGMENT_BEGIN, FRAGMENT_END, FRAGMENT_CHANGE]
+            .into_iter()
+            .filter(|b| f.flags & b != 0)
+            .collect();
+        if f.fragments.iter().map(|x| x.0).ne(bits.iter().copied()) {
+            return Err(self.err(
+                "FragmentSlots",
+                format!("one fragment per bit of {:#04x}, lowest first", f.flags),
+                f.fragments.len(),
+            ));
+        }
+        self.u8(f.version);
+        self.u8(f.flags);
+        self.script(&f.script)?;
+        for (_, x) in &f.fragments {
+            self.fragment(x)?;
+        }
+        Ok(())
+    }
+}
+
+impl Vmad<'_> {
+    /// The stored bytes of this VMAD on a record of type `signature`:
+    /// the inverse of [`Vmad::read`]. A block that the reader would not
+    /// read for that type (a QUST block on an ACTI, say) is refused.
+    pub fn encode(&self, signature: [u8; 4]) -> Result<Vec<u8>> {
+        let mut w = W { out: Vec::new() };
+        if self.object_format != OBJECT_FORMAT {
+            return Err(w.err("VmadObjectFormat", OBJECT_FORMAT, self.object_format));
+        }
+        let blocks = [
+            (self.terminal.is_some(), *b"TERM"),
+            (self.quest.is_some(), *b"QUST"),
+            (self.info.is_some(), *b"INFO"),
+            (self.package.is_some(), *b"PACK"),
+            (self.scene.is_some(), *b"SCEN"),
+            (self.perk.is_some(), *b"PERK"),
+        ];
+        if let Some((_, t)) = blocks.iter().find(|(set, t)| *set && *t != signature) {
+            return Err(w.err(
+                "VmadBlockType",
+                format!("the block of a {}", String::from_utf8_lossy(&signature)),
+                String::from_utf8_lossy(t),
+            ));
+        }
+        w.u16(self.version);
+        w.u16(self.object_format);
+        w.script_list(&self.scripts)?;
+        if let Some(t) = &self.terminal {
+            w.u8(t.version);
+            w.script(&t.script)?;
+            w.count16(t.fragments.len())?;
+            for f in &t.fragments {
+                w.u32(f.index);
+                w.u8(f.byte);
+                w.text(f.script)?;
+                w.text(f.function)?;
+            }
+        }
+        if let Some(q) = &self.quest {
+            w.quest(q)?;
+        }
+        if let Some(f) = &self.info {
+            w.flagged(f, BEGIN_END)?;
+        }
+        if let Some(f) = &self.package {
+            w.flagged(f, BEGIN_END_CHANGE)?;
+        }
+        if let Some(s) = &self.scene {
+            w.flagged(&s.block, BEGIN_END)?;
+            w.count16(s.phases.len())?;
+            for p in &s.phases {
+                w.u8(p.flags);
+                w.u32(p.phase);
+                w.fragment(&p.fragment)?;
+            }
+        }
+        if let Some(p) = &self.perk {
+            w.u8(p.version);
+            w.script(&p.script)?;
+            w.count16(p.fragments.len())?;
+            for f in &p.fragments {
+                w.u16(f.entry);
+                w.u16(f.word);
+                w.fragment(&f.fragment)?;
+            }
+        }
+        // Bytes after the script list of a type whose block the reader
+        // reads are read as that block, so a tail needs the block first.
+        if !self.tail.is_empty() && blocks.iter().any(|(set, t)| !*set && *t == signature) {
+            return Err(w.err(
+                "VmadTail",
+                "no tail after a block the reader reads",
+                self.tail.len(),
+            ));
+        }
+        w.out.extend_from_slice(self.tail);
+        Ok(w.out)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -893,5 +1156,95 @@ mod tests {
             Vmad::read(&d, *b"ACTI", "t", 0, &b).unwrap_err().code,
             "PropertyKind"
         );
+    }
+
+    /// Every byte string the reader takes encodes back to itself, for the
+    /// type it was read as and for a type that keeps it as a tail.
+    #[test]
+    fn encode_is_the_inverse_of_read() {
+        let b = Budget::new(1 << 16);
+        let mut cases: Vec<(Vec<u8>, [u8; 4])> = vec![
+            (fixture(), *b"ACTI"),
+            (quest_fixture(false), *b"QUST"),
+            (quest_fixture(true), *b"QUST"),
+            (quest_fixture(false), *b"DOOR"),
+        ];
+        let mut d = vec![6, 0, 2, 0, 0, 0, 3];
+        text(&mut d, "F:T");
+        d.extend([0, 0, 0, 1, 0, 1, 0, 0, 0, 1]);
+        text(&mut d, "F:T");
+        text(&mut d, "Fragment_1");
+        cases.push((d.clone(), *b"TERM"));
+        cases.push((d, *b"ACTI"));
+        let mut d = vec![6, 0, 2, 0, 0, 0, 3, 3];
+        text(&mut d, "TIF");
+        d.extend([0, 0, 0]);
+        fragment(&mut d, "TIF", "Fragment_Begin");
+        fragment(&mut d, "TIF", "Fragment_End");
+        cases.push((d.clone(), *b"INFO"));
+        cases.push((d, *b"PACK"));
+        let mut d = vec![6, 0, 2, 0, 0, 0, 3, 2];
+        text(&mut d, "SF");
+        d.extend([0, 0, 0]);
+        fragment(&mut d, "SF", "Fragment_End");
+        d.extend(1u16.to_le_bytes());
+        d.push(1);
+        d.extend(0u32.to_le_bytes());
+        fragment(&mut d, "SF", "Fragment_Phase_01_Begin");
+        cases.push((d, *b"SCEN"));
+        let mut d = vec![6, 0, 2, 0, 0, 0, 3];
+        text(&mut d, "PRKF");
+        d.extend([0, 0, 0]);
+        d.extend(1u16.to_le_bytes());
+        d.extend([0, 0, 0, 0]);
+        fragment(&mut d, "PRKF", "Fragment_Entry_00");
+        cases.push((d, *b"PERK"));
+        // An array of structs, a float, a string and a None value.
+        let mut d = vec![6, 0, 2, 0, 1, 0];
+        text(&mut d, "S");
+        d.extend([1, 4, 0]);
+        text(&mut d, "list");
+        d.extend([17, 1]);
+        d.extend(2u32.to_le_bytes());
+        for v in [1i32, 2] {
+            d.extend(1u32.to_le_bytes());
+            text(&mut d, "n");
+            d.extend([3, 1]);
+            d.extend(v.to_le_bytes());
+        }
+        text(&mut d, "f");
+        d.extend([4, 1]);
+        d.extend(1.5f32.to_le_bytes());
+        text(&mut d, "s");
+        d.extend([2, 3]);
+        text(&mut d, "word");
+        text(&mut d, "z");
+        d.extend([0, 1]);
+        cases.push((d, *b"ACTI"));
+        for (d, sig) in &cases {
+            let m = Vmad::read(d, *sig, "t", 0, &b).unwrap();
+            assert_eq!(
+                &m.encode(*sig).unwrap(),
+                d,
+                "{}",
+                String::from_utf8_lossy(sig)
+            );
+        }
+        // What the reader could not give back is refused.
+        let d = quest_fixture(false);
+        let m = Vmad::read(&d, *b"QUST", "t", 0, &b).unwrap();
+        assert_eq!(m.encode(*b"ACTI").unwrap_err().code, "VmadBlockType");
+        let mut m = Vmad::read(&d[..12], *b"QUST", "t", 0, &b).unwrap();
+        m.tail = b"x";
+        assert_eq!(m.encode(*b"QUST").unwrap_err().code, "VmadTail");
+        assert_eq!(m.encode(*b"ACTI").unwrap()[12..], *b"x");
+        let f = fixture();
+        let mut m = Vmad::read(&f, *b"ACTI", "t", 0, &b).unwrap();
+        m.scripts[0].properties[0].kind = 3;
+        assert_eq!(m.encode(*b"ACTI").unwrap_err().code, "PropertyKind");
+        let long = vec![b'a'; 70_000];
+        let mut m = Vmad::read(&f, *b"ACTI", "t", 0, &b).unwrap();
+        m.scripts[0].name = &long;
+        assert_eq!(m.encode(*b"ACTI").unwrap_err().code, "VmadCount");
     }
 }

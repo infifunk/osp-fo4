@@ -9,6 +9,39 @@ pub struct Subrecord<'a> {
     pub data: &'a [u8],
     pub extended: bool,
 }
+/// A subrecord whose bytes the caller owns: what the builders
+/// (`crate::quest::Quest::encode` and the test-plugin views) return.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OwnedSubrecord {
+    pub signature: [u8; 4],
+    pub data: Vec<u8>,
+}
+impl OwnedSubrecord {
+    pub fn new(signature: &[u8; 4], data: Vec<u8>) -> Self {
+        Self {
+            signature: *signature,
+            data,
+        }
+    }
+    /// The subrecord as [`RecordModel::subrecords`] takes it (written
+    /// extended only when its size needs it).
+    pub fn borrow(&self) -> Subrecord<'_> {
+        Subrecord {
+            signature: self.signature,
+            data: &self.data,
+            extended: false,
+        }
+    }
+}
+/// The subrecords of a record payload in stored order, as owned bytes:
+/// the inverse of the transport `encode_record` writes (an `XXXX` size
+/// prefix is folded into the subrecord it sizes).
+pub fn owned_subrecords(r: &Record) -> Vec<OwnedSubrecord> {
+    r.subrecords
+        .iter()
+        .map(|s| OwnedSubrecord::new(&s.signature, r.data(s).to_vec()))
+        .collect()
+}
 pub struct RecordModel<'a> {
     pub signature: [u8; 4],
     /// COMPRESSED is controlled exclusively by `compress`.
