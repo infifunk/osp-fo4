@@ -12,13 +12,13 @@ use fo4_plugin::{quest::Text, writer::OwnedSubrecord, Record};
 use serde::{Deserialize, Serialize};
 
 /// The subrecords of `r` taken in order against a grammar.
-struct Fields<'a> {
+pub(crate) struct Fields<'a> {
     r: &'a Record,
     i: usize,
     grammar: &'static str,
 }
 impl<'a> Fields<'a> {
-    fn new(r: &'a Record, signature: &[u8; 4], grammar: &'static str) -> Result<Self> {
+    pub(crate) fn new(r: &'a Record, signature: &[u8; 4], grammar: &'static str) -> Result<Self> {
         if r.signature != *signature {
             return Err(Error::new(
                 "RecordTypeMismatch",
@@ -30,16 +30,16 @@ impl<'a> Fields<'a> {
         }
         Ok(Self { r, i: 0, grammar })
     }
-    fn offset(&self) -> u64 {
+    pub(crate) fn offset(&self) -> u64 {
         self.r
             .subrecords
             .get(self.i)
             .map_or(self.r.source.offset, |s| s.offset)
     }
-    fn at(&self, tag: &[u8; 4]) -> bool {
+    pub(crate) fn at(&self, tag: &[u8; 4]) -> bool {
         self.r.subrecords.get(self.i).map(|s| s.signature) == Some(*tag)
     }
-    fn order(&self) -> Error {
+    pub(crate) fn order(&self) -> Error {
         let found = self.r.subrecords.get(self.i).map_or_else(
             || "the end of the record".to_string(),
             |s| String::from_utf8_lossy(&s.signature).into_owned(),
@@ -52,7 +52,7 @@ impl<'a> Fields<'a> {
             found,
         )
     }
-    fn take(&mut self, tag: &[u8; 4]) -> Result<&'a [u8]> {
+    pub(crate) fn take(&mut self, tag: &[u8; 4]) -> Result<&'a [u8]> {
         if !self.at(tag) {
             return Err(self.order());
         }
@@ -61,7 +61,7 @@ impl<'a> Fields<'a> {
         self.i += 1;
         Ok(d)
     }
-    fn opt(&mut self, tag: &[u8; 4]) -> Option<&'a [u8]> {
+    pub(crate) fn opt(&mut self, tag: &[u8; 4]) -> Option<&'a [u8]> {
         if self.at(tag) {
             let r: &'a Record = self.r;
             let d = r.data(&r.subrecords[self.i]);
@@ -71,7 +71,7 @@ impl<'a> Fields<'a> {
             None
         }
     }
-    fn sized<const N: usize>(&self, tag: &[u8; 4], d: &[u8]) -> Result<[u8; N]> {
+    pub(crate) fn sized<const N: usize>(&self, tag: &[u8; 4], d: &[u8]) -> Result<[u8; N]> {
         d.try_into().map_err(|_| {
             Error::new(
                 "TestViewSize",
@@ -86,11 +86,11 @@ impl<'a> Fields<'a> {
             )
         })
     }
-    fn fixed<const N: usize>(&mut self, tag: &[u8; 4]) -> Result<[u8; N]> {
+    pub(crate) fn fixed<const N: usize>(&mut self, tag: &[u8; 4]) -> Result<[u8; N]> {
         let d = self.take(tag)?;
         self.sized(tag, d)
     }
-    fn zstring(&self, d: &[u8]) -> Result<Vec<u8>> {
+    pub(crate) fn zstring(&self, d: &[u8]) -> Result<Vec<u8>> {
         match d.split_last() {
             Some((0, t)) if !t.contains(&0) => Ok(t.to_vec()),
             _ => Err(Error::new(
@@ -102,7 +102,7 @@ impl<'a> Fields<'a> {
             )),
         }
     }
-    fn text(&mut self, tag: &[u8; 4], localized: bool) -> Result<Text> {
+    pub(crate) fn text(&mut self, tag: &[u8; 4], localized: bool) -> Result<Text> {
         let d = self.take(tag)?;
         if localized {
             Ok(Text::Id(u32::from_le_bytes(self.sized(tag, d)?)))
@@ -110,7 +110,7 @@ impl<'a> Fields<'a> {
             Ok(Text::Bytes(self.zstring(d)?))
         }
     }
-    fn end(&self) -> Result<()> {
+    pub(crate) fn end(&self) -> Result<()> {
         if self.i == self.r.subrecords.len() {
             Ok(())
         } else {
@@ -122,7 +122,7 @@ impl<'a> Fields<'a> {
 pub(crate) fn tag_text(t: &[u8; 4]) -> String {
     String::from_utf8_lossy(t).into_owned()
 }
-fn z(t: &[u8]) -> Result<Vec<u8>> {
+pub(crate) fn z(t: &[u8]) -> Result<Vec<u8>> {
     if t.contains(&0) {
         return Err(Error::new(
             "TestViewText",
@@ -136,7 +136,7 @@ fn z(t: &[u8]) -> Result<Vec<u8>> {
     d.push(0);
     Ok(d)
 }
-fn text(t: &Text, localized: bool) -> Result<Vec<u8>> {
+pub(crate) fn text(t: &Text, localized: bool) -> Result<Vec<u8>> {
     match (t, localized) {
         (Text::Id(id), true) => Ok(id.to_le_bytes().to_vec()),
         (Text::Bytes(b), false) => z(b),
@@ -153,16 +153,16 @@ fn text(t: &Text, localized: bool) -> Result<Vec<u8>> {
         )),
     }
 }
-fn word(v: u32) -> Vec<u8> {
+pub(crate) fn word(v: u32) -> Vec<u8> {
     v.to_le_bytes().to_vec()
 }
-fn floats(v: &[f32]) -> Vec<u8> {
+pub(crate) fn floats(v: &[f32]) -> Vec<u8> {
     v.iter().flat_map(|f| f.to_le_bytes()).collect()
 }
-fn f32_at(d: &[u8], o: usize) -> f32 {
+pub(crate) fn f32_at(d: &[u8], o: usize) -> f32 {
     f32::from_le_bytes([d[o], d[o + 1], d[o + 2], d[o + 3]])
 }
-fn u32_at(d: &[u8], o: usize) -> u32 {
+pub(crate) fn u32_at(d: &[u8], o: usize) -> u32 {
     u32::from_le_bytes([d[o], d[o + 1], d[o + 2], d[o + 3]])
 }
 fn color_at(d: &[u8], o: usize) -> [u8; 4] {

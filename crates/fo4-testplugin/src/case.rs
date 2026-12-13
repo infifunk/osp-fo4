@@ -7,6 +7,7 @@ use crate::plugin::{
     self, interior_block, kind, Built, HeaderSpec, Node, CONSTANT_GLOBAL, FIRST_OBJECT_ID,
     PERSISTENT,
 };
+use crate::talkcase::{self, BranchCase, NpcCase, SceneCase, TopicCase, VoiceTypeCase};
 use crate::views::{Acti, Cell, Glob, Kywd, Lighting, Refr};
 use fo4_core::{Budget, Error, Limits, Result};
 use fo4_plugin::condition::{flag, Ctda};
@@ -46,6 +47,10 @@ pub struct Case {
     pub cells: Vec<CellCase>,
     #[serde(default)]
     pub quests: Vec<QuestCase>,
+    #[serde(default)]
+    pub voice_types: Vec<VoiceTypeCase>,
+    #[serde(default)]
+    pub npcs: Vec<NpcCase>,
 }
 fn first_object_id() -> u32 {
     FIRST_OBJECT_ID
@@ -135,6 +140,9 @@ pub struct CellCase {
     pub water_height: f32,
     #[serde(default)]
     pub references: Vec<RefCase>,
+    /// Placed actors (ACHR), each of an actor base.
+    #[serde(default)]
+    pub actors: Vec<RefCase>,
 }
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -196,6 +204,13 @@ pub struct QuestCase {
     pub objectives: Vec<ObjectiveCase>,
     #[serde(default)]
     pub aliases: Vec<AliasCase>,
+    /// The quest's children: dialogue branches, topics and scenes.
+    #[serde(default)]
+    pub branches: Vec<BranchCase>,
+    #[serde(default)]
+    pub topics: Vec<TopicCase>,
+    #[serde(default)]
+    pub scenes: Vec<SceneCase>,
 }
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -362,22 +377,22 @@ pub struct Output {
     pub scripts: Vec<ScriptUse>,
 }
 
-fn err(code: &str, expected: impl ToString, found: impl ToString) -> Error {
+pub(crate) fn err(code: &str, expected: impl ToString, found: impl ToString) -> Error {
     Error::new(code, "test case", 0, expected, found)
 }
 
 /// Roles to FormIDs and signatures, assigned in case order.
-struct Names<'a> {
+pub(crate) struct Names<'a> {
     case: &'a Case,
     ids: BTreeMap<String, (u32, [u8; 4])>,
 }
 impl Names<'_> {
-    fn link(&self, s: &str) -> Result<u32> {
+    pub(crate) fn link(&self, s: &str) -> Result<u32> {
         self.typed(s, None)
     }
     /// A link resolved; when it names a role of ours and `want` is given,
     /// that role's record must be of one of those types.
-    fn typed(&self, s: &str, want: Option<&[[u8; 4]]>) -> Result<u32> {
+    pub(crate) fn typed(&self, s: &str, want: Option<&[[u8; 4]]>) -> Result<u32> {
         let (file, rest) = s
             .split_once(':')
             .ok_or_else(|| err("CaseLink", "ours:ROLE or MASTER:HEXID", s))?;
@@ -415,7 +430,7 @@ impl Names<'_> {
             .ok_or_else(|| err("CaseLink", "an object id of at most six hex digits", rest))?;
         Ok(((index as u32) << 24) | id)
     }
-    fn word(&self, w: &Word) -> Result<u32> {
+    pub(crate) fn word(&self, w: &Word) -> Result<u32> {
         match w {
             Word::Number(n) => u32::try_from(*n)
                 .or_else(|_| i32::try_from(*n).map(|v| v as u32))
@@ -423,12 +438,12 @@ impl Names<'_> {
             Word::Link(s) => self.link(s),
         }
     }
-    fn of(&self, role: &str) -> u32 {
+    pub(crate) fn of(&self, role: &str) -> u32 {
         self.ids[role].0
     }
 }
 
-fn form(raw: u32) -> FormRef {
+pub(crate) fn form(raw: u32) -> FormRef {
     FormRef {
         raw,
         key: None,
@@ -436,7 +451,7 @@ fn form(raw: u32) -> FormRef {
     }
 }
 
-fn condition(n: &Names<'_>, c: &CondCase) -> Result<Condition> {
+pub(crate) fn condition(n: &Names<'_>, c: &CondCase) -> Result<Condition> {
     if c.op > 7 || c.flags & (flag::OR | flag::GLOBAL | 0xe0) != 0 {
         return Err(err(
             "CaseCondition",
@@ -474,11 +489,11 @@ fn condition(n: &Names<'_>, c: &CondCase) -> Result<Condition> {
         cis2: None,
     })
 }
-fn conditions(n: &Names<'_>, c: &[CondCase]) -> Result<Vec<Condition>> {
+pub(crate) fn conditions(n: &Names<'_>, c: &[CondCase]) -> Result<Vec<Condition>> {
     c.iter().map(|c| condition(n, c)).collect()
 }
 
-fn kind_name(v: &PropValue) -> &'static str {
+pub(crate) fn kind_name(v: &PropValue) -> &'static str {
     match v {
         PropValue::None => "none",
         PropValue::Int(_) => "int",
@@ -489,7 +504,7 @@ fn kind_name(v: &PropValue) -> &'static str {
         PropValue::Alias { .. } => "object (alias)",
     }
 }
-fn property<'a>(n: &Names<'_>, p: &'a PropCase) -> Result<Property<'a>> {
+pub(crate) fn property<'a>(n: &Names<'_>, p: &'a PropCase) -> Result<Property<'a>> {
     let (kind, value) = match &p.value {
         PropValue::None => (0, PropertyValue::None),
         PropValue::Int(i) => (3, PropertyValue::Int(*i)),
@@ -525,7 +540,7 @@ fn property<'a>(n: &Names<'_>, p: &'a PropCase) -> Result<Property<'a>> {
         value,
     })
 }
-fn script<'a>(n: &Names<'_>, s: &'a ScriptCase) -> Result<Script<'a>> {
+pub(crate) fn script<'a>(n: &Names<'_>, s: &'a ScriptCase) -> Result<Script<'a>> {
     Ok(Script {
         name: s.name.as_bytes(),
         flags: s.flags,
@@ -536,7 +551,12 @@ fn script<'a>(n: &Names<'_>, s: &'a ScriptCase) -> Result<Script<'a>> {
             .collect::<Result<_>>()?,
     })
 }
-fn uses(s: &ScriptCase, attached: &str, record: &str, functions: Vec<String>) -> ScriptUse {
+pub(crate) fn uses(
+    s: &ScriptCase,
+    attached: &str,
+    record: &str,
+    functions: Vec<String>,
+) -> ScriptUse {
     ScriptUse {
         script: s.name.clone(),
         attached: attached.into(),
@@ -549,7 +569,7 @@ fn uses(s: &ScriptCase, attached: &str, record: &str, functions: Vec<String>) ->
             .collect(),
     }
 }
-fn object_vmad(
+pub(crate) fn object_vmad(
     n: &Names<'_>,
     scripts: &[ScriptCase],
     signature: [u8; 4],
@@ -578,7 +598,7 @@ fn object_vmad(
     Ok(Some(v.encode(signature)?))
 }
 
-fn text(s: &Option<String>) -> Option<Text> {
+pub(crate) fn text(s: &Option<String>) -> Option<Text> {
     s.as_ref().map(|t| Text::Bytes(t.as_bytes().to_vec()))
 }
 
@@ -784,7 +804,7 @@ fn quest(n: &Names<'_>, q: &QuestCase, out: &mut Vec<ScriptUse>) -> Result<Built
                 let mut values = Vec::new();
                 if let Some(r) = &a.forced_reference {
                     values.push(AliasValue::ForcedReference(form(
-                        n.typed(r, Some(&[*b"REFR"]))?,
+                        n.typed(r, Some(&[*b"REFR", *b"ACHR"]))?,
                     )));
                 }
                 for c in conditions(n, &a.conditions)? {
@@ -812,7 +832,7 @@ fn quest(n: &Names<'_>, q: &QuestCase, out: &mut Vec<ScriptUse>) -> Result<Built
     })
 }
 
-fn record(
+pub(crate) fn record(
     signature: &[u8; 4],
     form_id: u32,
     flags: u32,
@@ -899,9 +919,32 @@ pub fn build(case: &Case, l: &Limits, b: &Budget) -> Result<Output> {
             for r in &c.references {
                 assign(&r.role, b"REFR", r.editor_id.as_deref(), r.object_id)?;
             }
+            for r in &c.actors {
+                assign(&r.role, b"ACHR", r.editor_id.as_deref(), r.object_id)?;
+            }
         }
         for q in &case.quests {
             assign(&q.role, b"QUST", Some(&q.editor_id), q.object_id)?;
+        }
+        for q in &case.quests {
+            for b in &q.branches {
+                assign(&b.role, b"DLBR", Some(&b.editor_id), b.object_id)?;
+            }
+            for t in &q.topics {
+                assign(&t.role, b"DIAL", t.editor_id.as_deref(), t.object_id)?;
+                for l in &t.lines {
+                    assign(&l.role, b"INFO", None, l.object_id)?;
+                }
+            }
+            for s in &q.scenes {
+                assign(&s.role, b"SCEN", Some(&s.editor_id), s.object_id)?;
+            }
+        }
+        for v in &case.voice_types {
+            assign(&v.role, b"VTYP", Some(&v.editor_id), v.object_id)?;
+        }
+        for c in &case.npcs {
+            assign(&c.role, b"NPC_", Some(&c.editor_id), c.object_id)?;
         }
     }
     let mut scripts = Vec::new();
@@ -948,6 +991,10 @@ pub fn build(case: &Case, l: &Limits, b: &Budget) -> Result<Output> {
         nodes.push(record(b"ACTI", n.of(&a.role), 0, v.encode(false)?));
     }
     group(b"ACTI", std::mem::take(&mut nodes));
+    for c in &case.npcs {
+        nodes.push(talkcase::npc(&n, c)?);
+    }
+    group(b"NPC_", std::mem::take(&mut nodes));
     // Interior cells by block and sub-block, each followed by its children.
     let mut blocks: BTreeMap<i32, BTreeMap<i32, Vec<Node>>> = BTreeMap::new();
     for c in &case.cells {
@@ -990,6 +1037,20 @@ pub fn build(case: &Case, l: &Limits, b: &Budget) -> Result<Output> {
             };
             list.push(record(b"REFR", n.of(&r.role), flags, v.encode()?));
         }
+        for r in &c.actors {
+            let v = talkcase::actor(&n, r, &mut scripts)?;
+            let (list, flags) = if r.persistent {
+                (&mut persistent, PERSISTENT)
+            } else {
+                (&mut temporary, 0)
+            };
+            let flags = if r.disabled {
+                flags | plugin::INITIALLY_DISABLED
+            } else {
+                flags
+            };
+            list.push(record(b"ACHR", n.of(&r.role), flags, v.encode()?));
+        }
         let label = id.to_le_bytes();
         let mut children = Vec::new();
         for (k, list) in [(kind::PERSISTENT, persistent), (kind::TEMPORARY, temporary)] {
@@ -1029,8 +1090,20 @@ pub fn build(case: &Case, l: &Limits, b: &Budget) -> Result<Output> {
     group(b"CELL", std::mem::take(&mut nodes));
     for q in &case.quests {
         nodes.push(Node::Record(quest(&n, q, &mut scripts)?));
+        let children = talkcase::quest_children(&n, q, &mut scripts)?;
+        if !children.is_empty() {
+            nodes.push(Node::Group {
+                label: n.of(&q.role).to_le_bytes(),
+                kind: kind::QUEST_CHILDREN,
+                children,
+            });
+        }
     }
     group(b"QUST", std::mem::take(&mut nodes));
+    for v in &case.voice_types {
+        nodes.push(talkcase::voice_type(&n, v)?);
+    }
+    group(b"VTYP", std::mem::take(&mut nodes));
     let top: Vec<Node> = top
         .into_iter()
         .map(|(sig, children)| Node::Group {

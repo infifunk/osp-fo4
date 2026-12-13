@@ -3,10 +3,12 @@
 //! its stored subrecords. Equal bytes show that the reading covers every
 //! field the builder writes; a record the view refuses holds subrecords
 //! the builder does not write and is counted by the error code.
+use crate::talk::{Achr, Dial, Dlbr, Info, Npc, Vtyp};
 use crate::views::{tag_text, Acti, Cell, Glob, Kywd, Refr};
 use fo4_core::{Budget, Result};
 use fo4_plugin::actor::Context;
 use fo4_plugin::quest::Quest;
+use fo4_plugin::scen::Scene;
 use fo4_plugin::typed::Store;
 use fo4_plugin::vmad::Vmad;
 use fo4_plugin::writer::{owned_subrecords, OwnedSubrecord};
@@ -15,7 +17,10 @@ use serde::Serialize;
 use std::collections::BTreeMap;
 
 /// The kinds rebuilt, in this order.
-pub const KINDS: [[u8; 4]; 6] = [*b"GLOB", *b"KYWD", *b"ACTI", *b"CELL", *b"REFR", *b"QUST"];
+pub const KINDS: [[u8; 4]; 13] = [
+    *b"GLOB", *b"KYWD", *b"ACTI", *b"CELL", *b"REFR", *b"QUST", *b"VTYP", *b"DLBR", *b"DIAL",
+    *b"INFO", *b"SCEN", *b"NPC_", *b"ACHR",
+];
 
 #[derive(Debug, Default, Serialize)]
 pub struct KindResult {
@@ -89,6 +94,36 @@ fn again(
                 None => None,
             };
             q.encode(vb.as_deref(), localized).map_err(code)?
+        }
+        b"VTYP" => Vtyp::read(rec).and_then(|v| v.encode()).map_err(code)?,
+        b"DLBR" => Dlbr::read(rec).and_then(|v| v.encode()).map_err(code)?,
+        b"DIAL" => Dial::read(rec, localized)
+            .and_then(|v| v.encode(localized))
+            .map_err(code)?,
+        b"INFO" => {
+            let v = Info::read(rec, localized).map_err(code)?;
+            vm(&v.vmad, *b"INFO");
+            v.encode(localized).map_err(code)?
+        }
+        b"SCEN" => {
+            let s = Scene::read(rec, ctx, b).map_err(code)?;
+            let stored = s.vmad.map(|i| rec.data(&rec.subrecords[i]).to_vec());
+            vm(&stored, *b"SCEN");
+            let vb = match &stored {
+                Some(d) => Some(
+                    vmad_again(d, *b"SCEN", b).ok_or_else(|| "VmadNotWrittenAgain".to_string())?,
+                ),
+                None => None,
+            };
+            s.encode(vb.as_deref()).map_err(code)?
+        }
+        b"NPC_" => Npc::read(rec, localized)
+            .and_then(|v| v.encode(localized))
+            .map_err(code)?,
+        b"ACHR" => {
+            let v = Achr::read(rec).map_err(code)?;
+            vm(&v.vmad, *b"ACHR");
+            v.encode().map_err(code)?
         }
         other => return Err(format!("no view for {}", tag_text(other))),
     };

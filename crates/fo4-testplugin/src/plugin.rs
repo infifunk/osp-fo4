@@ -34,13 +34,25 @@ pub mod kind {
     pub const INTERIOR_BLOCK: u32 = 2;
     pub const INTERIOR_SUB_BLOCK: u32 = 3;
     pub const CELL_CHILDREN: u32 = 6;
+    /// A topic's lines, right after the topic (labelled with its FormID).
+    pub const TOPIC_CHILDREN: u32 = 7;
     pub const PERSISTENT: u32 = 8;
     pub const TEMPORARY: u32 = 9;
+    /// A quest's branches, topics and scenes, right after the quest
+    /// (labelled with its FormID).
+    pub const QUEST_CHILDREN: u32 = 10;
 }
 /// The top groups a test plugin may hold, in the order the base master
 /// and its add-ons store them (the census's top group order, restricted
-/// to these kinds).
-pub const TOP_ORDER: [[u8; 4]; 5] = [*b"KYWD", *b"GLOB", *b"ACTI", *b"CELL", *b"QUST"];
+/// to these kinds). Topics, lines, branches and scenes have no top group
+/// in the base master: each stands in its quest's children group.
+pub const TOP_ORDER: [[u8; 4]; 7] = [
+    *b"KYWD", *b"GLOB", *b"ACTI", *b"NPC_", *b"CELL", *b"QUST", *b"VTYP",
+];
+/// Record kinds written compressed: all 3,015 actor bases of the base
+/// master are stored compressed, and none of its VTYP, DLBR, DIAL, INFO,
+/// SCEN, QUST and ACHR records.
+pub const COMPRESSED_KINDS: [[u8; 4]; 1] = [*b"NPC_"];
 
 /// The interior block and sub-block labels of a cell's object id: its
 /// last decimal digit and the one before (1,224 of 1,224 interior cells
@@ -167,7 +179,7 @@ fn node(n: &Node, out: &mut Vec<u8>, l: &Limits, b: &Budget) -> Result<()> {
                     version: FORM_VERSION,
                     unknown: 0,
                     subrecords: &subs,
-                    compress: false,
+                    compress: COMPRESSED_KINDS.contains(&r.signature),
                 },
                 l,
                 &b.child(),

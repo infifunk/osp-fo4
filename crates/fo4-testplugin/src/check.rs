@@ -4,11 +4,13 @@
 //! every record by a typed view with every FormID resolved, and the byte
 //! round trip of every record. `docs/test-plugin.md` lists them.
 use crate::plugin::{interior_block, kind, FIRST_OBJECT_ID, PERSISTENT, TOP_ORDER};
+use crate::talk::{Achr, Dial, Dlbr, Info, Npc, Vtyp};
 use crate::views::{tag_text, Acti, Cell, Glob, Kywd, Refr};
 use fo4_core::{Budget, Limits, Result, SliceSource};
 use fo4_plugin::actor::Context;
 use fo4_plugin::condition::{flag, Ctda};
 use fo4_plugin::quest::{AliasValue, Quest};
+use fo4_plugin::scen::Scene;
 use fo4_plugin::typed::Store;
 use fo4_plugin::vmad::{PropertyValue, Script, Vmad};
 use fo4_plugin::writer::{self, owned_subrecords};
@@ -268,7 +270,9 @@ pub fn structure(
                         last = Some(p);
                     }
                 }
-                if label != b"CELL" {
+                if label == b"QUST" {
+                    quest_children_errors(children, &mut e);
+                } else if label != b"CELL" {
                     for c in children {
                         match c {
                             Item::Record {
@@ -493,6 +497,145 @@ pub fn structure(
     Some((h, items))
 }
 
+/// The quest top group's contents: each quest, then at most one children
+/// group (kind 10, labelled with the quest's FormID) holding its branches,
+/// then each topic with at most one group of lines (kind 7, labelled with
+/// the topic's FormID, lines only), then its scenes; each kind by FormID.
+fn quest_children_errors(children: &[Item], e: &mut Vec<String>) {
+    let mut prev: Option<u32> = None;
+    for c in children {
+        match c {
+            Item::Record {
+                signature: [b'Q', b'U', b'S', b'T'],
+                form_id,
+                ..
+            } => prev = Some(*form_id),
+            Item::Record {
+                signature, offset, ..
+            } => e.push(format!(
+                "record {} at {offset} in top group QUST",
+                tag_text(signature)
+            )),
+            Item::Group {
+                label,
+                kind: kind::QUEST_CHILDREN,
+                children,
+                offset,
+            } => {
+                if prev.take() != Some(u32::from_le_bytes(*label)) {
+                    e.push(format!(
+                        "quest children group at {offset} does not follow the quest it names"
+                    ));
+                }
+                const KINDS: [[u8; 4]; 3] = [*b"DLBR", *b"DIAL", *b"SCEN"];
+                let mut last: Option<(usize, u32)> = None;
+                let mut topic: Option<u32> = None;
+                for x in children {
+                    match x {
+                        Item::Record {
+                            signature,
+                            form_id,
+                            offset,
+                            ..
+                        } => {
+                            topic = (signature == b"DIAL").then_some(*form_id);
+                            match KINDS.iter().position(|k| k == signature) {
+                                None => e.push(format!(
+                                    "{} at {offset} in a quest children group",
+                                    tag_text(signature)
+                                )),
+                                Some(k) => {
+                                    if last.is_some_and(|l| (k, *form_id) < l) {
+                                        e.push(format!(
+                                            "{} at {offset}: quest children out of kind or FormID order",
+                                            tag_text(signature)
+                                        ));
+                                    }
+                                    last = Some((k, *form_id));
+                                }
+                            }
+                        }
+                        Item::Group {
+                            label,
+                            kind: kind::TOPIC_CHILDREN,
+                            children,
+                            offset,
+                        } => {
+                            if topic.take() != Some(u32::from_le_bytes(*label)) {
+                                e.push(format!(
+                                    "topic children group at {offset} does not follow the topic it names"
+                                ));
+                            }
+                            for l in children {
+                                match l {
+                                    Item::Record {
+                                        signature: [b'I', b'N', b'F', b'O'],
+                                        ..
+                                    } => {}
+                                    Item::Record {
+                                        signature, offset, ..
+                                    } => e.push(format!(
+                                        "{} at {offset} in a topic children group",
+                                        tag_text(signature)
+                                    )),
+                                    Item::Group { offset, .. } => e.push(format!(
+                                        "group at {offset} inside a topic children group"
+                                    )),
+                                }
+                            }
+                        }
+                        Item::Group {
+                            kind: k, offset, ..
+                        } => e.push(format!(
+                            "group of kind {k} at {offset} in a quest children group"
+                        )),
+                    }
+                }
+            }
+            Item::Group {
+                kind: k, offset, ..
+            } => e.push(format!(
+                "group of kind {k} at {offset} inside top group QUST"
+            )),
+        }
+    }
+}
+
+/// For each record of a quest children group, the quest; for each topic,
+/// the count of lines its children group holds.
+fn owners(
+    items: &[Item],
+    quest: Option<u32>,
+    own: &mut BTreeMap<u32, u32>,
+    lines: &mut BTreeMap<u32, u32>,
+) {
+    for i in items {
+        match i {
+            Item::Group {
+                label,
+                kind: k,
+                children,
+                ..
+            } => {
+                let l = u32::from_le_bytes(*label);
+                match *k {
+                    kind::QUEST_CHILDREN => owners(children, Some(l), own, lines),
+                    kind::TOPIC_CHILDREN => {
+                        lines.insert(l, children.len() as u32);
+                        owners(children, quest, own, lines)
+                    }
+                    _ => owners(children, quest, own, lines),
+                }
+            }
+            Item::Record { form_id, .. } => {
+                if let Some(q) = quest {
+                    own.insert(*form_id, q);
+                }
+            }
+        }
+    }
+}
+
 /// A FormID word found in a record, with the types it may name (empty:
 /// any record).
 struct Word {
@@ -505,6 +648,17 @@ const GLOB: &[[u8; 4]] = &[*b"GLOB"];
 const KYWD: &[[u8; 4]] = &[*b"KYWD"];
 const PLACED: &[[u8; 4]] = &[*b"REFR", *b"ACHR"];
 const LGTM: &[[u8; 4]] = &[*b"LGTM"];
+const DIAL: &[[u8; 4]] = &[*b"DIAL"];
+const DLBR: &[[u8; 4]] = &[*b"DLBR"];
+const INFO: &[[u8; 4]] = &[*b"INFO"];
+const SCEN: &[[u8; 4]] = &[*b"SCEN"];
+const PACK: &[[u8; 4]] = &[*b"PACK"];
+const NPC: &[[u8; 4]] = &[*b"NPC_"];
+const TEMPLATE: &[[u8; 4]] = &[*b"NPC_", *b"LVLN"];
+const VTYP: &[[u8; 4]] = &[*b"VTYP"];
+const RACE: &[[u8; 4]] = &[*b"RACE"];
+const CLAS: &[[u8; 4]] = &[*b"CLAS"];
+const OTFT: &[[u8; 4]] = &[*b"OTFT"];
 const ANY: &[[u8; 4]] = &[];
 /// Condition functions whose first parameter is a FormID, with the type
 /// it names (the reading of `fo4_vm::cond`); other functions' parameter
@@ -516,6 +670,9 @@ const PARAM1: &[(u16, &[[u8; 4]])] = &[
     (74, GLOB),
     (72, ANY),
     (47, ANY),
+    (1, PLACED),
+    (248, SCEN),
+    (550, SCEN),
 ];
 
 fn condition_words(c: &[u8; 32], what: &str, w: &mut Vec<Word>, r: &mut Report) {
@@ -634,6 +791,13 @@ pub fn read_back(
     let mut e_env = Vec::new();
     let mut words: Vec<(String, Word)> = Vec::new();
     let mut quests: BTreeMap<u32, Quest> = BTreeMap::new();
+    let mut own = BTreeMap::new();
+    let mut held_lines = BTreeMap::new();
+    owners(items, None, &mut own, &mut held_lines);
+    // (record, quest, stage) of stage fields; (record, quest, alias) of
+    // scene actors and actions: checked once every quest is read.
+    let mut stage_refs: Vec<(String, u32, i16)> = Vec::new();
+    let mut alias_refs: Vec<(String, u32, i32)> = Vec::new();
     for key in &keys {
         let b = Budget::new(l.max_memory);
         let rec: Record = match store.raw(key, &b) {
@@ -790,6 +954,217 @@ pub fn read_back(
                 quests.insert(rec.form_id, q);
                 out
             }),
+            b"VTYP" => Vtyp::read(&rec).and_then(|v| v.encode()),
+            b"DLBR" => Dlbr::read(&rec).and_then(|v| {
+                w.push(word(v.quest, QUST, "QNAM"));
+                w.push(word(v.start, DIAL, "SNAM"));
+                if own.get(&rec.form_id) != Some(&v.quest) {
+                    e_view.push(format!(
+                        "{what}: QNAM is not the quest whose children group holds it"
+                    ));
+                }
+                v.encode()
+            }),
+            b"DIAL" => Dial::read(&rec, localized).and_then(|v| {
+                w.push(word(v.quest, QUST, "QNAM"));
+                if let Some(x) = v.branch {
+                    w.push(word(x, DLBR, "BNAM"));
+                }
+                if let Some(x) = v.keyword {
+                    w.push(word(x, KYWD, "KNAM"));
+                }
+                if own.get(&rec.form_id) != Some(&v.quest) {
+                    e_view.push(format!(
+                        "{what}: QNAM is not the quest whose children group holds it"
+                    ));
+                }
+                let held = held_lines.get(&rec.form_id).copied().unwrap_or(0);
+                if held != v.info_count {
+                    e_view.push(format!(
+                        "{what}: TIFC {} for {held} lines in its children group",
+                        v.info_count
+                    ));
+                }
+                v.encode(localized)
+            }),
+            b"INFO" => Info::read(&rec, localized).and_then(|v| {
+                if let Some(m) = &v.vmad {
+                    if let Some(x) = vmad(m, *b"INFO", &what, &b, &mut e_view) {
+                        script_words(&x.scripts, "VMAD", &mut w);
+                        if let Some(blk) = &x.info {
+                            script_words(std::slice::from_ref(&blk.script), "fragment", &mut w);
+                        }
+                    }
+                }
+                let mut rep = Report::default();
+                for c in &v.conditions {
+                    condition_words(&c.data, "condition", &mut w, &mut rep);
+                }
+                r.unchecked
+                    .extend(rep.unchecked.into_iter().map(|u| format!("{what}: {u}")));
+                if let Some(x) = v.shared {
+                    w.push(word(x, INFO, "DNAM"));
+                }
+                if let Some(x) = v.group {
+                    w.push(word(x, INFO, "GNAM"));
+                }
+                if let Some(x) = v.start_scene {
+                    w.push(word(x, SCEN, "TSCE"));
+                }
+                match own.get(&rec.form_id) {
+                    None => e_view.push(format!("{what}: in no quest children group")),
+                    Some(q) => {
+                        for st in v.stage_fields.into_iter().flatten() {
+                            if st != -1 {
+                                stage_refs.push((format!("{what} TIQS"), *q, st));
+                            }
+                        }
+                    }
+                }
+                v.encode(localized)
+            }),
+            b"SCEN" => Scene::read(&rec, ctx(), &b).and_then(|sc| {
+                let q = sc.quest.raw;
+                w.push(word(q, QUST, "PNAM"));
+                if own.get(&rec.form_id) != Some(&q) {
+                    e_view.push(format!(
+                        "{what}: PNAM is not the quest whose children group holds it"
+                    ));
+                }
+                let pair = |d: &[u8]| -> Vec<i16> {
+                    match d {
+                        [a, b, c, d] => vec![i16::from_le_bytes([*a, *b]), i16::from_le_bytes([*c, *d])],
+                        _ => Vec::new(),
+                    }
+                };
+                let mut rep = Report::default();
+                for (k, p) in sc.phases.iter().enumerate() {
+                    for c in p.start.iter().chain(&p.completion) {
+                        condition_words(
+                            &c.ctda.to_bytes(),
+                            &format!("phase {k}"),
+                            &mut w,
+                            &mut rep,
+                        );
+                    }
+                    for st in p.scqs.as_deref().map(pair).unwrap_or_default() {
+                        if st != -1 {
+                            stage_refs.push((format!("{what} phase {k} SCQS"), q, st));
+                        }
+                    }
+                }
+                for c in &sc.conditions {
+                    condition_words(&c.ctda.to_bytes(), "scene condition", &mut w, &mut rep);
+                }
+                for f in sc.trailer.iter().filter(|f| f.tag == *b"SCQS") {
+                    for st in pair(&f.data) {
+                        if st != -1 {
+                            stage_refs.push((format!("{what} SCQS"), q, st));
+                        }
+                    }
+                }
+                for a in &sc.actors {
+                    alias_refs.push((format!("{what} actor"), q, a.alias));
+                }
+                for a in &sc.actions {
+                    if a.alias >= 0 {
+                        alias_refs.push((format!("{what} action {}", a.index), q, a.alias));
+                    }
+                    for c in &a.conditions {
+                        condition_words(
+                            &c.ctda.to_bytes(),
+                            &format!("action {}", a.index),
+                            &mut w,
+                            &mut rep,
+                        );
+                    }
+                    for f in &a.fields {
+                        let want = match (a.kind, &f.tag) {
+                            (0, b"DATA")
+                            | (3 | 5, b"PTOP" | b"NTOP" | b"NETO" | b"QTOP")
+                            | (3, b"NPOT" | b"NNGT" | b"NNUT" | b"NQUT") => Some(DIAL),
+                            (4, b"LCEP") => Some(SCEN),
+                            (1, b"PNAM") => Some(PACK),
+                            _ => None,
+                        };
+                        if let (Some(want), Ok(d)) = (want, <[u8; 4]>::try_from(f.data.as_slice()))
+                        {
+                            w.push(Word {
+                                raw: u32::from_le_bytes(d),
+                                want,
+                                what: format!("action {} {}", a.index, tag_text(&f.tag)),
+                            });
+                        }
+                    }
+                }
+                r.unchecked
+                    .extend(rep.unchecked.into_iter().map(|u| format!("{what}: {u}")));
+                let vb = sc.vmad.map(|i| rec.data(&rec.subrecords[i]));
+                if let Some(d) = vb {
+                    if let Some(x) = vmad(d, *b"SCEN", &what, &b, &mut e_view) {
+                        script_words(&x.scripts, "VMAD", &mut w);
+                        if let Some(blk) = &x.scene {
+                            script_words(
+                                std::slice::from_ref(&blk.block.script),
+                                "fragment",
+                                &mut w,
+                            );
+                            for p in &blk.phases {
+                                if p.phase as usize >= sc.phases.len() || !matches!(p.flags, 1 | 2) {
+                                    e_view.push(format!(
+                                        "{what}: phase fragment of phase {} flags {} names no phase slot",
+                                        p.phase, p.flags
+                                    ));
+                                }
+                            }
+                        }
+                    }
+                }
+                sc.encode(vb)
+            }),
+            b"NPC_" => Npc::read(&rec, localized).and_then(|v| {
+                w.push(word(v.template, TEMPLATE, "TPLT"));
+                if let Some(slots) = &v.template_slots {
+                    for (k, x) in slots.iter().enumerate() {
+                        if (v.template_flags >> k & 1 != 0) != (*x != 0) {
+                            e_view.push(format!(
+                                "{what}: TPTA slot {k} against template flag bit {k}"
+                            ));
+                        }
+                        if *x != 0 {
+                            w.push(Word {
+                                raw: *x,
+                                want: TEMPLATE,
+                                what: format!("TPTA slot {k}"),
+                            });
+                        }
+                    }
+                }
+                w.push(word(v.race, RACE, "RNAM"));
+                w.push(word(v.class, CLAS, "CNAM"));
+                if let Some(x) = v.voice_type {
+                    w.push(word(x, VTYP, "VTCK"));
+                }
+                if let Some(x) = v.outfit {
+                    w.push(word(x, OTFT, "DOFT"));
+                }
+                for (x, _) in &v.inventory {
+                    w.push(word(*x, ANY, "CNTO"));
+                }
+                v.encode(localized)
+            }),
+            b"ACHR" => Achr::read(&rec).and_then(|v| {
+                w.push(word(v.base, NPC, "NAME"));
+                if let Some(p) = &v.enable_parent {
+                    w.push(word(p.parent, PLACED, "XESP"));
+                }
+                if let Some(m) = &v.vmad {
+                    if let Some(x) = vmad(m, *b"ACHR", &what, &b, &mut e_view) {
+                        script_words(&x.scripts, "VMAD", &mut w);
+                    }
+                }
+                v.encode()
+            }),
             other => {
                 e_view.push(format!("{what}: no view reads a {}", tag_text(other)));
                 continue;
@@ -800,6 +1175,25 @@ pub fn read_back(
             Ok(x) if x == want => {}
             Ok(_) => e_trip.push(format!("{what}: written again from its view differs")),
             Err(err) => e_view.push(format!("{what}: {err:?}")),
+        }
+    }
+    // Stage fields name stages, and scene actors aliases, of their quest.
+    for (what, q, st) in &stage_refs {
+        match quests.get(q) {
+            Some(x) if st >= &0 && x.stage(*st as u16).is_some() => {}
+            Some(_) => e_view.push(format!("{what}: stage {st} not held by {q:08X}")),
+            None => r.unchecked.push(format!(
+                "{what}: stage {st} of {q:08X}, a quest not read here"
+            )),
+        }
+    }
+    for (what, q, a) in &alias_refs {
+        match quests.get(q) {
+            Some(x) if *a >= 0 && x.alias(*a as u32).is_some() => {}
+            Some(_) => e_view.push(format!("{what}: alias {a} not held by {q:08X}")),
+            None => r.unchecked.push(format!(
+                "{what}: alias {a} of {q:08X}, a quest not read here"
+            )),
         }
     }
     r.check(
@@ -931,6 +1325,8 @@ pub fn read_back(
                     .active
                     .iter()
                     .chain(&c.disabled)
+                    // Placed actors are listed apart from references.
+                    .chain(c.excluded.iter().filter(|x| x.signature == *b"ACHR"))
                     .map(|x| (x.key.object_id, x.group_kind))
                     .collect();
                 got.sort_unstable();

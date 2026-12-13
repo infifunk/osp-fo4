@@ -10,6 +10,8 @@ pub mod case;
 pub mod check;
 pub mod plugin;
 pub mod rebuild;
+pub mod talk;
+pub mod talkcase;
 pub mod views;
 
 use sha2::{Digest, Sha256};
