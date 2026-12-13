@@ -1678,6 +1678,19 @@ The formula outside DM1 is held under the measured preset for the targets no hit
 of a computed hit, death by a hit, armour on an actor and the perk sites. No hit reached an actor: a victim armed
 itself and killed the attacker before it was made cowardly, and the player's two weapons of that input never hit
 through `Weapon.Fire` (0 of 163 shots over every run), while three other weapons hit 63 to 98 percent of theirs.
+Hits by an actor on another actor (the formula outside DM1 on a target other than the player, the hit event on an
+actor, the perk on an actor's hit) wait for a test plugin's cell of our own: in the test cells of the game, a
+victim found a weapon to pick up and the melee route failed in all three versions. CF14's version 4 is designed to
+read the other four rules by the player's shots alone.
+
+### Inventory batch (2026-12-13)
+
+CF18 ran on 2026-12-13: the item and equip natives, the player's carried weight (MISC, ARMO, ALCH), a caller's set
+count by additem and leveled item lists into a container at levels 1 and 20 confirmed. Under the measured preset
+`--inventories` answers by them now and still holds the start records, the unopened container counts and
+GetItemCount's condition (pending); `--set-item-count` waits for the removeitem half. Start-game quests stay pending: 61 of 64 quests with the
+bit ran, and the 3 others each stop themselves at their start-up stage, which a run that reads whether the start-up
+stage is done (or leaves such quests out) can separate.
 
 ### Test plugins (2026-12-13)
 

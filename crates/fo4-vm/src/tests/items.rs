@@ -711,16 +711,11 @@ fn the_natives_read_and_change_the_model_and_the_assumption_comes_first() {
 }
 
 #[test]
-fn every_inventory_rule_is_registered_pending() {
+fn every_inventory_rule_is_registered() {
     for r in [
         rules::INVENTORY_START,
-        rules::INVENTORY_LEVELED,
         rules::INVENTORY_DRAW_SEEDED,
-        rules::INVENTORY_NATIVES,
-        rules::INVENTORY_EQUIP,
         rules::INVENTORY_EVENTS,
-        rules::INVENTORY_WEIGHT,
-        rules::INVENTORY_SET_BY_CALLER,
         rules::COND_FN_47,
     ] {
         assert!(rules::ALL.contains(&r), "{r}");
@@ -729,10 +724,16 @@ fn every_inventory_rule_is_registered_pending() {
             "{r}"
         );
     }
-    // Confirmed by CF10 (results/cf10-windows-2026-12-13.json): measured.
-    assert_eq!(rules::status(rules::INVENTORY_OUTFIT), Some("supported"));
-    assert!(
-        rules::MEASURED.contains(&rules::INVENTORY_OUTFIT)
-            && !rules::ALL.contains(&rules::INVENTORY_OUTFIT)
-    );
+    // Confirmed by CF10 (results/cf10-windows-2026-12-13.json) and CF18
+    // (results/cf18-windows-2026-12-13.json): measured.
+    for r in [rules::INVENTORY_OUTFIT]
+        .into_iter()
+        .chain(rules::MEASURED_CF18)
+    {
+        assert_eq!(rules::status(r), Some("supported"), "{r}");
+        assert!(
+            rules::MEASURED.contains(&r) && !rules::ALL.contains(&r),
+            "{r}"
+        );
+    }
 }

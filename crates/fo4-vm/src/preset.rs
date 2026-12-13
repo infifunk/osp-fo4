@@ -1701,12 +1701,16 @@ pub const NO_SWITCH: [&str; 55] = [
 /// player only; its statement also gives a target other than the player
 /// and the player's hits at resistance 0, which no hit read, so
 /// `--damage-outside-e2` waits.
-pub const WAITING: [&str; 5] = [
+/// CF18 confirmed a caller's set count by the console's additem only; the
+/// statement also gives removeitem, which the closed command list does not
+/// hold, so `--set-item-count` waits.
+pub const WAITING: [&str; 6] = [
     rules::AV_NPC_ATTRIBUTES_PLUS_FOUR,
     rules::COND_FN_67_CELL,
     rules::AV_BASE_AVIF_DEFAULT,
     rules::ALIAS_CREATED_REFERENCE,
     rules::DAMAGE_PHYSICAL_OUTSIDE,
+    rules::INVENTORY_SET_BY_CALLER,
 ];
 
 /// Whether the registry marks a rule measured (`supported`; an `observed`
@@ -2997,6 +3001,57 @@ mod tests {
         ] {
             assert_eq!(rules::status(r), Some("pending"), "{r}");
             assert!(!m.rules_on.iter().any(|(_, x)| *x == r), "{r}");
+        }
+    }
+
+    /// CF18 (2026-12-13): five inventory rules confirmed. `--inventories`
+    /// was already on with its pending rules held: four are held no more,
+    /// three stay held; the caller's set count waits (additem half only).
+    #[test]
+    fn the_preset_takes_cf18s_rules() {
+        for r in rules::MEASURED_CF18 {
+            assert!(supported(r), "{r}");
+            assert!(
+                rules::MEASURED.contains(&r) && !rules::ALL.contains(&r),
+                "{r}"
+            );
+        }
+        let mut a = locals();
+        a.push(FLAG.into());
+        let m = Measured::expand(&mut a).unwrap().unwrap();
+        // `--inventories` was already on, its pending rules held; four of
+        // them are held no more
+        assert!(a.iter().any(|x| x == "--inventories"));
+        for r in [
+            rules::INVENTORY_NATIVES,
+            rules::INVENTORY_EQUIP,
+            rules::INVENTORY_WEIGHT,
+            rules::INVENTORY_LEVELED,
+        ] {
+            assert!(!m.held.holds(r), "{r}");
+        }
+        for r in [
+            rules::INVENTORY_START,
+            rules::INVENTORY_UNOPENED_COUNTS,
+            rules::COND_FN_47,
+        ] {
+            assert!(m.held.holds(r), "{r}");
+        }
+        // the caller's set count waits for its removeitem half: not taken
+        let set = ENTRIES
+            .iter()
+            .find(|e| e.flag == "--set-item-count")
+            .unwrap();
+        assert!(!caller_valued(set));
+        assert!(!a.iter().any(|x| x == "--set-item-count"));
+        assert!(WAITING.contains(&rules::INVENTORY_SET_BY_CALLER));
+        for r in [
+            rules::INVENTORY_START,
+            rules::INVENTORY_UNOPENED_COUNTS,
+            rules::COND_FN_47,
+            rules::QUEST_START_GAME,
+        ] {
+            assert_eq!(rules::status(r), Some("pending"), "{r}");
         }
     }
 

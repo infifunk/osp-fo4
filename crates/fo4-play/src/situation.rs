@@ -182,7 +182,7 @@ const NO_STORE: &str = "the actor-value store needs the run's --player-base EDIT
 
 /// Why an `item`, `av`, `level` or `perk` line is not applied under the
 /// measured preset.
-const NO_MEASURED: &str = "the measured preset (--measured) turns no pending rule on, and what a caller sets here rests on one (inventory_set_by_caller_v1, the caller's --set-perk)";
+const NO_MEASURED: &str = "the measured preset (--measured) turns no pending or waiting rule on, and what a caller sets here rests on one (inventory_set_by_caller_v1 waits for its removeitem half; the caller's --set-perk)";
 /// Why an `av` or `level` line is not applied under the measured preset
 /// while `av_set_by_caller_v1` is pending or waiting.
 const NO_MEASURED_AV: &str = "the measured preset (--measured) turns no pending or waiting rule on, and what a caller sets in the actor-value store rests on one (av_set_by_caller_v1)";

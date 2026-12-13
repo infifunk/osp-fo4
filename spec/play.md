@@ -4563,7 +4563,8 @@ edit, and a file of switches would be a hand list that drifts.
   preset: ...` line first and its title starts `MEASURED preset: N measured rules on, M pending held`.
 - **With a situation.** A jump never turns a pending or waiting rule on through the preset: with `--measured`
   among the run's switches a situation's `item` and `perk` lines are `not applied` (what the caller sets rests on
-  pending rules, `inventory_set_by_caller_v1` and the caller's `--set-perk`), and the jump adds no model switch. Its
+  rules the preset does not turn on: `inventory_set_by_caller_v1`, measured by additem only on 2026-12-13 and
+  waiting for its removeitem half, and the caller's `--set-perk`), and the jump adds no model switch. Its
   `av` and `level` lines are applied (`--set-actor-value`, `--player-level`) since CF13 measured what they rest on
   (`av_set_by_caller_v1`, 2026-12-13), when the run gives the store's `--player-base` and six roles (the preset then
   turns `--actor-values` on itself); without them they are `not applied`, as without the preset. An `av` line sets

@@ -173,7 +173,7 @@ pub const XESP_BIT1: &str = "xesp_flag_bit1_not_presence_v1";
 pub const XESP_PROPAGATES: &str = "xesp_script_change_propagates_v1";
 
 /// Every rule above.
-pub const ALL: [&str; 219] = [
+pub const ALL: [&str; 214] = [
     ARITHMETIC,
     COMPARE,
     NOT_COPY_CAST,
@@ -355,13 +355,8 @@ pub const ALL: [&str; 219] = [
     AV_BASE_RECORDS,
     COND_FN_80,
     INVENTORY_START,
-    INVENTORY_LEVELED,
     INVENTORY_DRAW_SEEDED,
-    INVENTORY_NATIVES,
-    INVENTORY_EQUIP,
     INVENTORY_EVENTS,
-    INVENTORY_WEIGHT,
-    INVENTORY_SET_BY_CALLER,
     INVENTORY_EQUIP_SETTLE,
     INVENTORY_UNOPENED_COUNTS,
     COND_FN_47,
@@ -415,8 +410,9 @@ pub const ALL: [&str; 219] = [
 /// (`MEASURED_CF10`), CF12 eight (`MEASURED_CF12`), CF13 five
 /// (`MEASURED_CF13`), CF15 five (`MEASURED_CF15`), CF13's part E three
 /// (`MEASURED_CF13E`), CF16 eleven (`MEASURED_CF16`), CF17 three
-/// (`MEASURED_CF17`) and CF14's version 3 five (`MEASURED_CF14`).
-pub const MEASURED: [&str; 139] = [
+/// (`MEASURED_CF17`), CF14's version 3 five (`MEASURED_CF14`) and CF18 five
+/// (`MEASURED_CF18`).
+pub const MEASURED: [&str; 144] = [
     AV_PLAYER_HEALTH_E1,
     AV_PLAYER_ACTION_POINTS_E1,
     AV_PLAYER_CARRY_WEIGHT_E1,
@@ -556,6 +552,11 @@ pub const MEASURED: [&str; 139] = [
     DAMAGE_HIT_HEALTH,
     DEAD_STATE,
     EFFECT_OTHER_ACTORS,
+    INVENTORY_NATIVES,
+    INVENTORY_EQUIP,
+    INVENTORY_WEIGHT,
+    INVENTORY_SET_BY_CALLER,
+    INVENTORY_LEVELED,
 ];
 
 /// The rules of [`MEASURED`] that PK1 measured
@@ -873,6 +874,26 @@ pub const MEASURED_CF14: [&str; 5] = [
     DAMAGE_HIT_HEALTH,
     DEAD_STATE,
     EFFECT_OTHER_ACTORS,
+];
+
+/// The rules of [`MEASURED`] that CF18 confirmed
+/// (results/cf18-windows-2026-12-13.json of the measuring repository at
+/// commit 3e370a1, predictions fixed before the run), each within the cases
+/// it read (`spec/hypotheses.tsv` names them): the item and equip natives,
+/// the player's carried weight for MISC, ARMO and ALCH, a caller's set
+/// count by the console's additem (the removeitem half was not read, so
+/// [`INVENTORY_SET_BY_CALLER`] waits, `crate::preset::WAITING`), and
+/// leveled item lists at the player's levels 1 and 20. The same run left
+/// [`QUEST_START_GAME`] pending (3 of 64 quests had stopped themselves at
+/// their start-up stage). Under `--measured`, `--inventories` still holds
+/// the start records, the unopened container counts and GetItemCount's
+/// condition (pending).
+pub const MEASURED_CF18: [&str; 5] = [
+    INVENTORY_NATIVES,
+    INVENTORY_EQUIP,
+    INVENTORY_WEIGHT,
+    INVENTORY_SET_BY_CALLER,
+    INVENTORY_LEVELED,
 ];
 
 /// The rules of [`MEASURED`] that AV1 measured.
