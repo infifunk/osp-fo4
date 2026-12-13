@@ -1641,8 +1641,13 @@ mod tests {
             line.contains("timeline_dead_actor_left_out_v1 (refuted by CF14, kept for old runs)"),
             "{line}"
         );
-        assert!(line.contains("timeline_dead_actor_lying_placeholder_v1"));
-        assert!(!line.contains("lying_placeholder_v1 (refuted"));
+        // CF14's version 3 refuted the lying placeholder too.
+        assert!(
+            line.contains(
+                "timeline_dead_actor_lying_placeholder_v1 (refuted by CF14, kept for old runs)"
+            ),
+            "{line}"
+        );
     }
 
     fn k(id: u32) -> FormKey {

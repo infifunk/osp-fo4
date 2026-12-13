@@ -315,13 +315,15 @@ fn every_rule_of_the_fight_step_is_registered_pending() {
         rules::HIT_INIT_REGISTRATION,
         rules::COMBAT_STATE_EVENTS,
         rules::DEATH_EVENTS,
-        rules::DEAD_STATE,
         rules::COMBAT_STATE_NATIVES,
         rules::AUTO_STATE_INHERITED,
     ] {
         assert_eq!(rules::status(r), Some("pending"), "{r}");
         assert!(rules::ALL.contains(&r), "{r}");
     }
+    // CF14's version 3: IsDead after deaths raised by Kill.
+    assert_eq!(rules::status(rules::DEAD_STATE), Some("supported"));
+    assert!(rules::MEASURED_CF14.contains(&rules::DEAD_STATE));
     // Refuted by CF15 (results/cf15-windows-2026-12-13.json): out of the
     // pending list, its switch kept for old runs.
     assert_eq!(rules::status(rules::ALIAS_LOCATION_SHARED), Some("refuted"));

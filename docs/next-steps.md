@@ -1669,6 +1669,16 @@ list ACSR, which no reader of ours reads (`quest_location_special_refs_added_v1`
 start disabled through their chain under aliases without flag 0x80 (`quest_alias_location_ref_v2`, pending). The
 next alias batch pre-registers both lists and the start states the 60 judged aliases did not separate.
 
+### Damage batch (2026-12-13)
+
+CF14's version 3 ran on 2026-12-13: on the player, the formula at another D, the reduction's bounds and the losses
+taken as damage confirmed; IsDead after deaths raised by Kill and an effect list on another actor's health
+confirmed; a dead actor drawn lying where it stood refuted (two of three bodies 98 and 103 units away 30 s later).
+The formula outside DM1 is held under the measured preset for the targets no hit read. Left pending: the hit event
+of a computed hit, death by a hit, armour on an actor and the perk sites. No hit reached an actor: a victim armed
+itself and killed the attacker before it was made cowardly, and the player's two weapons of that input never hit
+through `Weapon.Fire` (0 of 163 shots over every run), while three other weapons hit 63 to 98 percent of theirs.
+
 ### Test plugins (2026-12-13)
 
 `crates/fo4-testplugin` builds the first test cell's plugin (the quest lab: globals, a keyword, an activator, one

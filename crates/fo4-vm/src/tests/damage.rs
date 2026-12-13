@@ -784,10 +784,16 @@ fn the_switches_parse_count_their_words_and_need_the_model() {
 
 #[test]
 fn every_rule_of_the_damage_step_is_registered() {
+    // CF14's version 3 (MEASURED_CF14).
     for r in [
         rules::DAMAGE_HIT_HEALTH,
         rules::DAMAGE_PHYSICAL_OUTSIDE,
         rules::DAMAGE_REDUCTION_BOUNDS,
+    ] {
+        assert_eq!(rules::status(r), Some("supported"), "{r}");
+        assert!(rules::MEASURED_CF14.contains(&r), "{r}");
+    }
+    for r in [
         rules::DAMAGE_TYPED_FORMULA,
         rules::DAMAGE_ARMOUR_SUM,
         rules::DAMAGE_DEATH_AT_ZERO,
@@ -1274,11 +1280,16 @@ fn dm1_rules_are_registered_measured_or_pending_as_the_data_allows() {
         rules::DAMAGE_PLAYER_SHOT_FACTOR_TWO,
         rules::DAMAGE_RADIATION_RADS,
         rules::DAMAGE_DEATH_BY_HIT,
-        rules::DAMAGE_PHYSICAL_OUTSIDE,
         rules::DAMAGE_TYPED_FORMULA,
     ] {
         assert_eq!(rules::status(r), Some("pending"), "{r}");
     }
+    // CF14's version 3 confirmed the formula at another D on the player;
+    // the preset holds it for the targets no hit read (preset::WAITING).
+    assert_eq!(
+        rules::status(rules::DAMAGE_PHYSICAL_OUTSIDE),
+        Some("supported")
+    );
     // AV1's attributes plus 4, confirmed by CF10 on bases with ACBS bit
     // 0x10 set; the preset holds it (preset::WAITING).
     assert_eq!(

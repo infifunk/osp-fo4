@@ -1697,11 +1697,16 @@ pub const NO_SWITCH: [&str; 55] = [
 /// engine's choices CF17 did not read (no scripts of its own, type Actor,
 /// IsDead false until a death, its events), so the switch waits
 /// (coordinator's decision).
-pub const WAITING: [&str; 4] = [
+/// CF14's version 3 confirmed the formula outside DM1 at another D on the
+/// player only; its statement also gives a target other than the player
+/// and the player's hits at resistance 0, which no hit read, so
+/// `--damage-outside-e2` waits.
+pub const WAITING: [&str; 5] = [
     rules::AV_NPC_ATTRIBUTES_PLUS_FOUR,
     rules::COND_FN_67_CELL,
     rules::AV_BASE_AVIF_DEFAULT,
     rules::ALIAS_CREATED_REFERENCE,
+    rules::DAMAGE_PHYSICAL_OUTSIDE,
 ];
 
 /// Whether the registry marks a rule measured (`supported`; an `observed`
@@ -2293,11 +2298,12 @@ mod tests {
             let mut a = vec![FLAG.to_string(), x.to_string()];
             assert!(Measured::expand(&mut a).is_err(), "{x}");
         }
-        // A base reading the preset adds and holds (the dead state, pending)
-        // is held when the caller gives it too: it reads as off.
-        let mut a = vec![FLAG.to_string(), "--dead-state".to_string()];
+        // A reading the preset adds and holds (the formula outside DM1,
+        // waiting) is held when the caller gives it too: it reads as off.
+        let mut a = locals();
+        a.extend([FLAG.to_string(), "--damage-outside-e2".to_string()]);
         let m = Measured::expand(&mut a).unwrap().unwrap();
-        assert!(m.held.holds(rules::DEAD_STATE));
+        assert!(m.held.holds(rules::DAMAGE_PHYSICAL_OUTSIDE));
         // The caller's own words stay taken.
         let mut a = vec![FLAG.to_string()];
         a.extend(locals());
@@ -2949,6 +2955,51 @@ mod tests {
         }
     }
 
+    /// CF14's version 3 (2026-12-13), predictions fixed before the run,
+    /// confirmed health taken as damage, the reduction's bounds and the
+    /// formula at another D (on the player), the dead state after Kill and
+    /// an effect list on another actor's health: the preset, which already
+    /// turned `--damage-model`, `--damage-outside-e2`, `--dead-state` and
+    /// `--effects` on with these rules held, holds them no more. The formula
+    /// on a target other than the player was not read, so it stays held
+    /// (`WAITING`). The refuted lying placeholder is the drawing
+    /// side's and not a switch here.
+    #[test]
+    fn the_preset_takes_cf14s_rules() {
+        for r in rules::MEASURED_CF14 {
+            assert!(supported(r), "{r}");
+            assert!(
+                rules::MEASURED.contains(&r) && !rules::ALL.contains(&r),
+                "{r}"
+            );
+        }
+        let mut a = locals();
+        a.push(FLAG.into());
+        let m = Measured::expand(&mut a).unwrap().unwrap();
+        for (flag, r) in [
+            ("--damage-model", rules::DAMAGE_HIT_HEALTH),
+            ("--dead-state", rules::DEAD_STATE),
+            ("--effects", rules::EFFECT_OTHER_ACTORS),
+        ] {
+            assert!(a.iter().any(|x| x == flag), "{flag}");
+            assert!(m.rules_on.iter().any(|(_, x)| *x == r), "{r}");
+            assert!(!m.held.holds(r), "{r}");
+        }
+        assert!(WAITING.contains(&rules::DAMAGE_PHYSICAL_OUTSIDE));
+        assert!(a.iter().any(|x| x == "--damage-outside-e2"));
+        assert!(m.held.holds(rules::DAMAGE_PHYSICAL_OUTSIDE));
+        assert!(!m.held.holds(rules::DAMAGE_REDUCTION_BOUNDS));
+        for r in [
+            rules::DAMAGE_MODEL_EVENTS,
+            rules::DAMAGE_DEATH_BY_HIT,
+            rules::DAMAGE_ARMOUR_SUM,
+            rules::PERK_DAMAGE_OUTSIDE_PK1,
+        ] {
+            assert_eq!(rules::status(r), Some("pending"), "{r}");
+            assert!(!m.rules_on.iter().any(|(_, x)| *x == r), "{r}");
+        }
+    }
+
     /// CF6 (2026-12-13), predictions fixed before the run, confirmed the
     /// perk rank rule PK1 left unjudged: the preset turns it on. Its
     /// removal reading and the containers' kept totals enter as `observed`
@@ -3185,7 +3236,7 @@ mod tests {
         // reading, confirmed by CF4, is on with the odds role given.
         assert!(!a.iter().any(|x| x == "--effect-conditions-continuous"));
         assert!(a.iter().any(|x| x == "--effect-addiction-odds"));
-        assert!(m.held.holds(rules::EFFECT_OTHER_ACTORS));
+        assert!(!m.held.holds(rules::EFFECT_OTHER_ACTORS));
         assert!(m.held.holds(rules::EFFECT_START_EFFECTS));
         // The effect switches parse as the run reads them.
         let mut b = a.clone();

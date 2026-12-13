@@ -811,14 +811,13 @@ fn the_switches_parse_count_their_words_and_need_the_model() {
 
 #[test]
 fn every_rule_of_the_effect_step_is_registered_with_ef1s_status() {
-    for r in [
-        rules::EFFECT_ORDER_RECORD,
-        rules::EFFECT_START_EFFECTS,
-        rules::EFFECT_OTHER_ACTORS,
-    ] {
+    for r in [rules::EFFECT_ORDER_RECORD, rules::EFFECT_START_EFFECTS] {
         assert_eq!(rules::status(r), Some("pending"), "{r}");
         assert!(rules::ALL.contains(&r), "{r}");
     }
+    // CF14's version 3: an effect list on another actor's health.
+    assert_eq!(rules::status(rules::EFFECT_OTHER_ACTORS), Some("supported"));
+    assert!(rules::MEASURED_CF14.contains(&rules::EFFECT_OTHER_ACTORS));
     // CF13 part E: three confirmed, two refuted (kept for old runs).
     for r in rules::MEASURED_CF13E {
         assert_eq!(rules::status(r), Some("supported"), "{r}");

@@ -173,7 +173,7 @@ pub const XESP_BIT1: &str = "xesp_flag_bit1_not_presence_v1";
 pub const XESP_PROPAGATES: &str = "xesp_script_change_propagates_v1";
 
 /// Every rule above.
-pub const ALL: [&str; 224] = [
+pub const ALL: [&str; 219] = [
     ARITHMETIC,
     COMPARE,
     NOT_COPY_CAST,
@@ -319,7 +319,6 @@ pub const ALL: [&str; 224] = [
     HIT_INIT_REGISTRATION,
     COMBAT_STATE_EVENTS,
     DEATH_EVENTS,
-    DEAD_STATE,
     COMBAT_STATE_NATIVES,
     AUTO_STATE_INHERITED,
     PROPERTY_IMPLICIT_INSTANCE,
@@ -371,9 +370,6 @@ pub const ALL: [&str; 224] = [
     ACTIVATION_BLOCKED_STATE,
     COLLECTION_UNFILLED_EMPTY,
     COND_FN_45_DETECTION,
-    DAMAGE_HIT_HEALTH,
-    DAMAGE_PHYSICAL_OUTSIDE,
-    DAMAGE_REDUCTION_BOUNDS,
     DAMAGE_TYPED_FORMULA,
     DAMAGE_ARMOUR_SUM,
     DAMAGE_DEATH_AT_ZERO,
@@ -383,7 +379,6 @@ pub const ALL: [&str; 224] = [
     DAMAGE_DEATH_BY_HIT,
     EFFECT_ORDER_RECORD,
     EFFECT_START_EFFECTS,
-    EFFECT_OTHER_ACTORS,
     INVENTORY_WEAPON_AMMO_TWO_DRAWS,
     INVENTORY_WEAPON_AMMO_ACTOR_OWN,
     INVENTORY_WEAPON_AMMO_USE_ALL_UNTEMPLATED,
@@ -419,9 +414,9 @@ pub const ALL: [&str; 224] = [
 /// CF8 one more (`MEASURED_CF8`), CF9 three (`MEASURED_CF9`), CF10 three
 /// (`MEASURED_CF10`), CF12 eight (`MEASURED_CF12`), CF13 five
 /// (`MEASURED_CF13`), CF15 five (`MEASURED_CF15`), CF13's part E three
-/// (`MEASURED_CF13E`), CF16 eleven (`MEASURED_CF16`) and CF17 three
-/// (`MEASURED_CF17`).
-pub const MEASURED: [&str; 134] = [
+/// (`MEASURED_CF13E`), CF16 eleven (`MEASURED_CF16`), CF17 three
+/// (`MEASURED_CF17`) and CF14's version 3 five (`MEASURED_CF14`).
+pub const MEASURED: [&str; 139] = [
     AV_PLAYER_HEALTH_E1,
     AV_PLAYER_ACTION_POINTS_E1,
     AV_PLAYER_CARRY_WEIGHT_E1,
@@ -556,6 +551,11 @@ pub const MEASURED: [&str; 134] = [
     ALIAS_CREATED_REFERENCE,
     ALIAS_CREATED_BASE,
     DAMAGE_ALIVE_AT_START,
+    DAMAGE_PHYSICAL_OUTSIDE,
+    DAMAGE_REDUCTION_BOUNDS,
+    DAMAGE_HIT_HEALTH,
+    DEAD_STATE,
+    EFFECT_OTHER_ACTORS,
 ];
 
 /// The rules of [`MEASURED`] that PK1 measured
@@ -805,7 +805,8 @@ pub const MEASURED_CF15: [&str; 5] = [
 /// [`crate::preset::NO_SWITCH`]), an ability added and removed, two items
 /// of one magic effect. The same run refuted [`EFFECT_LAYER_MODIFIER`] and
 /// [`EFFECT_ADDICTION_ODDS_FIT`] (kept for old runs) and did not judge
-/// [`EFFECT_OTHER_ACTORS`] (the actor at its full health).
+/// [`EFFECT_OTHER_ACTORS`] (the actor at its full health; CF14's version 3
+/// confirmed it, [`MEASURED_CF14`]).
 pub const MEASURED_CF13E: [&str; 3] = [
     EFFECT_LAYER_DAMAGE,
     EFFECT_STACK_OTHER_SOURCE,
@@ -852,6 +853,26 @@ pub const MEASURED_CF17: [&str; 3] = [
     ALIAS_CREATED_REFERENCE,
     ALIAS_CREATED_BASE,
     DAMAGE_ALIVE_AT_START,
+];
+
+/// The rules of [`MEASURED`] that CF14 confirmed in its version 3 run
+/// (results/cf14-windows-2026-12-13-v3.json of the measuring repository at
+/// commit fe1637f, predictions fixed before the run), each within the cases
+/// it read (`spec/hypotheses.tsv` names them): physical damage at another D
+/// and the reduction's bounds, on the player; the player's losses taken as
+/// damage; IsDead after deaths raised by Kill; an effect list on another
+/// actor's health. The formula on a target other than the player was not
+/// read, so [`DAMAGE_PHYSICAL_OUTSIDE`] waits
+/// (`crate::preset::WAITING`). The same run refuted
+/// `timeline_dead_actor_lying_placeholder_v1` (the drawing side's) and left
+/// the hit event, death by a hit, armour on an actor and the perk sites
+/// pending (no hit reached an actor).
+pub const MEASURED_CF14: [&str; 5] = [
+    DAMAGE_PHYSICAL_OUTSIDE,
+    DAMAGE_REDUCTION_BOUNDS,
+    DAMAGE_HIT_HEALTH,
+    DEAD_STATE,
+    EFFECT_OTHER_ACTORS,
 ];
 
 /// The rules of [`MEASURED`] that AV1 measured.

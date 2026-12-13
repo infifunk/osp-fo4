@@ -1124,9 +1124,11 @@ mod tests {
         );
         // A reason that names no batch first.
         assert_eq!(refuted_by("refr_rotation_order_v1"), Some("a measurement"));
+        // CF14's version 3 refuted the lying placeholder as well.
+        assert_eq!(refuted_by(TIMELINE_DEAD_LYING), Some("CF14"));
         // Not refuted: as it is.
-        assert_eq!(refuted_note(TIMELINE_DEAD_LYING), None);
-        assert_eq!(named(TIMELINE_DEAD_LYING), TIMELINE_DEAD_LYING);
+        assert_eq!(refuted_note(TIMELINE_SIT_MARKER), None);
+        assert_eq!(named(TIMELINE_SIT_MARKER), TIMELINE_SIT_MARKER);
         // Every refuted row has a note, and only those.
         for row in REGISTRY.lines().filter(|r| !r.starts_with('#')) {
             let c: Vec<&str> = row.split('\t').collect();
@@ -1142,8 +1144,7 @@ mod tests {
     fn cf14s_judged_reading_of_a_dead_actor_left_out_is_refuted_and_not_relied_on() {
         // CF14 version 2: the bodies of the three actors killed by Kill
         // stayed enabled and 3D loaded 30 s after their death. The switch
-        // stays as the refuted alternative; no level relies on it, and the
-        // lying placeholder (where the body lies) stays pending.
+        // stays as the refuted alternative; no level relies on it.
         assert_eq!(status(TIMELINE_DEAD_LEFT_OUT), Some(Status::Refuted));
         for level in [
             crate::RuleLevel::Facts,
@@ -1152,7 +1153,16 @@ mod tests {
         ] {
             assert!(!usable_at(TIMELINE_DEAD_LEFT_OUT, level));
         }
-        assert_eq!(status(TIMELINE_DEAD_LYING), Some(Status::Pending));
+        // CF14's version 3 refuted the lying placeholder too: two of three
+        // lone bodies lay 98 and 103 units from the place of death.
+        assert_eq!(status(TIMELINE_DEAD_LYING), Some(Status::Refuted));
+        for level in [
+            crate::RuleLevel::Facts,
+            crate::RuleLevel::Measured,
+            crate::RuleLevel::Hypotheses,
+        ] {
+            assert!(!usable_at(TIMELINE_DEAD_LYING, level));
+        }
     }
     #[test]
     fn record_field_rules_cover_only_the_measured_fields() {
