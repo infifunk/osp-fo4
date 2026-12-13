@@ -791,10 +791,18 @@ pub const CALLER: [&str; 2] = ["--perk-entry-point", "--perk-entry-points-unname
 /// inventory model. CF9's own-flag reading: its switch
 /// (`--enable-child-flag-ignored`) also answers the dialogue model's enable
 /// checks on actors, not read, so it stays the caller's; its toggle
-/// propagation answers with the enable chain in every run.
+/// propagation answers with the enable chain in every run. CF10's two
+/// drawing-side readings (an actor's default outfit worn, the leveled
+/// chance-none reading of `render` and `fo4-view`) are not `quest_run`'s
+/// switches. CF12's condition functions 72 and 74 and the
+/// base object native answer in every run; function 70's switch takes the
+/// caller's assumed sex of the player (`--assume-player-sex`), which the
+/// preset never makes up; functions 71, 359 and 560 as the registry words
+/// them are not evaluated (the run's own readings of them have their own
+/// rows and switches).
 /// A test fails when the registry gains a `supported` rule that is neither
 /// here nor in [`ENTRIES`].
-pub const NO_SWITCH: [&str; 33] = [
+pub const NO_SWITCH: [&str; 42] = [
     "modt_not_in_frame_v1",
     "editor_marker_hidden_v1",
     "refr_absent_xscl_identity_v1",
@@ -830,14 +838,31 @@ pub const NO_SWITCH: [&str; 33] = [
     "land_vhgt_row_accumulation_v1",
     rules::XESP_CHILD_FLAG_IGNORED,
     rules::XESP_PROPAGATES,
+    // CF10's drawing-side readings (`fo4_scene::hypotheses`).
+    "npc_default_outfit_worn_v1",
+    "npc_leveled_item_chance_none_seeded_v1",
+    // CF12's.
+    rules::COND_FN_72,
+    rules::COND_FN_74,
+    rules::BASE_OBJECT,
+    rules::COND_FN_70_PLAYER_SEX,
+    "cond_fn_71_in_faction_v1",
+    "cond_fn_359_in_location_v1",
+    "cond_fn_560_keyword_v1",
 ];
 
-/// Measured rules the preset still holds until the owner decides: their
-/// switches stay as the other rules make them, and an answer that rests on
-/// one is left undetermined as if it were pending. None today: CF9's global
-/// set through the script interface (confirmed 2026-12-13 UTC) left the
-/// list when the owner let the preset answer with it.
-pub const WAITING: [&str; 0] = [];
+/// Measured rules the preset still holds until the owner decides: a rule
+/// here does not turn its switch on (its switch stays as the other rules
+/// make it), and an answer that rests on one is left undetermined as if it
+/// were pending. CF9's global set through the script interface (confirmed
+/// 2026-12-13 UTC) left the list when the owner let the preset answer with
+/// it. CF10's attributes at the listed sum plus 4 were confirmed on bases
+/// with ACBS bit 0x10 set; the switch answers plus 4 on every base, and
+/// EX1 (an exploration) read one base with the bit clear at 1 for each
+/// attribute listed 0, not 4. CF12's function 67 was confirmed for the player and placed
+/// references other than actors; the switch also answers actors from their
+/// record's place, which C1 saw differ once the game's AI had moved one.
+pub const WAITING: [&str; 2] = [rules::AV_NPC_ATTRIBUTES_PLUS_FOUR, rules::COND_FN_67_CELL];
 
 /// Whether the registry marks a rule measured (`supported`; an `observed`
 /// rule is not, until a confirmation run).
@@ -849,12 +874,13 @@ fn entry(flag: &str) -> Option<&'static Entry> {
     ENTRIES.iter().find(|e| e.flag == flag)
 }
 
-/// The switches the registry selects: every entry with a measured rule,
-/// and the switches those need, closed (in [`ENTRIES`] order).
+/// The switches the registry selects: every entry with a measured rule
+/// not [`WAITING`], and the switches those need, closed (in [`ENTRIES`]
+/// order).
 pub fn selected() -> Vec<&'static Entry> {
     let mut on: BTreeSet<&str> = ENTRIES
         .iter()
-        .filter(|e| e.rules.iter().any(|r| supported(r)))
+        .filter(|e| e.rules.iter().any(|r| supported(r) && !WAITING.contains(r)))
         .map(|e| e.flag)
         .collect();
     loop {
@@ -1529,6 +1555,70 @@ mod tests {
         }
     }
 
+    /// CF10 and CF12 (2026-12-13 UTC), predictions fixed before the runs:
+    /// the stored level, the outfit held and worn, function 14, the keyword
+    /// records and the player's base object are on through switches already
+    /// on; the attributes plus 4 and function 67 wait (their switches stay
+    /// off and are refused beside the preset); the rest have no switch.
+    #[test]
+    fn the_preset_takes_cf10s_and_cf12s_rules() {
+        let mut a = locals();
+        a.push(FLAG.into());
+        let m = Measured::expand(&mut a).unwrap().unwrap();
+        for r in rules::MEASURED_CF10.into_iter().chain(rules::MEASURED_CF12) {
+            assert!(supported(r), "{r}");
+            assert!(
+                rules::MEASURED.contains(&r) && !rules::ALL.contains(&r),
+                "{r}"
+            );
+        }
+        for r in [
+            rules::AV_LEVEL_RECORD,
+            rules::INVENTORY_OUTFIT,
+            rules::COND_FN_14,
+            rules::KEYWORD_RECORDS,
+            rules::PLAYER_BASE_OBJECT,
+        ] {
+            assert!(m.rules_on.iter().any(|(_, x)| *x == r), "{r} is not on");
+            assert!(!m.held.holds(r), "{r}");
+        }
+        for (r, f) in [
+            (
+                rules::AV_NPC_ATTRIBUTES_PLUS_FOUR,
+                "--av-npc-attributes-plus-four",
+            ),
+            (rules::COND_FN_67_CELL, "--cond-fn-67"),
+        ] {
+            assert!(WAITING.contains(&r), "{r}");
+            assert!(!m.rules_on.iter().any(|(_, x)| *x == r), "{r}");
+            assert!(!m.on.contains(&f), "{f}");
+            let mut b = locals();
+            b.extend([FLAG.to_string(), f.to_string()]);
+            assert!(Measured::expand(&mut b).is_err(), "{f} was not refused");
+        }
+        for r in [
+            "npc_default_outfit_worn_v1",
+            "npc_leveled_item_chance_none_seeded_v1",
+            rules::COND_FN_72,
+            rules::COND_FN_74,
+            rules::BASE_OBJECT,
+            rules::COND_FN_70_PLAYER_SEX,
+            "cond_fn_71_in_faction_v1",
+            "cond_fn_359_in_location_v1",
+            "cond_fn_560_keyword_v1",
+        ] {
+            assert!(supported(r), "{r}");
+            assert!(NO_SWITCH.contains(&r), "{r}");
+            assert!(!ENTRIES.iter().any(|e| e.rules.contains(&r)), "{r}");
+        }
+        // CF10 confirmed one entry per load, but the game gave the first
+        // entry in every read where the seeded pick gives others: pending.
+        assert_eq!(
+            rules::status("npc_leveled_entry_seeded_pick_v1"),
+            Some("pending")
+        );
+    }
+
     /// CF6 (2026-12-13), predictions fixed before the run, confirmed the
     /// perk rank rule PK1 left unjudged: the preset turns it on. Its
     /// removal reading and the containers' kept totals enter as `observed`
@@ -1702,7 +1792,8 @@ mod tests {
         a.extend([FLAG.to_string(), "--keywords-records".into()]);
         let m = Measured::expand(&mut a).unwrap().unwrap();
         assert!(!m.held.holds(rules::KEYWORD_RECORDS));
-        assert!(m.held.holds(rules::PLAYER_BASE_OBJECT));
+        // CF12 confirmed the player's base object: on, not held.
+        assert!(!m.held.holds(rules::PLAYER_BASE_OBJECT));
         assert!(!m.added.contains(&"--keywords-records"));
         // `--perks-base` and `--perks-actors` are base readings, not the
         // perk model.

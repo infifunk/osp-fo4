@@ -714,7 +714,6 @@ fn the_natives_read_and_change_the_model_and_the_assumption_comes_first() {
 fn every_inventory_rule_is_registered_pending() {
     for r in [
         rules::INVENTORY_START,
-        rules::INVENTORY_OUTFIT,
         rules::INVENTORY_LEVELED,
         rules::INVENTORY_DRAW_SEEDED,
         rules::INVENTORY_NATIVES,
@@ -730,4 +729,10 @@ fn every_inventory_rule_is_registered_pending() {
             "{r}"
         );
     }
+    // Confirmed by CF10 (results/cf10-windows-2026-12-13.json): measured.
+    assert_eq!(rules::status(rules::INVENTORY_OUTFIT), Some("supported"));
+    assert!(
+        rules::MEASURED.contains(&rules::INVENTORY_OUTFIT)
+            && !rules::ALL.contains(&rules::INVENTORY_OUTFIT)
+    );
 }

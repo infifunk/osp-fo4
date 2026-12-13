@@ -463,11 +463,16 @@ fn every_rule_of_the_step_is_registered_pending() {
         rules::SIT_ACTIVATE,
         rules::SIT_IN_USE,
         rules::MENU_EVENTS,
-        rules::PLAYER_BASE_OBJECT,
     ] {
         assert_eq!(rules::status(r), Some("pending"), "{r}");
         assert!(rules::ALL.contains(&r), "{r}");
     }
+    // Confirmed by CF12 (results/cf12-windows-2026-12-13.json): measured.
+    assert_eq!(rules::status(rules::PLAYER_BASE_OBJECT), Some("supported"));
+    assert!(
+        rules::MEASURED.contains(&rules::PLAYER_BASE_OBJECT)
+            && !rules::ALL.contains(&rules::PLAYER_BASE_OBJECT)
+    );
 }
 
 #[test]

@@ -540,7 +540,6 @@ fn an_action_whose_start_phase_was_skipped_starts_later_only_under_its_rule() {
 #[test]
 fn every_rule_of_the_step_is_registered_pending() {
     for r in [
-        rules::KEYWORD_RECORDS,
         rules::KEYWORD_RUNTIME,
         rules::COLLECTION_LOCATION,
         rules::SCENE_ACTION_SKIPPED_START,
@@ -548,4 +547,10 @@ fn every_rule_of_the_step_is_registered_pending() {
         assert_eq!(rules::status(r), Some("pending"), "{r}");
         assert!(rules::ALL.contains(&r), "{r}");
     }
+    // Confirmed by CF12 (results/cf12-windows-2026-12-13.json): measured.
+    assert_eq!(rules::status(rules::KEYWORD_RECORDS), Some("supported"));
+    assert!(
+        rules::MEASURED.contains(&rules::KEYWORD_RECORDS)
+            && !rules::ALL.contains(&rules::KEYWORD_RECORDS)
+    );
 }

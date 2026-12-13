@@ -1273,10 +1273,15 @@ fn dm1_rules_are_registered_measured_or_pending_as_the_data_allows() {
         rules::DAMAGE_DEATH_BY_HIT,
         rules::DAMAGE_PHYSICAL_OUTSIDE,
         rules::DAMAGE_TYPED_FORMULA,
-        rules::AV_NPC_ATTRIBUTES_PLUS_FOUR,
     ] {
         assert_eq!(rules::status(r), Some("pending"), "{r}");
     }
+    // AV1's attributes plus 4, confirmed by CF10 on bases with ACBS bit
+    // 0x10 set; the preset holds it (preset::WAITING).
+    assert_eq!(
+        rules::status(rules::AV_NPC_ATTRIBUTES_PLUS_FOUR),
+        Some("supported")
+    );
     let row = rules::REGISTRY
         .lines()
         .find(|l| l.split('\t').next() == Some(rules::DAMAGE_PLAYER_SHOT_FACTOR_TWO))

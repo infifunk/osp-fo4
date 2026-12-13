@@ -169,7 +169,7 @@ pub const XESP_BIT1: &str = "xesp_flag_bit1_not_presence_v1";
 pub const XESP_PROPAGATES: &str = "xesp_script_change_propagates_v1";
 
 /// Every rule above.
-pub const ALL: [&str; 265] = [
+pub const ALL: [&str; 254] = [
     ARITHMETIC,
     COMPARE,
     NOT_COPY_CAST,
@@ -193,7 +193,6 @@ pub const ALL: [&str; 265] = [
     DATA_STATE,
     LINKED_REF,
     LINKED_REF_CHAIN,
-    BASE_OBJECT,
     FORM_FROM_FILE,
     FORM_LIST,
     SIGNATURE_TYPE,
@@ -222,10 +221,8 @@ pub const ALL: [&str; 265] = [
     COND_FN_56,
     COND_FN_58,
     COND_FN_59,
-    COND_FN_74,
     COND_FN_576,
     COND_RUN_ON,
-    COND_FN_72,
     COND_FN_84,
     COND_FN_248,
     COND_FN_550,
@@ -309,8 +306,6 @@ pub const ALL: [&str; 265] = [
     SIT_ACTIVATE,
     SIT_IN_USE,
     MENU_EVENTS,
-    PLAYER_BASE_OBJECT,
-    KEYWORD_RECORDS,
     KEYWORD_RUNTIME,
     COLLECTION_LOCATION,
     SCENE_ACTION_SKIPPED_START,
@@ -327,7 +322,6 @@ pub const ALL: [&str; 265] = [
     WORLD_LOAD_DOOR,
     LINE_FRAGMENTS,
     LINE_START_SCENE,
-    COND_FN_70_PLAYER_SEX,
     INFO_GROUPS,
     ALIAS_LOCATION_SHARED,
     HIT_EVENTS,
@@ -375,16 +369,12 @@ pub const ALL: [&str; 265] = [
     SIT_EVENTS_ENDED_BY_OTHER_ACTIVATION,
     AV_BASE_RECORDS,
     AV_BASE_AVIF_DEFAULT,
-    AV_LEVEL_RECORD,
     AV_LEVEL_RELATIVE,
-    AV_NPC_ATTRIBUTES_PLUS_FOUR,
     AV_DERIVED_OUTSIDE_E1,
     AV_NATIVES,
-    COND_FN_14,
     COND_FN_80,
     AV_SET_BY_CALLER,
     INVENTORY_START,
-    INVENTORY_OUTFIT,
     INVENTORY_LEVELED,
     INVENTORY_DRAW_SEEDED,
     INVENTORY_NATIVES,
@@ -401,7 +391,6 @@ pub const ALL: [&str; 265] = [
     ACTIVATION_BLOCKED_STATE,
     COLLECTION_UNFILLED_EMPTY,
     COND_FN_45_DETECTION,
-    COND_FN_67_CELL,
     DAMAGE_HIT_HEALTH,
     DAMAGE_PHYSICAL_OUTSIDE,
     DAMAGE_REDUCTION_BOUNDS,
@@ -453,8 +442,9 @@ pub const ALL: [&str; 265] = [
 /// (`inventory_unopened_container_sums_it1_v1`), which left this list.
 /// CF6 confirmed the perk rank rule PK1 left unjudged (`MEASURED_CF6`).
 /// CF7 confirmed eight of the interpreter's own pending rules (`MEASURED_CF7`),
-/// CF8 one more (`MEASURED_CF8`) and CF9 three (`MEASURED_CF9`).
-pub const MEASURED: [&str; 96] = [
+/// CF8 one more (`MEASURED_CF8`), CF9 three (`MEASURED_CF9`), CF10 three
+/// (`MEASURED_CF10`) and CF12 eight (`MEASURED_CF12`).
+pub const MEASURED: [&str; 107] = [
     AV_PLAYER_HEALTH_E1,
     AV_PLAYER_ACTION_POINTS_E1,
     AV_PLAYER_CARRY_WEIGHT_E1,
@@ -551,6 +541,17 @@ pub const MEASURED: [&str; 96] = [
     XESP_PROPAGATES,
     GLOBAL_RUNTIME_VALUE,
     PERK_ENTRY_RANK,
+    AV_NPC_ATTRIBUTES_PLUS_FOUR,
+    AV_LEVEL_RECORD,
+    INVENTORY_OUTFIT,
+    COND_FN_14,
+    COND_FN_67_CELL,
+    COND_FN_70_PLAYER_SEX,
+    COND_FN_72,
+    COND_FN_74,
+    KEYWORD_RECORDS,
+    BASE_OBJECT,
+    PLAYER_BASE_OBJECT,
 ];
 
 /// The rules of [`MEASURED`] that PK1 measured
@@ -726,6 +727,40 @@ pub const MEASURED_CF9: [&str; 3] = [
     XESP_CHILD_FLAG_IGNORED,
     XESP_PROPAGATES,
     GLOBAL_RUNTIME_VALUE,
+];
+
+/// The rules of [`MEASURED`] that CF10 confirmed
+/// (results/cf10-windows-2026-12-13.json of the measuring repository at
+/// commit 31090c4, predictions fixed before the run), each within the cases
+/// it read (`spec/hypotheses.tsv` names them): placed actors read loaded
+/// after a move, untemplated with ACBS bit 0x10 set and bit 7 clear (the
+/// attributes at the listed sum plus 4, the stored level, the default
+/// outfit's armours held and flagged equipped). The attribute rule waits
+/// in [`crate::preset::WAITING`]: its switch also answers bases with bit
+/// 0x10 clear, not confirmed.
+pub const MEASURED_CF10: [&str; 3] = [
+    AV_NPC_ATTRIBUTES_PLUS_FOUR,
+    AV_LEVEL_RECORD,
+    INVENTORY_OUTFIT,
+];
+
+/// The rules of [`MEASURED`] that CF12 confirmed
+/// (results/cf12-windows-2026-12-13.json of the measuring repository at
+/// commit 8332e08, predictions fixed before the run), each within the cases
+/// it read (`spec/hypotheses.tsv` names them): condition functions 14, 67,
+/// 70, 72 and 74 read by the console at subjects no earlier input named,
+/// and the base object and keyword natives. Function 67 waits in
+/// [`crate::preset::WAITING`]: its switch also answers actors from their
+/// record's place, which C1 saw differ.
+pub const MEASURED_CF12: [&str; 8] = [
+    COND_FN_14,
+    COND_FN_67_CELL,
+    COND_FN_70_PLAYER_SEX,
+    COND_FN_72,
+    COND_FN_74,
+    KEYWORD_RECORDS,
+    BASE_OBJECT,
+    PLAYER_BASE_OBJECT,
 ];
 
 /// The rules of [`MEASURED`] that AV1 measured.

@@ -672,6 +672,10 @@ fn the_measured_rules_are_supported_and_listed_apart_from_the_pending() {
             "cf8-windows-2026-12-13.json"
         } else if rules::MEASURED_CF9.contains(&r) {
             "cf9-windows-2026-12-13.json"
+        } else if rules::MEASURED_CF10.contains(&r) {
+            "cf10-windows-2026-12-13.json"
+        } else if rules::MEASURED_CF12.contains(&r) {
+            "cf12-windows-2026-12-13.json"
         } else {
             "e1-windows-2026-12-05.json"
         };
@@ -688,7 +692,6 @@ fn the_measured_rules_are_supported_and_listed_apart_from_the_pending() {
     for r in [
         rules::AV_DERIVED_OUTSIDE_E1,
         rules::AV_LEVEL_RELATIVE,
-        rules::AV_NPC_ATTRIBUTES_PLUS_FOUR,
         rules::AV_BASE_RECORDS,
         rules::AV_BASE_AVIF_DEFAULT,
     ] {

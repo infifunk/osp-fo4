@@ -594,7 +594,10 @@ pub fn run_args(fn70: &[String]) -> String {
         }
     }
     s.push_str("# by rule from this data: every quest one of whose stage log entries carries a condition of function 70\n");
-    s.push_str("# (the player's sex), read with --assume-player-sex (reading, pending rule cond_fn_70_player_sex_v1)\n");
+    s.push_str(&format!(
+        "# (the player's sex), read with --assume-player-sex (reading, {} rule cond_fn_70_player_sex_v1)\n",
+        fo4_vm::rules::status("cond_fn_70_player_sex_v1").unwrap_or("unregistered")
+    ));
     for q in fn70 {
         s.push_str("--cond-70-player-sex-for\n");
         s.push_str(q);
