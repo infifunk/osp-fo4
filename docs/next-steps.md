@@ -27,7 +27,18 @@ root and the frustum's 15 and 12000; under `--measured` the play mode's walker t
 keeps its placeholders. Its
 measured part is `observed` only: a fall from rest at 1248.6 units/s^2 (standard error 94.7; not told apart from
 1122.6, far from the placeholder 686.6, which stays), a standing jump's top at about 82 with no gravity from it, the
-diagonal at one key's speed, sneaking at 205 and 90, the start of a hold. The step notes below predate that:
+diagonal at one key's speed, sneaking at 205 and 90, the start of a hold. CF4, the fourth, brought back DM1's
+dead-at-start flag (7 of 7 new actors) and EF1's addiction odds (6 new items, magnitudes 15 to 50), which
+`--measured` now turns on (79 rules, 72 switches). Its first measurements are `observed` only, no switch: the
+current location after a console load is the cell's location, or its parent where the parent holds a world location
+radius, none without a location (`world_current_location_radius_parent_cf4_v1`; the parent case is CF1's read
+again, so the radius is not yet tested); a persistent container with leveled lists read where it stands lists
+nothing and reads its fixed sums less its list units (`inventory_unopened_container_units_off_cf4_v1`); in a cell
+the run loaded it reads drawn contents (`inventory_loaded_container_listing_sums_cf4_v1`, written after the data).
+Both stand against the engine's start rule, which draws a container's lists the first time the run asks
+(`inventory_start_records_v1`, `inventory_unopened_container_counts_v1`), and against `world_location_native_v1`
+(undetermined without XLCN, the cell's own location where the game gave the parent); those stay pending, their code
+unchanged. The step notes below predate that:
 where they call C1's current place, DM1's dead flag, EF1's continuous conditions and addiction odds `supported` or
 on under `--measured`, read `observed`, and off (or held) under `--measured`; where they call IT1's never-opened
 sums measured, read refuted. `--measured` turns on the supported rules that

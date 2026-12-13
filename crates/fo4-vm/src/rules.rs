@@ -457,11 +457,12 @@ pub const ALL: [&str; 278] = [
 /// `MEASURED_E2`, `MEASURED_C1`, `MEASURED_AL1`, `MEASURED_DM1`,
 /// `MEASURED_AM1`, `MEASURED_EF1`) and of PK1 (`MEASURED_PK1`), kept apart
 /// from [`ALL`], whose rules are pending, and the floor of relative levels
-/// CF1 confirmed (`MEASURED_CF1`). Four of them are `observed`, not
+/// CF1 confirmed (`MEASURED_CF1`). Two of them are `observed`, not
 /// `supported`: seen in the running game, their model written after the
 /// data, awaiting a confirmation run (`crate::preset` holds them); CF1, the
-/// first such run, confirmed five of the twelve first marked so and CF2 two
-/// more. CF2 refuted IT1's sums of a container never opened
+/// first such run, confirmed five of the twelve first marked so, CF2 two
+/// more and CF4 two more (DM1's dead-at-start flag, EF1's addiction odds).
+/// CF2 refuted IT1's sums of a container never opened
 /// (`inventory_unopened_container_sums_it1_v1`), which left this list.
 pub const MEASURED: [&str; 83] = [
     AV_PLAYER_HEALTH_E1,

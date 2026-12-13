@@ -1118,7 +1118,7 @@ mod tests {
         assert_eq!(status("no_such_rule_v1"), None);
         assert_eq!(status(MODT), Some(Status::Supported));
         // An observed rule reads as pending: used only under hypotheses.
-        let observed = "effect_addiction_odds_ef1_v1";
+        let observed = "effect_conditions_continuous_ef1_v1";
         assert_eq!(status(observed), Some(Status::Pending));
         assert!(!usable_at(observed, crate::RuleLevel::Measured));
         assert!(usable_at(observed, crate::RuleLevel::Hypotheses));

@@ -200,8 +200,8 @@ fn the_manifest_lists_every_published_result_and_each_copy_is_unchanged() {
     let s = sources();
     assert_eq!(
         s.len(),
-        15,
-        "the twelve results files published at 5033d95, CF1's, CF2's and CF3's"
+        16,
+        "the twelve results files published at 5033d95, CF1's, CF2's, CF3's and CF4's"
     );
     let ex = extracts();
     for r in &s {

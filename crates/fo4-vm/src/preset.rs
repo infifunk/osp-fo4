@@ -1243,15 +1243,7 @@ mod tests {
 
     /// The rules whose model was written after the data (`observed`), each
     /// with the switch that turns it on (`None`: no switch).
-    const OBSERVED: [(&str, Option<&str>); 9] = [
-        (
-            rules::DAMAGE_DEAD_AT_START_FLAG_DM1,
-            Some("--damage-dead-at-start-flag"),
-        ),
-        (
-            rules::EFFECT_ADDICTION_ODDS_EF1,
-            Some("--effect-addiction-odds"),
-        ),
+    const OBSERVED: [(&str, Option<&str>); 10] = [
         (
             rules::EFFECT_CONDITIONS_CONTINUOUS_EF1,
             Some("--effect-conditions-continuous"),
@@ -1263,6 +1255,10 @@ mod tests {
         ("walk_diagonal_one_key_speed_cf3_v1", None),
         ("walk_sneak_speed_cf3_v1", None),
         ("walk_start_of_hold_cf3_v1", None),
+        // CF4's first measurements: no switch, the models answer as before.
+        ("world_current_location_radius_parent_cf4_v1", None),
+        ("inventory_unopened_container_units_off_cf4_v1", None),
+        ("inventory_loaded_container_listing_sums_cf4_v1", None),
     ];
 
     /// CF1 (2026-12-12), a confirmation run with its predictions fixed
@@ -1335,6 +1331,39 @@ mod tests {
             .rules_on
             .iter()
             .any(|(_, x)| *x == rules::INVENTORY_UNOPENED_SUMS));
+    }
+
+    /// CF4 (2026-12-13 UTC), the fourth confirmation run, brought DM1's
+    /// dead-at-start flag and EF1's addiction odds back to supported: the
+    /// preset turns them on with the odds role given. Its first
+    /// measurements (the current location, containers with leveled lists)
+    /// are observed rows without a switch; the rules they stand against stay
+    /// pending.
+    #[test]
+    fn the_preset_turns_on_the_rules_cf4_confirmed() {
+        let mut a = locals();
+        a.push(FLAG.into());
+        let m = Measured::expand(&mut a).unwrap().unwrap();
+        for (r, flag) in [
+            (
+                rules::DAMAGE_DEAD_AT_START_FLAG_DM1,
+                "--damage-dead-at-start-flag",
+            ),
+            (rules::EFFECT_ADDICTION_ODDS_EF1, "--effect-addiction-odds"),
+        ] {
+            assert!(supported(r), "{r}");
+            assert!(m.rules_on.iter().any(|(_, x)| *x == r), "{r} is off");
+            assert!(m.on.contains(&flag), "{flag} is off");
+            assert!(!m.held.holds(r), "{r} is held");
+        }
+        for r in [
+            "world_location_native_v1",
+            "inventory_unopened_container_counts_v1",
+            rules::DAMAGE_ALIVE_AT_START,
+        ] {
+            assert_eq!(rules::status(r), Some("pending"), "{r}");
+            assert!(!m.rules_on.iter().any(|(_, x)| *x == r), "{r} is on");
+        }
     }
 
     #[test]
@@ -1558,20 +1587,19 @@ mod tests {
             let on = m.rules_on.iter().any(|(_, x)| *x == r);
             assert_eq!(on, supported(r), "{r}");
         }
-        // EF1's two observed readings stay off, their switches with them.
-        for f in ["--effect-conditions-continuous", "--effect-addiction-odds"] {
-            assert!(!a.iter().any(|x| x == f), "{f} on");
-        }
+        // EF1's observed reading stays off, its switch with it; the odds
+        // reading, confirmed by CF4, is on with the odds role given.
+        assert!(!a.iter().any(|x| x == "--effect-conditions-continuous"));
+        assert!(a.iter().any(|x| x == "--effect-addiction-odds"));
         assert!(m.held.holds(rules::EFFECT_OTHER_ACTORS));
         assert!(m.held.holds(rules::EFFECT_START_EFFECTS));
         // The effect switches parse as the run reads them.
         let mut b = a.clone();
         let sw = crate::effects::Switches::take(&mut b).unwrap();
         assert!(sw.layer_ef1 && sw.stack_add);
-        assert!(!sw.conditions_continuous && !sw.addiction_odds);
+        assert!(!sw.conditions_continuous && sw.addiction_odds);
         assert!(!sw.addspell_ability && sw.addiction_fit.is_none() && !sw.stack_other_source);
-        // Without the rads role its switch stays off; the odds switch is not
-        // selected at all (its rule is observed).
+        // Without the rads and odds roles their switches stay off.
         let mut a = vec!["--player-base".to_string(), "PlayerBase".into()];
         for r in crate::avstore::Role::ALL {
             a.extend([
@@ -1584,6 +1612,7 @@ mod tests {
         let m = Measured::expand(&mut a).unwrap().unwrap();
         let off: Vec<&str> = m.off.iter().map(|o| o.flag).collect();
         assert!(off.contains(&"--effect-rads-cut-health"), "{off:?}");
+        assert!(off.contains(&"--effect-addiction-odds"), "{off:?}");
         assert!(!a.iter().any(|x| x == "--effect-addiction-odds"));
         assert!(a.iter().any(|x| x == "--effect-layer-ef1"));
     }
