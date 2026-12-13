@@ -200,8 +200,8 @@ fn the_manifest_lists_every_published_result_and_each_copy_is_unchanged() {
     let s = sources();
     assert_eq!(
         s.len(),
-        23,
-        "the twelve results files published at 5033d95, CF1's to CF10's and CF12's"
+        24,
+        "the twelve results files published at 5033d95, CF1's to CF10's, CF12's and CF13's"
     );
     let ex = extracts();
     for r in &s {
@@ -466,14 +466,14 @@ fn av1_rewards_replay_every_gain() {
 
 /// AV1 part B: the player's maxima after `setlevel` (`avstore::e1`) on
 /// both read-outs, within AV1's 0.01 (rule 2). Levels 75 and 100 lie
-/// beyond E1's points and back the pending outside rule.
+/// beyond E1's points and back the outside rule, which CF13 confirmed.
 #[test]
 fn av1_derived_maxima_replay_every_level() {
     rows(&[
         ("av_player_max_health_e1_v1", Status::Supported),
         ("av_player_max_action_points_e1_v1", Status::Supported),
         ("av_player_max_carry_weight_e1_v1", Status::Supported),
-        ("av_player_derived_outside_e1_v1", Status::Pending),
+        ("av_player_derived_outside_e1_v1", Status::Supported),
     ]);
     let v = copy("av1-windows-2026-12-05.json");
     let d = &v["models"]["B"]["derived"];

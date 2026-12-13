@@ -676,6 +676,8 @@ fn the_measured_rules_are_supported_and_listed_apart_from_the_pending() {
             "cf10-windows-2026-12-13.json"
         } else if rules::MEASURED_CF12.contains(&r) {
             "cf12-windows-2026-12-13.json"
+        } else if rules::MEASURED_CF13.contains(&r) {
+            "cf13-windows-2026-12-13.json"
         } else {
             "e1-windows-2026-12-05.json"
         };
@@ -689,12 +691,7 @@ fn the_measured_rules_are_supported_and_listed_apart_from_the_pending() {
             .unwrap_or_else(|| panic!("{r} has no row"));
         assert!(row.contains("av1-windows-2026-12-05.json"), "{r}");
     }
-    for r in [
-        rules::AV_DERIVED_OUTSIDE_E1,
-        rules::AV_LEVEL_RELATIVE,
-        rules::AV_BASE_RECORDS,
-        rules::AV_BASE_AVIF_DEFAULT,
-    ] {
+    for r in [rules::AV_BASE_RECORDS] {
         assert!(rules::ALL.contains(&r), "{r}");
     }
     // The rule AV1 refuted stays in the registry as refuted.

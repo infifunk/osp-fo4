@@ -4458,9 +4458,12 @@ every rule the registry (`hypotheses.tsv`) marks `supported` that has a switch, 
 never a `pending` rule, nor an `observed` one (seen in the running game, its model written after the data, awaiting
 a confirmation run with the model fixed beforehand) (`fo4_vm::preset`). A `supported` rule the owner has not yet let the
 preset answer with stays held as if pending, and does not turn its switch on (`preset::WAITING`; CF9's global set at run time left
-it, one rule more on and one fewer held; CF10's attributes at the listed sum plus 4 and CF12's function 67 are in it
-today: each was confirmed in a narrower case than its switch answers, bases with ACBS bit 0x10 set and references
-other than actors). It is a switch rather than an argument file because the set is read from
+it, one rule more on and one fewer held; CF10's attributes at the listed sum plus 4, CF12's function 67 and CF13's
+AVIF default are in it today: each was confirmed in a narrower case than its switch answers, bases with ACBS bit
+0x10 set, references other than actors, and actor values other than the player's two resistances, which read 5 and
+10 where the rule answers 0). A switch that takes the caller's values (`--player-level`, `--set-actor-value`) is
+never turned on by the preset; once its rules are measured (CF13's `av_set_by_caller_v1`) the caller may give it
+beside the preset (`preset::caller_valued`). It is a switch rather than an argument file because the set is read from
 the registry when the run starts: a rule that becomes `supported` turns its switch on in the next build without an
 edit, and a file of switches would be a hand list that drifts.
 
@@ -4468,14 +4471,14 @@ edit, and a file of switches would be a hand list that drifts.
   inventory model and its readings, the damage model and its readings, the conditions state step's
   `--cond-fn-N`, C1's readings, the base readings of the run state, AL1's readings of the alias search, AL1's
   quest starts and globals), the rules it turns on and the switches it needs. A switch with a `supported` rule is
-  on, and so is every switch it needs, closed. With today's registry (130 `supported`, 10 `observed`) and every
-  value only the caller gives: 86 rules on, by model actor values 12, inventories 12, damage 7, conditions state
-  step 10, C1 readings 3, base readings 8, alias search 3, effects 15, perks 14, quest starts and globals 2; 26
+  on, and so is every switch it needs, closed. With today's registry (135 `supported`, 10 `observed`) and every
+  value only the caller gives: 89 rules on, by model actor values 15, inventories 12, damage 7, conditions state
+  step 10, C1 readings 3, base readings 8, alias search 3, effects 15, perks 14, quest starts and globals 2; 23
   pending, observed or refuted rules held; 73 switches on (80 rules and 74 switches before 12 rules moved to
   `observed` on 2026-12-12, 70 and 64 after; CF1's confirmation run of the same day brought 5 of them back to
   `supported` and confirmed the floor of relative levels, 75 and 69; CF2's brought AM1's one draw a unit given
   directly and first-gave back, 77 and 70, and refuted IT1's sums of a container never opened; CF4's brought
-  DM1's dead-at-start flag and EF1's addiction odds back, 79 and 72, the odds only with the caller's odds role; CF5's confirmed four rules that have no switch, CF3's diagonal and sneaking speeds and CF4's two container readings, and refuted CF4's reading of the current location, with no change to these counts; CF6's confirmed the perk rank rule, 80 and 73; CF7's eight rules have no switch of the preset, nor have CF8's three, CF9's own-flag reading and toggle propagation, with no change to these counts; CF9's global set at run time, answered with since the owner's word of 2026-12-13, 81 rules on and 31 held, its switch already on through `--cond-fn-74`'s need; CF10's stored level and outfit held and worn and CF12's function 14, keyword records and player's base object, all through switches already on, 86 rules on and 26 held, the two rules in `preset::WAITING` leaving their switches off and the other nine without a switch of the run). DM1's
+  DM1's dead-at-start flag and EF1's addiction odds back, 79 and 72, the odds only with the caller's odds role; CF5's confirmed four rules that have no switch, CF3's diagonal and sneaking speeds and CF4's two container readings, and refuted CF4's reading of the current location, with no change to these counts; CF6's confirmed the perk rank rule, 80 and 73; CF7's eight rules have no switch of the preset, nor have CF8's three, CF9's own-flag reading and toggle propagation, with no change to these counts; CF9's global set at run time, answered with since the owner's word of 2026-12-13, 81 rules on and 31 held, its switch already on through `--cond-fn-74`'s need; CF10's stored level and outfit held and worn and CF12's function 14, keyword records and player's base object, all through switches already on, 86 rules on and 26 held, the two rules in `preset::WAITING` leaving their switches off and the other nine without a switch of the run; CF13's relative level, natives and derived values outside E1's range, through the actor-value store already on, 89 rules on and 23 held, its AVIF default in `preset::WAITING` and held, and what a caller sets left to the caller's own switches). DM1's
   `--damage-formula-dm1` needs the caller's `--damage-settings` (the four game settings' editor IDs, which name
   the person's records): without them it stays off, one rule and one switch fewer. The 20 `supported` rules
   without a switch are the drawing side's 10 (always on in the window), DM1's energy reading (the engine does not

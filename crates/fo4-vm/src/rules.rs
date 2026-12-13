@@ -169,7 +169,7 @@ pub const XESP_BIT1: &str = "xesp_flag_bit1_not_presence_v1";
 pub const XESP_PROPAGATES: &str = "xesp_script_change_propagates_v1";
 
 /// Every rule above.
-pub const ALL: [&str; 254] = [
+pub const ALL: [&str; 249] = [
     ARITHMETIC,
     COMPARE,
     NOT_COPY_CAST,
@@ -368,12 +368,7 @@ pub const ALL: [&str; 254] = [
     SIT_EVENTS_ENDED_BY_TRACK,
     SIT_EVENTS_ENDED_BY_OTHER_ACTIVATION,
     AV_BASE_RECORDS,
-    AV_BASE_AVIF_DEFAULT,
-    AV_LEVEL_RELATIVE,
-    AV_DERIVED_OUTSIDE_E1,
-    AV_NATIVES,
     COND_FN_80,
-    AV_SET_BY_CALLER,
     INVENTORY_START,
     INVENTORY_LEVELED,
     INVENTORY_DRAW_SEEDED,
@@ -443,8 +438,9 @@ pub const ALL: [&str; 254] = [
 /// CF6 confirmed the perk rank rule PK1 left unjudged (`MEASURED_CF6`).
 /// CF7 confirmed eight of the interpreter's own pending rules (`MEASURED_CF7`),
 /// CF8 one more (`MEASURED_CF8`), CF9 three (`MEASURED_CF9`), CF10 three
-/// (`MEASURED_CF10`) and CF12 eight (`MEASURED_CF12`).
-pub const MEASURED: [&str; 107] = [
+/// (`MEASURED_CF10`), CF12 eight (`MEASURED_CF12`) and CF13 five
+/// (`MEASURED_CF13`).
+pub const MEASURED: [&str; 112] = [
     AV_PLAYER_HEALTH_E1,
     AV_PLAYER_ACTION_POINTS_E1,
     AV_PLAYER_CARRY_WEIGHT_E1,
@@ -552,6 +548,11 @@ pub const MEASURED: [&str; 107] = [
     KEYWORD_RECORDS,
     BASE_OBJECT,
     PLAYER_BASE_OBJECT,
+    AV_BASE_AVIF_DEFAULT,
+    AV_LEVEL_RELATIVE,
+    AV_NATIVES,
+    AV_DERIVED_OUTSIDE_E1,
+    AV_SET_BY_CALLER,
 ];
 
 /// The rules of [`MEASURED`] that PK1 measured
@@ -761,6 +762,21 @@ pub const MEASURED_CF12: [&str; 8] = [
     KEYWORD_RECORDS,
     BASE_OBJECT,
     PLAYER_BASE_OBJECT,
+];
+
+/// The rules of [`MEASURED`] that CF13 confirmed in its part V
+/// (results/cf13-windows-2026-12-13.json of the measuring repository at
+/// commit a9d0742, predictions fixed before the run), each within the cases
+/// it read (`spec/hypotheses.tsv` names them): the player after its
+/// inventory was emptied, at actor values, bases and levels no earlier input
+/// named. The AVIF default waits in [`crate::preset::WAITING`]: the player's
+/// two resistances read 5 and 10 again where the rule answers 0.
+pub const MEASURED_CF13: [&str; 5] = [
+    AV_BASE_AVIF_DEFAULT,
+    AV_LEVEL_RELATIVE,
+    AV_NATIVES,
+    AV_DERIVED_OUTSIDE_E1,
+    AV_SET_BY_CALLER,
 ];
 
 /// The rules of [`MEASURED`] that AV1 measured.

@@ -42,8 +42,8 @@ the game does with the fields is behaviour; each use is a rule of
 Our reading of ACBS (`stats::ActorLevel`): with bit 7 clear the u16 at 6 is
 the level; with bit 7 set it is a multiple of the player's level in
 thousandths, bounded below by the u16 at 8 and above by the u16 at 10 when
-that is not 0. The bands support the reading; the game's arithmetic is not
-measured (`av_level_relative_v1`, pending).
+that is not 0. The bands support the reading; CF13 confirmed the arithmetic at
+products that are whole (`av_level_relative_v1`, below).
 
 ## Rules
 
@@ -84,6 +84,23 @@ creature among them, against their records. Off by default
 | `av_npc_action_points_dm1_v1` | an actor's action points are its listed sum (race and base PRPS, 0 when none lists it) plus 60 + 10A, A its Agility as read in the run | levels outside 2 to 14; an Agility changed in the run |
 | `av_npc_carry_weight_dm1_v1` | an actor's carry weight is its listed sum plus 200 + 10S, S its Strength | as above |
 
+Measured (`supported`), from the published CF13 part V (same repository,
+`results/cf13-windows-2026-12-13.json`, commit a9d0742, sha256
+`8baa4ed4f3d2f7c0a89762bdadea0e749e91a2877963151f33ba1f8f1560f985`; Windows
+10, game 1.10.163.0, F4SE 0.6.23; predictions fixed and hashed before the run):
+the player from the level-1 save with its inventory emptied, at actor values,
+bases and levels no earlier input named. The AVIF default waits in
+`preset::WAITING`: the player's two resistances read 5 and 10 again where it
+answers 0.
+
+| Rule | What CF13 confirmed | Not tested |
+| --- | --- | --- |
+| `av_base_avif_default_v1` | 8 of 8 unlisted actor values of the player at the AVIF's NAM0 (-70, 1, 3, 100) | actors other than the player; defaults of 0 |
+| `av_level_relative_v1` | 25 of 25 reads of 10 bases at player levels 1 to 96: 16 at the product, 5 at the floor, 4 at the ceiling | a product that is not whole; templated bases |
+| `av_natives_store_v1` | 7 of 7 changes (set, damage, mod, restore) and 3 of 3 rewards, XP and level | actors other than the player; GetBaseValue of a derived value |
+| `av_player_derived_outside_e1_v1` | 18 of 18 at six points, levels 44 to 96, attributes 11 to 20 | attributes below 1; levels above 96 |
+| `av_set_by_caller_v1` | the console's setlevel and setav: 6 of 6 levels, 18 of 18 attribute bases at the values set | actor values other than attributes |
+
 The store takes A and S from its own value of the actor's attribute: the
 caller's value, or the listed sum plus 4 under the pending
 `--av-npc-attributes-plus-four`; otherwise the derived value stays open, and
@@ -108,16 +125,11 @@ Pending (`spec/hypotheses.tsv`, with what would settle each):
 
 | Rule | What it assumes |
 | --- | --- |
-| `av_player_derived_outside_e1_v1` | the three formulas outside E1's range (a level above 50, an attribute outside 1 to 10) |
 | `av_base_records_v1` | an actor's base value is the sum of its race's and its untemplated base's PRPS values for that actor value. AV1 agreed on 37 of 75 listed rows; the NPC attributes (below), one creature's heal-rate multiplier (200 for 100 listed) and one player value (1 for 0.5) did not |
 | `av_npc_attributes_plus_four_v1` | an NPC's listed attribute reads the listed sum plus 4 (AV1, 35 rows of 5 actors, observed after the run; the source of the 4 is not identified). Off by default (`--av-npc-attributes-plus-four`): without it an NPC's seven attributes are open. NPC action points and carry weight are DM1's (above); NPC health has no rule and stays open |
-| `av_base_avif_default_v1` | with no PRPS entry, the AVIF's NAM0. AV1: 43 of 45 unlisted rows, every NPC row among them; two player resistances read 5 and 10 where the default is 0 |
 | `av_level_record_v1` | an actor's level is its base's ACBS u16 at 6 (bit 7 clear); the player's start level is its base's |
-| `av_level_relative_v1` | bit 7 set: the player's level times the word in thousandths, bounded by the u16 at 8 as written and at 10 when not 0; a result that is not whole is left undetermined |
 | `av_level_relative_floor_v1` | a relative level that is not whole is rounded down (`--av-level-relative-floor`). AV1 saw floor with the bounds as written at 170 of 170 points of 10 actors after the run; not judged. CF1 (2026-12-12) pre-registered it and read it at 33 of 33 points (player levels 13, 17, 26 on 11 new bases); `supported` since (the prediction was fixed before the run) |
-| `av_natives_store_v1` | `GetValue`, `GetBaseValue`, `SetValue`, `DamageValue`, `RestoreValue`, `ModValue`, `GetLevel` and `RewardPlayerXP` read and change the store |
 | `cond_fn_14_actor_value_v1`, `cond_fn_80_level_v1` | functions 14 and 80 compare the store's value and level of the run-on subject |
-| `av_set_by_caller_v1` | the caller's `--player-level` and `--set-actor-value` (the situation's `level` and `av`) |
 
 Left out, each with its reason in the answer: every other derived value or
 contribution (perks, effects, equipment, regeneration, radiation, damage

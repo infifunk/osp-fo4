@@ -54,7 +54,10 @@ pub struct Entry {
     /// `--keywords-records`): given by the caller it is the caller's, not
     /// held, and given beside the preset it is not refused.
     pub base: bool,
-    /// The switch takes values (refused by its presence alone).
+    /// The switch takes values (refused by its presence alone). The preset
+    /// never turns it on, since its values are the caller's; once its rules
+    /// are measured the caller may give it beside the preset
+    /// ([`caller_valued`]).
     pub valued: bool,
 }
 
@@ -862,7 +865,14 @@ pub const NO_SWITCH: [&str; 42] = [
 /// attribute listed 0, not 4. CF12's function 67 was confirmed for the player and placed
 /// references other than actors; the switch also answers actors from their
 /// record's place, which C1 saw differ once the game's AI had moved one.
-pub const WAITING: [&str; 2] = [rules::AV_NPC_ATTRIBUTES_PLUS_FOUR, rules::COND_FN_67_CELL];
+/// CF13's AVIF default was confirmed at 8 actor values of the player; the
+/// player's two resistances read 5 and 10 (AV1, and CF13 again with the
+/// inventory emptied) where the rule answers their default 0.
+pub const WAITING: [&str; 3] = [
+    rules::AV_NPC_ATTRIBUTES_PLUS_FOUR,
+    rules::COND_FN_67_CELL,
+    rules::AV_BASE_AVIF_DEFAULT,
+];
 
 /// Whether the registry marks a rule measured (`supported`; an `observed`
 /// rule is not, until a confirmation run).
@@ -874,12 +884,21 @@ fn entry(flag: &str) -> Option<&'static Entry> {
     ENTRIES.iter().find(|e| e.flag == flag)
 }
 
+/// A switch that takes the caller's values and whose rules are all
+/// measured and not [`WAITING`] (CF13's `--player-level` and
+/// `--set-actor-value`): never turned on by the preset, never refused beside
+/// it.
+pub fn caller_valued(e: &Entry) -> bool {
+    e.valued && e.rules.iter().all(|r| supported(r) && !WAITING.contains(r))
+}
+
 /// The switches the registry selects: every entry with a measured rule
 /// not [`WAITING`], and the switches those need, closed (in [`ENTRIES`]
 /// order).
 pub fn selected() -> Vec<&'static Entry> {
     let mut on: BTreeSet<&str> = ENTRIES
         .iter()
+        .filter(|e| !e.valued)
         .filter(|e| e.rules.iter().any(|r| supported(r) && !WAITING.contains(r)))
         .map(|e| e.flag)
         .collect();
@@ -989,7 +1008,7 @@ impl Measured {
                 continue;
             }
             let refused = match entry(x) {
-                Some(e) => !e.base && !chosen.contains(e.flag),
+                Some(e) => !e.base && !chosen.contains(e.flag) && !caller_valued(e),
                 None => {
                     !CALLER.contains(&x.as_str())
                         && PENDING_FAMILIES
@@ -1293,7 +1312,7 @@ mod tests {
         a.push(FLAG.into());
         let m = Measured::expand(&mut a).unwrap().unwrap();
         let on: BTreeSet<&str> = m.rules_on.iter().map(|(_, r)| *r).collect();
-        for e in ENTRIES {
+        for e in ENTRIES.iter().filter(|e| !caller_valued(e)) {
             for r in e
                 .rules
                 .iter()
@@ -1311,8 +1330,11 @@ mod tests {
         // named as having none.
         for (r, s) in registry() {
             if s == "supported" {
+                let callers = ENTRIES
+                    .iter()
+                    .any(|e| caller_valued(e) && e.rules.contains(&r));
                 assert!(
-                    on.contains(r) || NO_SWITCH.contains(&r) || WAITING.contains(&r),
+                    on.contains(r) || NO_SWITCH.contains(&r) || WAITING.contains(&r) || callers,
                     "{r} is measured: give it its switch in ENTRIES, or name it in NO_SWITCH"
                 );
             }
@@ -1619,6 +1641,52 @@ mod tests {
         );
     }
 
+    /// CF13 part V (2026-12-13 UTC), predictions fixed before the run: the
+    /// relative level, the natives, the derived values outside E1 and what
+    /// a caller sets are measured; the first two are on through the
+    /// actor-value store, the caller's switches stay the caller's. The AVIF
+    /// default waits: the store keeps holding what rests on it.
+    #[test]
+    fn the_preset_takes_cf13s_rules() {
+        let mut a = locals();
+        a.push(FLAG.into());
+        let m = Measured::expand(&mut a).unwrap().unwrap();
+        for r in rules::MEASURED_CF13 {
+            assert!(supported(r), "{r}");
+            assert!(
+                rules::MEASURED.contains(&r) && !rules::ALL.contains(&r),
+                "{r}"
+            );
+        }
+        for r in [
+            rules::AV_LEVEL_RELATIVE,
+            rules::AV_NATIVES,
+            rules::AV_DERIVED_OUTSIDE_E1,
+        ] {
+            assert!(m.rules_on.iter().any(|(_, x)| *x == r), "{r} is not on");
+            assert!(!m.held.holds(r), "{r}");
+        }
+        assert!(WAITING.contains(&rules::AV_BASE_AVIF_DEFAULT));
+        assert!(m.held.holds(rules::AV_BASE_AVIF_DEFAULT));
+        assert!(!m
+            .rules_on
+            .iter()
+            .any(|(_, x)| *x == rules::AV_BASE_AVIF_DEFAULT));
+        // What a caller sets: the switches take the caller's values, so the
+        // preset turns neither on and refuses neither beside it.
+        for f in ["--player-level", "--set-actor-value"] {
+            assert!(!m.on.contains(&f), "{f}");
+            assert!(caller_valued(entry(f).unwrap()), "{f}");
+        }
+        let mut b = locals();
+        b.extend([FLAG.to_string(), "--player-level".into(), "20".into()]);
+        let m = Measured::expand(&mut b).unwrap().unwrap();
+        assert!(!m.held.holds(rules::AV_SET_BY_CALLER));
+        assert!(b
+            .windows(2)
+            .any(|w| w[0] == "--player-level" && w[1] == "20"));
+    }
+
     /// CF6 (2026-12-13), predictions fixed before the run, confirmed the
     /// perk rank rule PK1 left unjudged: the preset turns it on. Its
     /// removal reading and the containers' kept totals enter as `observed`
@@ -1780,7 +1848,6 @@ mod tests {
             "--set-perk",
             "--av-npc-attributes-plus-four",
             "--set-item-count",
-            "--player-level",
         ] {
             let mut a = locals();
             a.push(FLAG.into());
