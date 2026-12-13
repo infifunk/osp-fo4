@@ -691,9 +691,11 @@ fn the_measured_rules_are_supported_and_listed_apart_from_the_pending() {
             .unwrap_or_else(|| panic!("{r} has no row"));
         assert!(row.contains("av1-windows-2026-12-05.json"), "{r}");
     }
-    for r in [rules::AV_BASE_RECORDS] {
-        assert!(rules::ALL.contains(&r), "{r}");
-    }
+    assert!(
+        rules::ALL.contains(&rules::AV_BASE_RECORDS),
+        "{}",
+        rules::AV_BASE_RECORDS
+    );
     // The rule AV1 refuted stays in the registry as refuted.
     let old = tsv
         .lines()
