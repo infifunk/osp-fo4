@@ -1112,6 +1112,11 @@ pub const COLLECTION_LOCATION: &str = "quest_collection_alias_location_refs_v1";
 /// type in its own `XLRT`. No switch reads it; it waits for the next alias
 /// batch's pre-registered confirmation (`docs/next-steps.md`).
 pub const COLLECTION_LOCATION_PLACED: &str = "quest_collection_alias_location_placed_v1";
+/// Observed by CF15 (12 of 12 created aliases, after the fact), pending:
+/// a created reference's base is the created object, or for a leveled
+/// list a record the list gives. The run's created reference has no base
+/// and no switch reads this; CF17 pre-registers its confirmation.
+pub const ALIAS_CREATED_BASE: &str = "quest_alias_created_reference_base_v1";
 /// A scene action whose start phase the scene skipped starts with the first
 /// later phase it spans that the scene enters.
 pub const SCENE_ACTION_SKIPPED_START: &str = "scene_action_skipped_start_v1";

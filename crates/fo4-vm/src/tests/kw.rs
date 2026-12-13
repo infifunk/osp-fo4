@@ -578,3 +578,24 @@ fn cf15s_observed_collection_reading_is_registered_pending_and_unused() {
         .iter()
         .all(|s| !s.contains("COLLECTION_LOCATION_PLACED")));
 }
+
+/// The created reference's base reading CF15 observed after the fact is
+/// registered pending, and nothing reads it.
+#[test]
+fn cf15s_observed_created_base_reading_is_registered_pending_and_unused() {
+    let r = rules::ALIAS_CREATED_BASE;
+    assert_eq!(rules::status(r), Some("pending"));
+    let row = rules::REGISTRY
+        .lines()
+        .find(|l| l.starts_with(&format!("{r}\t")))
+        .unwrap();
+    assert!(row.contains("leveled list") && row.contains("11 of 12"));
+    assert!(!rules::ALL.contains(&r));
+    let src = [
+        include_str!("../quest.rs"),
+        include_str!("../run/game.rs"),
+        include_str!("../run/cli.rs"),
+        include_str!("../preset.rs"),
+    ];
+    assert!(src.iter().all(|s| !s.contains("ALIAS_CREATED_BASE")));
+}

@@ -1656,7 +1656,10 @@ A contribution that records such a measurement (method, game version, what was s
 the next batch that reads aliases, as a pre-registered confirmation: collection aliases of the same kind not among
 CF15's 14, members predicted by the reading and hashed before the run, the two exception kinds CF15 showed counted
 apart. CF16 is not an alias batch and its pre-registration is pinned, so it does not carry it. No engine behaviour
-reads the rule until then.
+reads the rule until then. CF17 is that batch, with the one-row reading at new points (each predicted reference
+read apart), the created references with `quest_alias_created_reference_base_v1` (pending, CF15's observation) and
+the start-state block SAS. `quest_alias_location_ref_distinct_v1` stays out: every start-game case was read by CF15
+or earlier, and the only aliases left are in quests with a story event and scripts, which no batch starts.
 
 ### Test plugins (2026-12-13)
 
