@@ -611,7 +611,74 @@ pub(super) fn write(out: &Path, c: &Counts, names: &str, scope: &str) -> Result<
     for (v, k) in other {
         writeln!(s, "{v}\t{k}")?;
     }
+    let statuses = switch_statuses(c);
+    if !statuses.is_empty() {
+        writeln!(
+            s,
+            "\n## the switches named above: what each rests on (spec/hypotheses.tsv)"
+        )?;
+        for l in statuses {
+            writeln!(s, "{l}")?;
+        }
+    }
     std::fs::write(out.join("quest-run-census.txt"), s)?;
     std::fs::write(out.join("quest-run-names.txt"), names)?;
     Ok(())
+}
+
+/// The census's switch lines (`switch: ...` and `assumption from the
+/// command line: ...`, with or without a leading model): each switch they
+/// name, once, with what it rests on (`crate::preset::switch_status`), so
+/// that a pending reading is reported as an assumption of ours.
+pub(super) fn switch_statuses(c: &Counts) -> Vec<String> {
+    let mut flags = std::collections::BTreeSet::new();
+    for k in c.keys() {
+        let text = k.rsplit('\t').next().unwrap_or(k);
+        if !(text.starts_with("switch: ") || text.starts_with("assumption from the command line: "))
+        {
+            continue;
+        }
+        for piece in text.split(|ch: char| !(ch.is_ascii_alphanumeric() || ch == '-')) {
+            if piece.len() > 2 && piece.starts_with("--") && !piece.ends_with('-') {
+                flags.insert(piece.to_string());
+            }
+        }
+    }
+    flags
+        .into_iter()
+        .filter_map(|f| crate::preset::switch_status(&f).map(|s| format!("{f}\t{s}")))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_census_names_what_each_switch_rests_on() {
+        let mut c = Counts::new();
+        bump(&mut c, "switch: reference aliases filled from their location's special references (--alias-location-refs)");
+        bump(&mut c, "switch: unique actor aliases hold the one placed actor of their base (--alias-unique-actors)");
+        bump(
+            &mut c,
+            "assumption from the command line: every HasDirectLOS answers true (--assume-los)",
+        );
+        bump(&mut c, "quests\tnot a switch line (--alias-external)");
+        let l = switch_statuses(&c);
+        assert_eq!(l.len(), 3, "{l:?}");
+        assert!(l.iter().any(|x| x.starts_with("--alias-location-refs\t")
+            && x.contains(
+                "rule quest_alias_location_ref_v1 (pending): an assumption of ours, not measured"
+            )));
+        assert!(l.iter().any(|x| x.starts_with("--alias-unique-actors\t")
+            && x.contains("measured rule quest_alias_unique_actor_ref_v1 (supported)")));
+        assert!(l
+            .iter()
+            .any(|x| x.starts_with("--assume-los\t") && x.contains("an assumption of ours")));
+        let dir = std::env::temp_dir().join(format!("osp-census-status-{}", std::process::id()));
+        write(&dir, &c, "", "test").unwrap();
+        let s = std::fs::read_to_string(dir.join("quest-run-census.txt")).unwrap();
+        assert!(s.contains("## the switches named above: what each rests on"));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

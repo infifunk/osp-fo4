@@ -4346,6 +4346,10 @@ that is neither pending, a convention nor supported): CF15 (2026-12-13) refuted
 `quest_run` for old runs). The opening's recorded census ([quest-run-opening.txt](quest-run-opening.txt), section 11)
 reached 82 stages without it where the final command line reached 87: a default play stops earlier in the opening
 until a measured fill of those collections exists. The other (b) lines are pending or conventions, and stay.
+The run reports what each of them rests on: its census (`quest-run-census.txt`) ends with a section naming every
+switch its `switch:` and `assumption from the command line:` lines name, with each rule and its status, a rule that
+is not measured called an assumption of ours (`run::report::switch_statuses`, `preset::switch_status`). A run with
+no such line writes no section, so the earlier censuses reproduce byte for byte.
 
 - **The manifest**: the game's fixed masters (`fo4_core::Game::fixed_masters`) the folder holds, in that order, each
   with the archives named after it (`<master without .esm> - <part>.ba2`), a master's parts in byte order of their

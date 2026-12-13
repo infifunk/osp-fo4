@@ -1366,6 +1366,56 @@ pub fn other(x: &str) -> Option<Kind> {
         })
 }
 
+/// What a switch of the run rests on, as the census names it: each rule it
+/// turns on with the registry's status (a rule that is not measured is an
+/// assumption of ours), or its kind (an assumption, a cut, the caller's
+/// own). `None` for a word that is no switch the preset knows.
+pub fn switch_status(x: &str) -> Option<String> {
+    let rules_text = |rs: &[&str]| {
+        rs.iter()
+            .map(|r| {
+                if supported(r) && !WAITING.contains(r) {
+                    format!("measured rule {r} (supported)")
+                } else {
+                    let s = if WAITING.contains(r) {
+                        "supported, waiting"
+                    } else {
+                        rules::status(r).unwrap_or("unregistered")
+                    };
+                    format!("rule {r} ({s}): an assumption of ours, not measured")
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("; ")
+    };
+    if let Some(e) = entry(x) {
+        return Some(rules_text(e.rules));
+    }
+    if let Some(k) = other(x) {
+        return Some(match k {
+            Kind::Reading(rs) => rules_text(rs),
+            Kind::Wider(rs, more) => format!(
+                "{}; it also answers {more}: an assumption of ours, not measured",
+                rules_text(rs)
+            ),
+            Kind::Assumption => {
+                "an assumption of ours standing for what the game decides, not measured".to_string()
+            }
+            Kind::Cut => "a part of the game taken out of the run, not measured".to_string(),
+            Kind::Caller(why) => format!("the caller's own: {why}"),
+        });
+    }
+    if CALLER.contains(&x) {
+        return Some("the caller's own (PK1 measured these roles as the caller's)".to_string());
+    }
+    let family = PENDING_FAMILIES.iter().any(|p| x.starts_with(p))
+        || x.strip_prefix("--cond-fn-")
+            .is_some_and(|n| n.parse::<u16>().is_ok());
+    family.then(|| {
+        "a switch of a pending model's family: an assumption of ours, not measured".to_string()
+    })
+}
+
 /// Whether `x` is a caller's value some entry needs (`Entry::local`).
 fn local(x: &str) -> bool {
     ENTRIES.iter().any(|e| e.local.contains(&x))
