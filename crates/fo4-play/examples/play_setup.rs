@@ -5,6 +5,7 @@
 //! `play_setup DATA_FOLDER OUT_FOLDER [--accept-unmeasured]`.
 //!
 //! OUT_FOLDER gets `manifest.json`, `opening.local.args`, `opening.run.args`,
+//! `opening.measured.run.args` (the lines the measured preset takes),
 //! `MISSING.txt`, `setup.txt` and an empty `out/` for the run's outputs. The
 //! game's folder is only read. The same data gives the same bytes.
 use fo4_core::{Budget, Manifest};
@@ -86,6 +87,11 @@ fn run() -> Result<(), E> {
     let run_out = out.join("out");
     std::fs::create_dir_all(&run_out).map_err(|e| format!("{}: {e}", run_out.display()))?;
     write(&out, "opening.run.args", &setup::run_args(&fn70))?;
+    write(
+        &out,
+        "opening.measured.run.args",
+        &setup::measured_run_args(&fn70),
+    )?;
     write(
         &out,
         "opening.local.args",

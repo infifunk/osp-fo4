@@ -4538,8 +4538,10 @@ edit, and a file of switches would be a hand list that drifts.
   `--timers`, `--queued` ...: refused), a cut that takes a part of the game out (`--no-*`: refused), or the
   caller's own (`--track`, `--then`, a situation's `--assume-actor-at`, `--assume-player-sex`, the outputs:
   taken). A switch with no declared kind is refused, and a test walks every switch the run's parsers name and
-  fails for one with none. So `play.ps1 -Measured` on `play_setup`'s opening lines is refused at the start
-  (the opening carries pending readings and assumptions), naming the first line the preset does not take.
+  fails for one with none. The opening's own lines carry pending readings and assumptions, so `play_setup`
+  also writes `opening.measured.run.args` (`setup::measured_run_args`): the lines the preset takes, each other
+  one named in a `# held under --measured:` note, no assumption of ours, function 70's quest lines left to the
+  person (they need the player's sex). `play.ps1 -Measured` reads it in place of `opening.run.args`.
 - **What only the caller gives.** The models need values naming the person's records: `--player-base`, the
   store's six `--actor-value-role` lines, the damage model's `--damage-resist-av` and `--damage-settings`. The
   preset never makes them up:

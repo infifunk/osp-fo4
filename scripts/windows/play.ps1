@@ -26,8 +26,10 @@ starts with MEASURED lines. The models it turns on need values that name your ga
 --damage-resist-av. play_setup does not find them by a rule (its MISSING.txt); -MeasuredLocal FILE adds the ones your
 run switches lack, one argument a line, from a file of yours. Without them those models stay off and the window's
 first lines say which.
-Since CF15 the preset refuses every switch it does not take, the opening's lines included: with play_setup's
-opening lines (pending readings and assumptions) -Measured is refused at the start, naming the first such line.
+Since CF15 the preset refuses every switch it does not take; -Measured therefore reads play_setup's
+opening.measured.run.args (the opening's lines the preset takes, each other one named in a note) in place of
+opening.run.args. Function 70's quest lines need your player's sex: add --assume-player-sex N and those lines to
+your -MeasuredLocal file.
 
 Keys: W A S D move, Shift runs, hold the left mouse button and move the mouse (or the arrow keys) to look, E uses
 what the crosshair meets, P pauses, Escape ends the input (the run writes its outputs, then the window closes).
@@ -96,7 +98,14 @@ for ($i = 0; $i -lt $lines.Count; $i++) {
         $local.Add($m); continue
     }
     if ($l -eq '--play-run' -and $i + 1 -lt $lines.Count) {
-        $run = @(Read-ArgLines $lines[$i + 1] | ForEach-Object { $_.Replace('@DATA@', $dataDir) })
+        $runFile = $lines[$i + 1]
+        if ($Measured) {
+            # play_setup writes the lines the measured preset takes beside opening.run.args (setup::measured_run_args).
+            if ($runFile -notmatch '\.run\.args$') { throw "-Measured: the run's switches file $runFile is not a *.run.args file of play_setup." }
+            $runFile = $runFile -replace '\.run\.args$', '.measured.run.args'
+            if (-not (Test-Path -LiteralPath $runFile)) { throw "-Measured: $runFile is missing; run play_setup again (it writes the measured line set)." }
+        }
+        $run = @(Read-ArgLines $runFile | ForEach-Object { $_.Replace('@DATA@', $dataDir) })
         $kept = New-Object System.Collections.Generic.List[string]
         for ($j = 0; $j -lt $run.Count; $j++) { if ($run[$j] -eq '--timeline') { $j++ } else { $kept.Add($run[$j]) } }
         if ($Measured) {

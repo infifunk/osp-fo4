@@ -367,14 +367,66 @@ pub fn out_folder(out: &Path, data: &Path) -> Result<PathBuf, String> {
 }
 
 /// The files (and the run's output folder) `play_setup` writes.
-pub const WRITTEN: [&str; 6] = [
+pub const WRITTEN: [&str; 7] = [
     "manifest.json",
     "opening.local.args",
     "opening.run.args",
+    "opening.measured.run.args",
     "MISSING.txt",
     "setup.txt",
     "out",
 ];
+
+/// The run's switches for the measured preset (`play.ps1 -Measured`,
+/// `fo4_vm::preset`): of [`ID_FREE`], each reading the preset takes beside
+/// it (every rule measured, none waiting) and the reports; every other line
+/// is named in a `# held under --measured:` note with the preset's reason,
+/// and no assumption of ours is written. Function 70's quest lines need the
+/// player's sex, which only the person knows: a note says so, and the
+/// person adds them to the `-MeasuredLocal` file. Nothing here is invented:
+/// a line is either one of [`run_args`]'s or a note.
+pub fn measured_run_args(fn70: &[String]) -> String {
+    use fo4_vm::preset::{Measured, FLAG};
+    let mut s = String::new();
+    s.push_str("# opening.measured.run.args: the opening's new-game switches for the measured preset (play.ps1 -Measured),
+");
+    s.push_str("# written by play_setup: of opening.run.args, the lines --measured takes; each other line is named below.
+");
+    for (words, kind, what) in ID_FREE {
+        let mut a = vec![FLAG.to_string()];
+        a.extend(words.iter().map(|w| w.to_string()));
+        let taken = match kind {
+            Kind::Assumption => Err("an assumption of ours, never written here".to_string()),
+            _ => Measured::expand(&mut a).map(|_| ()),
+        };
+        match (taken, kind) {
+            (Ok(()), Kind::Reading(rule)) => {
+                let status = fo4_vm::rules::status(rule).unwrap_or("unregistered");
+                s.push_str(&format!("# reading, {status} rule {rule}: {what}\n"));
+            }
+            (Ok(()), _) => s.push_str(&format!("# report: {what}\n")),
+            (Err(why), _) => {
+                s.push_str(&format!(
+                    "# held under --measured: {} ({why})\n",
+                    words.join(" ")
+                ));
+                continue;
+            }
+        }
+        for w in *words {
+            s.push_str(w);
+            s.push('\n');
+        }
+    }
+    if !fn70.is_empty() {
+        s.push_str(&format!(
+            "# held under --measured: {} quest lines of --cond-70-player-sex-for (they need --assume-player-sex N, your\n\
+             # player's sex, which only you know: add it and those lines from opening.run.args to your -MeasuredLocal file)\n",
+            fn70.len()
+        ));
+    }
+    s
+}
 
 /// The rule behind `--cond-70-player-sex-for` (`cond_fn_70_player_sex_v1`
 /// read in named quests): every quest one of whose stage log entries carries
@@ -917,6 +969,40 @@ mod tests {
                 .map(str::to_string),
         );
         assert!(Measured::expand(&mut all).is_err());
+    }
+
+    #[test]
+    fn the_measured_line_set_is_taken_whole_by_the_preset_and_invents_nothing() {
+        use fo4_vm::preset::{Measured, FLAG};
+        let fn70 = ["x.esm:00000001".to_string()];
+        let s = measured_run_args(&fn70);
+        let lines: Vec<&str> = s.lines().filter(|l| !l.starts_with('#')).collect();
+        // Every line is one of opening.run.args's.
+        let full = run_args(&fn70);
+        let all: Vec<&str> = full.lines().filter(|l| !l.starts_with('#')).collect();
+        for l in &lines {
+            assert!(all.contains(l), "{l} is not an opening line");
+        }
+        // The preset takes the whole set beside it.
+        let mut a = vec![FLAG.to_string()];
+        a.extend(lines.iter().map(|l| l.to_string()));
+        assert!(
+            Measured::expand(&mut a).is_ok(),
+            "{:?}",
+            Measured::expand(&mut a.clone())
+        );
+        // No assumption of ours and no function 70 quest line is written;
+        // each line left out is named.
+        for (w, kind, _) in ID_FREE {
+            let named = s.contains(&format!("# held under --measured: {}", w.join(" ")));
+            if matches!(kind, Kind::Assumption) {
+                assert!(!lines.contains(&w[0]) && named, "{}", w[0]);
+            }
+            assert!(lines.contains(&w[0]) != named, "{}", w[0]);
+        }
+        assert!(!lines.contains(&"--cond-70-player-sex-for"));
+        assert!(s.contains("1 quest lines of --cond-70-player-sex-for"));
+        assert!(lines.contains(&"--player-base-object") && lines.contains(&"--keywords-records"));
     }
 
     #[test]

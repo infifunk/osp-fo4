@@ -562,8 +562,9 @@ play_run MANIFEST INPUT OUT -- ${(f)"$(grep -v '^#' SWITCHES_FILE)"} --measured 
 ```
 
 Since CF15 (2026-12-13) the preset refuses every switch it does not take, whoever gives it
-([spec/play.md](spec/play.md), The measured preset): with `play_setup`'s opening lines, which carry pending
-readings and assumptions, the commands below are refused at the start and name the first such line.
+([spec/play.md](spec/play.md), The measured preset). `play_setup` therefore also writes
+`opening.measured.run.args`, the opening's lines the preset takes (each other one named in a note);
+`play.ps1 -Measured` reads it in place of `opening.run.args`, and headless runs use it as `SWITCHES_FILE`.
 
 ```powershell
 # Windows: the window, with apps\fo4-view\presets\measured-w1.situation (it names no game record)
