@@ -1252,7 +1252,7 @@ mod tests {
 
     /// The rules whose model was written after the data (`observed`), each
     /// with the switch that turns it on (`None`: no switch).
-    const OBSERVED: [(&str, Option<&str>); 6] = [
+    const OBSERVED: [(&str, Option<&str>); 8] = [
         (
             rules::EFFECT_CONDITIONS_CONTINUOUS_EF1,
             Some("--effect-conditions-continuous"),
@@ -1265,6 +1265,11 @@ mod tests {
         // CF5's reading of the current location, written after its data: no
         // switch, the models answer as before.
         ("world_current_location_parent_radius_no_lcsr_cf5_v1", None),
+        // CF6's first judged readings: one RemovePerk takes every rank (the
+        // perk model's RemovePerk already does), and a never-opened
+        // container's totals stay the same within a run.
+        ("perk_remove_one_takes_all_cf6_v1", None),
+        ("inventory_container_draw_kept_in_run_cf6_v1", None),
     ];
 
     /// CF1 (2026-12-12), a confirmation run with its predictions fixed
