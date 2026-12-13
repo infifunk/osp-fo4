@@ -35,6 +35,13 @@ radius, none without a location (`world_current_location_radius_parent_cf4_v1`; 
 again, so the radius is not yet tested); a persistent container with leveled lists read where it stands lists
 nothing and reads its fixed sums less its list units (`inventory_unopened_container_units_off_cf4_v1`); in a cell
 the run loaded it reads drawn contents (`inventory_loaded_container_listing_sums_cf4_v1`, written after the data).
+CF5, the fifth (2026-12-13), confirmed both container readings (16 containers read where they stand, 8 of them vendor
+chests, 4 with a fixed part above 0; 20 in loaded cells), the diagonal at one key's speed in the three other key
+pairs and sneaking at 205 and 90 in the four keys with the eye at 80.48597: all four `supported`, none with a switch
+of the run. It refuted `world_current_location_radius_parent_cf4_v1`: the one new cell whose location's parent holds
+a radius read its own location. The only reading of the record features that fits CF4 and CF5 (the parent when the
+location holds no LCSR and its parent a radius) is `observed`
+(`world_current_location_parent_radius_no_lcsr_cf5_v1`), no switch.
 Both stand against the engine's start rule, which draws a container's lists the first time the run asks
 (`inventory_start_records_v1`, `inventory_unopened_container_counts_v1`), and against `world_location_native_v1`
 (undetermined without XLCN, the cell's own location where the game gave the parent); those stay pending, their code

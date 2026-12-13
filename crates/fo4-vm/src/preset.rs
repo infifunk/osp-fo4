@@ -767,10 +767,15 @@ pub const CALLER: [&str; 2] = ["--perk-entry-point", "--perk-entry-points-unname
 /// frustum, confirmed by CF3, have no switch of the run: the walker is the
 /// play mode's, which takes the first three under the preset
 /// (`fo4_play::options::Play::walker_params`), and the frustum's numbers
-/// are the reference frame's already.
+/// are the reference frame's already. CF3's diagonal and sneaking speeds
+/// (with the sneaking eye), confirmed by CF5, have no switch of the run
+/// either: they are the walker's. CF4's two container readings, confirmed
+/// by CF5, have none: the inventory model does not answer by them
+/// (`inventory_unopened_container_counts_v1` and the start rule it rests on
+/// stay pending).
 /// A test fails when the registry gains a `supported` rule that is neither
 /// here nor in [`ENTRIES`].
-pub const NO_SWITCH: [&str; 16] = [
+pub const NO_SWITCH: [&str; 20] = [
     "modt_not_in_frame_v1",
     "editor_marker_hidden_v1",
     "refr_absent_xscl_identity_v1",
@@ -787,6 +792,10 @@ pub const NO_SWITCH: [&str; 16] = [
     "walk_speed_run_movt_m1_v1",
     "walk_eye_height_m1_v1",
     "camera_frustum_near_far_m1_v1",
+    "walk_diagonal_one_key_speed_cf3_v1",
+    "walk_sneak_speed_cf3_v1",
+    "inventory_unopened_container_units_off_cf4_v1",
+    "inventory_loaded_container_listing_sums_cf4_v1",
 ];
 
 /// Whether the registry marks a rule measured (`supported`; an `observed`
@@ -1243,7 +1252,7 @@ mod tests {
 
     /// The rules whose model was written after the data (`observed`), each
     /// with the switch that turns it on (`None`: no switch).
-    const OBSERVED: [(&str, Option<&str>); 10] = [
+    const OBSERVED: [(&str, Option<&str>); 6] = [
         (
             rules::EFFECT_CONDITIONS_CONTINUOUS_EF1,
             Some("--effect-conditions-continuous"),
@@ -1252,13 +1261,10 @@ mod tests {
         // CF3's measured part: the walker's, no switch of the run.
         ("walk_gravity_drop_cf3_v1", None),
         ("walk_jump_standing_cf3_v1", None),
-        ("walk_diagonal_one_key_speed_cf3_v1", None),
-        ("walk_sneak_speed_cf3_v1", None),
         ("walk_start_of_hold_cf3_v1", None),
-        // CF4's first measurements: no switch, the models answer as before.
-        ("world_current_location_radius_parent_cf4_v1", None),
-        ("inventory_unopened_container_units_off_cf4_v1", None),
-        ("inventory_loaded_container_listing_sums_cf4_v1", None),
+        // CF5's reading of the current location, written after its data: no
+        // switch, the models answer as before.
+        ("world_current_location_parent_radius_no_lcsr_cf5_v1", None),
     ];
 
     /// CF1 (2026-12-12), a confirmation run with its predictions fixed
@@ -1360,6 +1366,38 @@ mod tests {
             "world_location_native_v1",
             "inventory_unopened_container_counts_v1",
             rules::DAMAGE_ALIVE_AT_START,
+        ] {
+            assert_eq!(rules::status(r), Some("pending"), "{r}");
+            assert!(!m.rules_on.iter().any(|(_, x)| *x == r), "{r} is on");
+        }
+    }
+
+    /// CF5 (2026-12-13 UTC), the fifth confirmation run, brought CF3's
+    /// diagonal and sneaking speeds and CF4's two container readings to
+    /// supported, none with a switch of the run, and refuted CF4's
+    /// radius_parent reading of the current location, which no switch ever
+    /// carried. The rules those stood against stay pending.
+    #[test]
+    fn the_preset_takes_cf5s_results_without_a_switch() {
+        let mut a = locals();
+        a.push(FLAG.into());
+        let m = Measured::expand(&mut a).unwrap().unwrap();
+        for r in [
+            "walk_diagonal_one_key_speed_cf3_v1",
+            "walk_sneak_speed_cf3_v1",
+            "inventory_unopened_container_units_off_cf4_v1",
+            "inventory_loaded_container_listing_sums_cf4_v1",
+        ] {
+            assert!(supported(r), "{r}");
+            assert!(NO_SWITCH.contains(&r), "{r}");
+            assert!(!ENTRIES.iter().any(|e| e.rules.contains(&r)), "{r}");
+        }
+        let r = "world_current_location_radius_parent_cf4_v1";
+        assert_eq!(rules::status(r), Some("refuted"));
+        assert!(!ENTRIES.iter().any(|e| e.rules.contains(&r)), "{r}");
+        for r in [
+            "world_location_native_v1",
+            "inventory_unopened_container_counts_v1",
         ] {
             assert_eq!(rules::status(r), Some("pending"), "{r}");
             assert!(!m.rules_on.iter().any(|(_, x)| *x == r), "{r} is on");
