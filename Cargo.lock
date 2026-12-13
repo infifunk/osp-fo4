@@ -288,6 +288,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "fo4-testplugin"
+version = "0.1.0"
+dependencies = [
+ "fo4-core",
+ "fo4-plugin",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "fo4-texture"
 version = "0.1.0"
 dependencies = [

@@ -1201,3 +1201,11 @@ refuses `SetValue`. That Fallout 4 keeps the earlier game's bits and meanings is
 cases reach and counted on the winning records (`alias_fill_census`). The allow-disabled reading
 (`quest_alias_allow_disabled_v1`) was written after seeing AL1's data and stays pending. No editor, definition file,
 other implementation, game executable or game run was opened or searched for.
+
+The test plugin writer (`crates/fo4-testplugin`, [docs/test-plugin.md](test-plugin.md)) writes records in the
+layouts our readers already read and in the orders, sizes, flags and header values counted on the base game's
+masters with its `testplugin_census` example (counts only; nothing is copied). The VMAD and quest writers are the
+inverse of their readers and are checked by writing the base master's records again byte for byte (`rebuild`). The
+header version 0.95, the first object id 0x800 and the add-on masters' top group order are what the add-on masters
+store. No fopdoc page, editor, definition file, other implementation, game executable or game run was opened or
+searched for in this step.
