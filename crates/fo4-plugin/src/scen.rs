@@ -16,6 +16,7 @@ use crate::{
     actor::Context,
     condition::{Condition, Ctda},
     typed::FormRef,
+    writer::OwnedSubrecord,
     FormKey, Record,
 };
 use fo4_core::{Budget, Error, Result};
@@ -179,6 +180,14 @@ impl Action {
     }
 }
 
+/// A field after INAM kept as stored: VNAM or one of the trailing tags.
+#[derive(Debug, Clone, Serialize)]
+pub struct Kept {
+    pub index: usize,
+    pub tag: [u8; 4],
+    pub data: Vec<u8>,
+}
+
 /// One SCEN record, every subrecord placed.
 #[derive(Debug, Clone, Serialize)]
 pub struct Scene {
@@ -199,6 +208,8 @@ pub struct Scene {
     pub inam: u32,
     /// Conditions after VNAM (CTDA after CNAM, ACTV or CRIS), when any.
     pub conditions: Vec<Condition>,
+    /// VNAM and the trailing fields, as stored, in stored order.
+    pub trailer: Vec<Kept>,
     pub fields: Vec<Field>,
 }
 
@@ -561,8 +572,18 @@ impl Scene {
         }
         let quest = x.form(b"PNAM", "a phase, an actor, an action or PNAM")?;
         let (_, inam) = x.word(b"INAM", "INAM")?;
+        let mut trailer = Vec::new();
         if x.at(b"VNAM") {
-            x.bytes(b"VNAM")?;
+            let index = x.i;
+            let data = x.bytes(b"VNAM")?;
+            x.push(
+                &mut trailer,
+                Kept {
+                    index,
+                    tag: *b"VNAM",
+                    data,
+                },
+            )?;
         }
         let mut conditions = Vec::new();
         let mut next = 0;
@@ -579,7 +600,16 @@ impl Scene {
             if k < next {
                 return Err(x.order("trailing fields in the measured order, each once"));
             }
-            x.bytes(&t)?;
+            let index = x.i;
+            let data = x.bytes(&t)?;
+            x.push(
+                &mut trailer,
+                Kept {
+                    index,
+                    tag: t,
+                    data,
+                },
+            )?;
             next = k + 1;
         }
         Ok(Scene {
@@ -594,8 +624,134 @@ impl Scene {
             quest,
             inam,
             conditions,
+            trailer,
             fields: x.fields,
         })
+    }
+
+    /// The subrecords of the scene written again: the inverse of
+    /// [`Scene::read`]. `vmad` is the VMAD subrecord's bytes, given exactly
+    /// when the scene names one. Inside an action, the fields after the end
+    /// phase and the conditions are written in the order of their stored
+    /// indices, as are the conditions and the fields after INAM; the other
+    /// parts follow the grammar of [`Scene::read`]. A text with a NUL is
+    /// `SceneFieldText`; a VMAD given or missing against the record
+    /// `SceneVmad`.
+    pub fn encode(&self, vmad: Option<&[u8]>) -> Result<Vec<OwnedSubrecord>> {
+        if self.vmad.is_some() != vmad.is_some() {
+            return Err(Error::new(
+                "SceneVmad",
+                "scene writer",
+                0,
+                "VMAD bytes exactly when the scene names a VMAD",
+                vmad.is_some(),
+            ));
+        }
+        let mut out = Vec::new();
+        let put = |out: &mut Vec<OwnedSubrecord>, tag: &[u8; 4], d: Vec<u8>| {
+            out.push(OwnedSubrecord::new(tag, d));
+        };
+        let word = |v: u32| v.to_le_bytes().to_vec();
+        fn z(t: &[u8]) -> Result<Vec<u8>> {
+            if t.contains(&0) {
+                return Err(Error::new(
+                    "SceneFieldText",
+                    "scene writer",
+                    0,
+                    "text without NUL",
+                    String::from_utf8_lossy(t),
+                ));
+            }
+            let mut d = t.to_vec();
+            d.push(0);
+            Ok(d)
+        }
+        fn cond(out: &mut Vec<OwnedSubrecord>, c: &Condition) -> Result<()> {
+            out.push(OwnedSubrecord::new(b"CTDA", c.ctda.to_bytes().to_vec()));
+            if let Some(t) = &c.cis1 {
+                out.push(OwnedSubrecord::new(b"CIS1", z(t)?));
+            }
+            if let Some(t) = &c.cis2 {
+                out.push(OwnedSubrecord::new(b"CIS2", z(t)?));
+            }
+            Ok(())
+        }
+        /// Conditions and kept fields merged by stored index.
+        enum Part<'p> {
+            Cond(&'p Condition),
+            Field(&'p [u8; 4], &'p [u8]),
+        }
+        fn merged(out: &mut Vec<OwnedSubrecord>, mut parts: Vec<(usize, Part<'_>)>) -> Result<()> {
+            parts.sort_by_key(|p| p.0);
+            for (_, p) in parts {
+                match p {
+                    Part::Cond(c) => cond(out, c)?,
+                    Part::Field(t, d) => out.push(OwnedSubrecord::new(t, d.to_vec())),
+                }
+            }
+            Ok(())
+        }
+        if let Some(e) = &self.editor_id {
+            put(&mut out, b"EDID", z(e)?);
+        }
+        if let Some(v) = vmad {
+            put(&mut out, b"VMAD", v.to_vec());
+        }
+        put(&mut out, b"FNAM", word(self.flags));
+        for p in &self.phases {
+            put(&mut out, b"HNAM", Vec::new());
+            put(&mut out, b"NAM0", z(&p.name)?);
+            for c in &p.start {
+                cond(&mut out, c)?;
+            }
+            put(&mut out, b"NEXT", Vec::new());
+            for c in &p.completion {
+                cond(&mut out, c)?;
+            }
+            put(&mut out, b"NEXT", Vec::new());
+            put(&mut out, b"WNAM", word(p.wnam));
+            if let Some(d) = &p.fnam {
+                put(&mut out, b"FNAM", d.clone());
+            }
+            if let Some(d) = &p.scqs {
+                put(&mut out, b"SCQS", d.clone());
+            }
+            put(&mut out, b"HNAM", Vec::new());
+        }
+        for a in &self.actors {
+            put(&mut out, b"ALID", word(a.alias as u32));
+            put(&mut out, b"LNAM", word(a.lnam));
+            put(&mut out, b"DNAM", word(a.dnam));
+        }
+        for a in &self.actions {
+            put(&mut out, b"ANAM", a.kind.to_le_bytes().to_vec());
+            put(&mut out, b"NAM0", z(&a.name)?);
+            put(&mut out, b"ALID", word(a.alias as u32));
+            put(&mut out, b"INAM", word(a.index));
+            if let Some(f) = a.flags {
+                put(&mut out, b"FNAM", word(f));
+            }
+            put(&mut out, b"SNAM", word(a.start));
+            put(&mut out, b"ENAM", word(a.end));
+            let mut parts: Vec<(usize, Part<'_>)> = a
+                .fields
+                .iter()
+                .map(|f| (f.index, Part::Field(&f.tag, &f.data)))
+                .collect();
+            parts.extend(a.conditions.iter().map(|c| (c.index, Part::Cond(c))));
+            merged(&mut out, parts)?;
+            put(&mut out, b"ANAM", Vec::new());
+        }
+        put(&mut out, b"PNAM", word(self.quest.raw));
+        put(&mut out, b"INAM", word(self.inam));
+        let mut parts: Vec<(usize, Part<'_>)> = self
+            .trailer
+            .iter()
+            .map(|f| (f.index, Part::Field(&f.tag, &f.data)))
+            .collect();
+        parts.extend(self.conditions.iter().map(|c| (c.index, Part::Cond(c))));
+        merged(&mut out, parts)?;
+        Ok(out)
     }
     /// The owning quest, resolved.
     pub fn quest_key(&self) -> Option<&FormKey> {
@@ -766,6 +922,24 @@ mod tests {
         for (i, f) in s.fields.iter().enumerate() {
             assert_eq!(f.index, i);
         }
+    }
+
+    #[test]
+    fn writes_back_what_it_reads() {
+        let r = record(&scene());
+        let order = order();
+        let ctx = Context {
+            order: &order,
+            plugin: 0,
+        };
+        let b = Budget::new(1 << 20);
+        let s = Scene::read(&r, ctx, &b).unwrap();
+        assert_eq!(
+            s.trailer.iter().map(|k| k.tag).collect::<Vec<_>>(),
+            [*b"VNAM", *b"ACTV", *b"SCQS", *b"XNAM"]
+        );
+        assert_eq!(s.encode(None).unwrap(), crate::writer::owned_subrecords(&r));
+        assert_eq!(s.encode(Some(&[])).unwrap_err().code, "SceneVmad");
     }
 
     #[test]

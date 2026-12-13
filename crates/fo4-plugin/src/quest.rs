@@ -17,7 +17,7 @@
 //!
 //! Nothing here says what a stage, flag or alias does in the running game:
 //! that is behaviour, registered as pending rules where code relies on it.
-use crate::{actor::Context, typed::FormRef, Record, LOCALIZED};
+use crate::{actor::Context, typed::FormRef, writer::OwnedSubrecord, Record, LOCALIZED};
 use fo4_core::{Budget, Error, Result};
 use serde::Serialize;
 
@@ -826,6 +826,267 @@ impl Quest {
             snam,
             fields: q.fields,
         })
+    }
+}
+
+/// The writer half of [`Quest::read`]: subrecords in the order the
+/// reader's grammar takes them, every field where the reader reads it.
+struct QW {
+    out: Vec<OwnedSubrecord>,
+}
+impl QW {
+    fn put(&mut self, tag: &[u8; 4], data: Vec<u8>) {
+        self.out.push(OwnedSubrecord::new(tag, data));
+    }
+    fn word(&mut self, tag: &[u8; 4], v: u32) {
+        self.put(tag, v.to_le_bytes().to_vec());
+    }
+    fn form(&mut self, tag: &[u8; 4], f: &FormRef) {
+        self.word(tag, f.raw);
+    }
+    fn zstring(&mut self, tag: &[u8; 4], t: &[u8]) -> Result<()> {
+        if t.contains(&0) {
+            return Err(Error::new(
+                "QuestFieldText",
+                "quest writer",
+                0,
+                "text without NUL",
+                String::from_utf8_lossy(tag),
+            ));
+        }
+        let mut d = t.to_vec();
+        d.push(0);
+        self.put(tag, d);
+        Ok(())
+    }
+    fn text(&mut self, tag: &[u8; 4], t: &Text, localized: bool) -> Result<()> {
+        match (t, localized) {
+            (Text::Id(id), true) => {
+                self.word(tag, *id);
+                Ok(())
+            }
+            (Text::Bytes(b), false) => self.zstring(tag, b),
+            _ => Err(Error::new(
+                "QuestTextKind",
+                "quest writer",
+                0,
+                if localized {
+                    "a string id (localized plugin)"
+                } else {
+                    "text bytes (plugin not localized)"
+                },
+                String::from_utf8_lossy(tag),
+            )),
+        }
+    }
+    fn condition(&mut self, c: &Condition) -> Result<()> {
+        self.put(b"CTDA", c.data.to_vec());
+        if let Some(t) = &c.cis1 {
+            self.zstring(b"CIS1", t)?;
+        }
+        if let Some(t) = &c.cis2 {
+            self.zstring(b"CIS2", t)?;
+        }
+        Ok(())
+    }
+    fn conditions(&mut self, c: &[Condition]) -> Result<()> {
+        c.iter().try_for_each(|c| self.condition(c))
+    }
+    fn alias(&mut self, a: &Alias) -> Result<()> {
+        match a.kind {
+            AliasKind::Collection {
+                collection,
+                max_initial,
+            } => {
+                self.word(b"ALCS", collection);
+                self.put(b"ALMI", vec![max_initial]);
+                self.word(b"ALST", a.id);
+            }
+            AliasKind::Reference => self.word(b"ALST", a.id),
+            AliasKind::Location => self.word(b"ALLS", a.id),
+        }
+        self.zstring(b"ALID", &a.name)?;
+        self.word(b"FNAM", a.flags);
+        for v in &a.values {
+            match v {
+                AliasValue::ForcedReference(f) => self.form(b"ALFR", f),
+                AliasValue::UniqueActor(f) => self.form(b"ALUA", f),
+                AliasValue::ForcedLocation(f) => self.form(b"ALFL", f),
+                AliasValue::LocationAliasReference { alias, ref_type } => {
+                    self.word(b"ALFA", *alias as u32);
+                    if let Some(f) = ref_type {
+                        self.form(b"ALRT", f);
+                    }
+                }
+                AliasValue::FromEvent { event, data } => {
+                    self.put(b"ALFE", event.to_vec());
+                    self.put(b"ALFD", data.to_vec());
+                }
+                AliasValue::CreateObject {
+                    object,
+                    alias,
+                    word,
+                    level,
+                } => {
+                    self.form(b"ALCO", object);
+                    self.word(b"ALCA", u32::from(*alias) | (u32::from(*word) << 16));
+                    self.word(b"ALCL", *level);
+                }
+                AliasValue::External { quest, alias } => {
+                    self.form(b"ALEQ", quest);
+                    self.word(b"ALEA", *alias as u32);
+                }
+                AliasValue::Alfi(i) => self.word(b"ALFI", *i as u32),
+                AliasValue::LinkedAlias { alias, word } => {
+                    self.word(b"ALNA", *alias as u32);
+                    self.word(b"ALNT", *word);
+                }
+                AliasValue::Alcc(w) => self.word(b"ALCC", *w),
+                AliasValue::Form(t, f) => {
+                    if !ALIAS_FORMS.contains(&t) {
+                        return Err(Error::new(
+                            "QuestSubrecordOrder",
+                            "quest writer",
+                            0,
+                            ALIAS_STARTS,
+                            String::from_utf8_lossy(t),
+                        ));
+                    }
+                    self.form(t, f)
+                }
+                AliasValue::Keywords(k) => {
+                    self.word(b"KSIZ", k.len() as u32);
+                    self.put(
+                        b"KWDA",
+                        k.iter().flat_map(|f| f.raw.to_le_bytes()).collect(),
+                    );
+                }
+                AliasValue::Items(items) => {
+                    self.word(b"COCT", items.len() as u32);
+                    for (f, n) in items {
+                        let mut d = f.raw.to_le_bytes().to_vec();
+                        d.extend(n.to_le_bytes());
+                        self.put(b"CNTO", d);
+                    }
+                }
+                AliasValue::KeywordAliases(v) => self.put(
+                    b"ALLA",
+                    v.iter()
+                        .flat_map(|(f, i)| f.raw.to_le_bytes().into_iter().chain(i.to_le_bytes()))
+                        .collect(),
+                ),
+                AliasValue::Condition(c) => self.condition(c)?,
+            }
+        }
+        self.put(b"ALED", Vec::new());
+        Ok(())
+    }
+}
+
+impl Quest {
+    /// The subrecords of this quest in stored order: the inverse of
+    /// [`Quest::read`]. `vmad` is the VMAD subrecord's bytes (written by
+    /// [`crate::vmad::Vmad::encode`]), given exactly when
+    /// [`Quest::vmad`] is set; `localized` says whether the plugin stores
+    /// texts as string ids. The `index` fields and [`Quest::fields`] are
+    /// not read: they are what a reading found, not what is written.
+    pub fn encode(&self, vmad: Option<&[u8]>, localized: bool) -> Result<Vec<OwnedSubrecord>> {
+        if self.vmad.is_some() != vmad.is_some() {
+            return Err(Error::new(
+                "QuestVmad",
+                "quest writer",
+                0,
+                "VMAD bytes exactly when the quest names a VMAD",
+                vmad.is_some(),
+            ));
+        }
+        let mut w = QW { out: Vec::new() };
+        if let Some(e) = &self.editor_id {
+            w.zstring(b"EDID", e)?;
+        }
+        if let Some(v) = vmad {
+            w.put(b"VMAD", v.to_vec());
+        }
+        if let Some(t) = &self.name {
+            w.text(b"FULL", t, localized)?;
+        }
+        if let Some(g) = &self.general {
+            let mut d = g.flags.to_le_bytes().to_vec();
+            d.extend([g.priority, g.byte3]);
+            d.extend(g.word.to_le_bytes());
+            d.extend(g.kind.to_le_bytes());
+            w.put(b"DNAM", d);
+        }
+        if let Some(e) = &self.event {
+            w.put(b"ENAM", e.to_vec());
+        }
+        if let Some(f) = &self.location {
+            w.form(b"LNAM", f);
+        }
+        if let Some(f) = &self.xnam {
+            w.form(b"XNAM", f);
+        }
+        for f in &self.text_globals {
+            w.form(b"QTGL", f);
+        }
+        if let Some(t) = &self.filter {
+            w.zstring(b"FLTR", t)?;
+        }
+        w.conditions(&self.conditions)?;
+        if self.next.is_some() {
+            w.put(b"NEXT", Vec::new());
+        } else if !self.event_conditions.is_empty() {
+            return Err(Error::new(
+                "QuestSubrecordOrder",
+                "quest writer",
+                0,
+                "NEXT before conditions after it",
+                self.event_conditions.len(),
+            ));
+        }
+        w.conditions(&self.event_conditions)?;
+        for s in &self.stages {
+            let mut d = s.stage.to_le_bytes().to_vec();
+            d.extend([s.flags, s.byte3]);
+            w.put(b"INDX", d);
+            for e in &s.entries {
+                w.put(b"QSDT", vec![e.flags]);
+                w.conditions(&e.conditions)?;
+                if let Some(t) = &e.note {
+                    w.zstring(b"NAM2", t)?;
+                }
+                if let Some(t) = &e.text {
+                    w.text(b"CNAM", t, localized)?;
+                }
+            }
+        }
+        for o in &self.objectives {
+            w.put(b"QOBJ", o.objective.to_le_bytes().to_vec());
+            w.word(b"FNAM", o.flags);
+            if let Some(t) = &o.text {
+                w.text(b"NNAM", t, localized)?;
+            }
+            for t in &o.targets {
+                let mut d = (t.alias as u32).to_le_bytes().to_vec();
+                d.extend(t.flags.to_le_bytes());
+                d.extend(t.keyword.raw.to_le_bytes());
+                w.put(b"QSTA", d);
+                w.conditions(&t.conditions)?;
+            }
+        }
+        if let Some(n) = self.next_alias {
+            w.word(b"ANAM", n);
+        }
+        for a in &self.aliases {
+            w.alias(a)?;
+        }
+        if let Some(f) = &self.gnam {
+            w.form(b"GNAM", f);
+        }
+        if let Some(t) = &self.snam {
+            w.zstring(b"SNAM", t)?;
+        }
+        Ok(w.out)
     }
 }
 
