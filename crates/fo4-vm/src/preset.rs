@@ -762,8 +762,8 @@ pub const CALLER: [&str; 2] = ["--perk-entry-point", "--perk-entry-points-unname
 /// `damage_player_shot_factor_two_v1`) and DM1's death events
 /// (`--damage-events` needs the fight step's `--hit-events` and
 /// `--death-events`, whose rules are pending, and carries the pending
-/// `OnHit`). IT1's sums of a container never opened have no switch either;
-/// they are `observed`, so not listed here.
+/// `OnHit`). IT1's sums of a container never opened had no switch either;
+/// CF2 refuted them.
 /// A test fails when the registry gains a `supported` rule that is neither
 /// here nor in [`ENTRIES`].
 pub const NO_SWITCH: [&str; 12] = [
@@ -1235,15 +1235,7 @@ mod tests {
 
     /// The rules whose model was written after the data (`observed`), each
     /// with the switch that turns it on (`None`: no switch).
-    const OBSERVED: [(&str, Option<&str>); 7] = [
-        (
-            rules::INVENTORY_MAX_COUNT_FIRST_GAVE_AM1,
-            Some("--item-list-max-count-first-gave"),
-        ),
-        (
-            rules::INVENTORY_WEAPON_AMMO_DIRECT_ONE_DRAW_AM1,
-            Some("--item-weapon-ammo-list"),
-        ),
+    const OBSERVED: [(&str, Option<&str>); 4] = [
         (
             rules::DAMAGE_DEAD_AT_START_FLAG_DM1,
             Some("--damage-dead-at-start-flag"),
@@ -1256,7 +1248,6 @@ mod tests {
             rules::EFFECT_CONDITIONS_CONTINUOUS_EF1,
             Some("--effect-conditions-continuous"),
         ),
-        (rules::INVENTORY_UNOPENED_SUMS, None),
         (rules::PLACE_CURRENT_C1, Some("--cond-place-current")),
     ];
 
@@ -1293,6 +1284,43 @@ mod tests {
         assert!(supported(rules::DAMAGE_TYPED_ENERGY_DM1));
         assert!(NO_SWITCH.contains(&rules::DAMAGE_TYPED_ENERGY_DM1));
         assert!(!supported(rules::PLACE_CURRENT_C1));
+    }
+
+    /// CF2 (2026-12-12), the second confirmation run, brought AM1's one
+    /// draw of ammunition a unit given directly and its first-gave reading
+    /// of a maximum count back to supported: the preset turns them on, and
+    /// with them the ammunition switch's rule it held before. IT1's sums of
+    /// a container never opened are refuted and stay off.
+    #[test]
+    fn the_preset_turns_on_the_rules_cf2_confirmed() {
+        let mut a = locals();
+        a.push(FLAG.into());
+        let m = Measured::expand(&mut a).unwrap().unwrap();
+        for (r, flag) in [
+            (
+                rules::INVENTORY_WEAPON_AMMO_DIRECT_ONE_DRAW_AM1,
+                "--item-weapon-ammo-list",
+            ),
+            (
+                rules::INVENTORY_MAX_COUNT_FIRST_GAVE_AM1,
+                "--item-list-max-count-first-gave",
+            ),
+        ] {
+            assert!(supported(r), "{r}");
+            assert!(m.rules_on.iter().any(|(_, x)| *x == r), "{r} is off");
+            assert!(m.on.contains(&flag), "{flag} is off");
+            assert!(!m.held.holds(r), "{r} is held");
+        }
+        assert_eq!(
+            rules::status(rules::INVENTORY_UNOPENED_SUMS),
+            Some("refuted")
+        );
+        assert!(!rules::MEASURED.contains(&rules::INVENTORY_UNOPENED_SUMS));
+        assert!(!rules::ALL.contains(&rules::INVENTORY_UNOPENED_SUMS));
+        assert!(!m
+            .rules_on
+            .iter()
+            .any(|(_, x)| *x == rules::INVENTORY_UNOPENED_SUMS));
     }
 
     #[test]

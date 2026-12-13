@@ -6,10 +6,10 @@ agent) can continue from here. Read `AGENTS.md` first: it holds the rules of evi
 State on 2026-11-29 (vault, cast, light, home, character graph, fight, live window, museum, live world, run library, seen, past-the-museum, faces, third-fight, poses, town-chain, layers, wire, rotate, exit, window, looks, moving, drawn, hands, person, way-out, gate, deck, early, board, gate-box, gate-frame, door-shut, draw-gate, corridor-fall, ninth-session, fourteenth-session, fifteenth-session, sixteenth-session, seventeenth-session, thirty-fifth-session, thirty-sixth-session, thirty-seventh-session and thirty-eighth-session steps). Nothing below has been checked against the running game: every behaviour is a pending
 rule in `spec/hypotheses.tsv`, off by default.
 
-Since 2026-12-05 that sentence no longer covers everything. The registry marks 87 rules `supported` on 2026-12-12:
-ten older ones (models, editor markers, asset paths, the rotation convention) and 77 measured in the running
+Since 2026-12-05 that sentence no longer covers everything. The registry marks 89 rules `supported` on 2026-12-12:
+ten older ones (models, editor markers, asset paths, the rotation convention) and 79 measured in the running
 game on Windows since 2026-12-05, whose results the measuring repository publishes (`patodois/osp-f4se-measure`)
-and whose rows of `spec/hypotheses.tsv` cite the result file (from IT1 on with its hash). 7 more read in those
+and whose rows of `spec/hypotheses.tsv` cite the result file (from IT1 on with its hash). 4 more read in those
 runs are `observed`: their model was written after the data, so they wait for a confirmation run with the model
 fixed beforehand and the code treats them as pending. 12 were `observed` on the morning of 2026-12-12; CF1, the
 first confirmation run (predictions hashed before it), brought back C1's parent locations, rank -2 and base
@@ -17,10 +17,14 @@ keywords, AV1's relative level 0 and DM1's energy reading, and confirmed the flo
 refuted 359's own reading (`cond_fn_359_location_v1`, the cell's XLCN as the current location): in one of its two
 places the current location was the cell location's parent. No replacement is registered: a model of the current
 location (where the game takes it from) needs its own measurement before any rule is written; until then
-function 359 stays undetermined under `--measured`. The step notes below predate that: where they call C1's current
-place, AM1's first-gave and one-draw readings, DM1's dead flag, EF1's continuous conditions and
-addiction odds or IT1's never-opened sums `supported` or on under `--measured`, read `observed`, and off (or
-held) under `--measured`. `--measured` turns on the supported rules that
+function 359 stays undetermined under `--measured`. CF2, the second confirmation run, brought back AM1's one draw of
+ammunition a unit given directly and its first-gave reading of a maximum count, and refuted IT1's sums of a container
+never opened as written (`inventory_unopened_container_sums_it1_v1`): 5 of 19 such containers differed from the
+record's sums, in weight alone or in weight and value. No replacement is registered: what the game counts in a
+container never opened needs its own measurement before any rule is written. The step notes below predate that:
+where they call C1's current place, DM1's dead flag, EF1's continuous conditions and addiction odds `supported` or
+on under `--measured`, read `observed`, and off (or held) under `--measured`; where they call IT1's never-opened
+sums measured, read refuted. `--measured` turns on the supported rules that
 have a switch (spec/play.md, The measured preset). Some supported rules were written after a run showed the rule set
 beforehand to be wrong (the registry's reason says `corrected`, or names a value that was only noted): they
 describe what was read at the points read and still want a run that sets them beforehand. Every other behaviour

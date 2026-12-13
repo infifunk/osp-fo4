@@ -7,6 +7,7 @@ mod am1;
 mod anim;
 mod avs;
 mod c1;
+mod cf2;
 mod chain;
 mod cond2;
 mod condstate;
