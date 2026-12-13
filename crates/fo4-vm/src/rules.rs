@@ -173,7 +173,7 @@ pub const XESP_BIT1: &str = "xesp_flag_bit1_not_presence_v1";
 pub const XESP_PROPAGATES: &str = "xesp_script_change_propagates_v1";
 
 /// Every rule above.
-pub const ALL: [&str; 243] = [
+pub const ALL: [&str; 238] = [
     ARITHMETIC,
     COMPARE,
     NOT_COPY_CAST,
@@ -395,14 +395,9 @@ pub const ALL: [&str; 243] = [
     DAMAGE_PLAYER_SHOT_FACTOR_TWO,
     DAMAGE_RADIATION_RADS,
     DAMAGE_DEATH_BY_HIT,
-    EFFECT_LAYER_DAMAGE,
-    EFFECT_LAYER_MODIFIER,
     EFFECT_ORDER_RECORD,
     EFFECT_START_EFFECTS,
     EFFECT_OTHER_ACTORS,
-    EFFECT_STACK_OTHER_SOURCE,
-    EFFECT_ADDSPELL_ABILITY,
-    EFFECT_ADDICTION_ODDS_FIT,
     INVENTORY_WEAPON_AMMO_TWO_DRAWS,
     INVENTORY_WEAPON_AMMO_ACTOR_OWN,
     INVENTORY_WEAPON_AMMO_USE_ALL_UNTEMPLATED,
@@ -437,8 +432,9 @@ pub const ALL: [&str; 243] = [
 /// CF7 confirmed eight of the interpreter's own pending rules (`MEASURED_CF7`),
 /// CF8 one more (`MEASURED_CF8`), CF9 three (`MEASURED_CF9`), CF10 three
 /// (`MEASURED_CF10`), CF12 eight (`MEASURED_CF12`), CF13 five
-/// (`MEASURED_CF13`) and CF15 five (`MEASURED_CF15`).
-pub const MEASURED: [&str; 117] = [
+/// (`MEASURED_CF13`), CF15 five (`MEASURED_CF15`) and CF13's part E three
+/// (`MEASURED_CF13E`).
+pub const MEASURED: [&str; 120] = [
     AV_PLAYER_HEALTH_E1,
     AV_PLAYER_ACTION_POINTS_E1,
     AV_PLAYER_CARRY_WEIGHT_E1,
@@ -556,6 +552,9 @@ pub const MEASURED: [&str; 117] = [
     ALIAS_LOCATION_PLACED,
     ALIAS_EXTERNAL_LIVE,
     COND_FN_426,
+    EFFECT_LAYER_DAMAGE,
+    EFFECT_STACK_OTHER_SOURCE,
+    EFFECT_ADDSPELL_ABILITY,
 ];
 
 /// The rules of [`MEASURED`] that PK1 measured
@@ -794,6 +793,21 @@ pub const MEASURED_CF15: [&str; 5] = [
     ALIAS_LOCATION_PLACED,
     ALIAS_EXTERNAL_LIVE,
     COND_FN_426,
+];
+
+/// The rules of [`MEASURED`] that CF13 confirmed in its part E's second
+/// run (results/cf13e-windows-2026-12-13.json of the measuring repository
+/// at commit e24acb6, predictions fixed before the run), each within the
+/// cases it read: the damage layer of an instant entry on the six body
+/// conditions (rads stay EF1's modifier layer, so its switch is in
+/// [`crate::preset::NO_SWITCH`]), an ability added and removed, two items
+/// of one magic effect. The same run refuted [`EFFECT_LAYER_MODIFIER`] and
+/// [`EFFECT_ADDICTION_ODDS_FIT`] (kept for old runs) and did not judge
+/// [`EFFECT_OTHER_ACTORS`] (the actor at its full health).
+pub const MEASURED_CF13E: [&str; 3] = [
+    EFFECT_LAYER_DAMAGE,
+    EFFECT_STACK_OTHER_SOURCE,
+    EFFECT_ADDSPELL_ABILITY,
 ];
 
 /// The rules of [`MEASURED`] that AV1 measured.

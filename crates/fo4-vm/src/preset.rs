@@ -640,6 +640,13 @@ pub const ENTRIES: &[Entry] = &[
         &[rules::EFFECT_STACK_ADD],
         &["--effects"],
     ),
+    // CF13 part E: two instances of one magic effect from two items add.
+    e(
+        "--effect-stack-other-source",
+        EFFECTS,
+        &[rules::EFFECT_STACK_OTHER_SOURCE],
+        &["--effect-stack-add"],
+    ),
     e(
         "--effect-conditions-continuous",
         EFFECTS,
@@ -675,6 +682,13 @@ pub const ENTRIES: &[Entry] = &[
         EFFECTS,
         &[rules::EFFECT_ADDSPELL_NONE_EF1],
         &["--effect-natives"],
+    ),
+    // CF13 part E: an ability added applies its entries until removed.
+    e(
+        "--effect-addspell-ability",
+        EFFECTS,
+        &[rules::EFFECT_ADDSPELL_ABILITY],
+        &["--effect-addspell-types"],
     ),
     e(
         "--effect-start-spell-lists",
@@ -812,6 +826,20 @@ pub const FAMILY_REFUTED: &[(&str, &[&str])] = &[
         &[rules::EFFECT_CONDITIONS_AT_START],
     ),
     ("--effect-addiction-seed", &[rules::EFFECT_ADDICTION_CHANCE]),
+    (
+        "--effect-addiction-odds-fit",
+        &[rules::EFFECT_ADDICTION_ODDS_FIT],
+    ),
+    // `--effect-change-layer damage|modifier` and its per actor value form:
+    // the damage layer measured (EF1, CF13), the modifier layer refuted.
+    (
+        "--effect-change-layer",
+        &[rules::EFFECT_LAYER_DAMAGE, rules::EFFECT_LAYER_MODIFIER],
+    ),
+    (
+        "--effect-change-layer-for",
+        &[rules::EFFECT_LAYER_DAMAGE, rules::EFFECT_LAYER_MODIFIER],
+    ),
     (
         "--effect-addspell-constant",
         &[rules::EFFECT_ADDSPELL_CONSTANT],
@@ -1537,10 +1565,13 @@ pub fn unmeasured_relied<'a>(
 /// caller's assumed sex of the player (`--assume-player-sex`), which the
 /// preset never makes up; functions 71, 359 and 560 as the registry words
 /// them are not evaluated (the run's own readings of them have their own
-/// rows and switches).
+/// rows and switches). CF13 part E's damage layer: its switch
+/// (`--effect-change-layer damage`, or per actor value) applies it to every
+/// actor value the caller names, rads included, which EF1 measured on the
+/// modifier layer; the preset keeps EF1's per value layers instead.
 /// A test fails when the registry gains a `supported` rule that is neither
 /// here nor in [`ENTRIES`].
-pub const NO_SWITCH: [&str; 44] = [
+pub const NO_SWITCH: [&str; 45] = [
     "modt_not_in_frame_v1",
     "editor_marker_hidden_v1",
     "refr_absent_xscl_identity_v1",
@@ -1591,6 +1622,8 @@ pub const NO_SWITCH: [&str; 44] = [
     // evaluate function 426.
     rules::QUEST_ALIAS_FORCED,
     rules::COND_FN_426,
+    // CF13 part E's damage layer (above).
+    rules::EFFECT_LAYER_DAMAGE,
 ];
 
 /// Measured rules the preset still holds until the owner decides: a rule
@@ -2021,6 +2054,40 @@ mod tests {
         }
         out.extend(FAMILY_REFUTED.iter().copied());
         out
+    }
+
+    #[test]
+    fn cf13s_part_e_takes_two_effect_switches_and_labels_two_refuted_readings() {
+        let mut a = locals();
+        a.push(FLAG.into());
+        let m = Measured::expand(&mut a).unwrap().unwrap();
+        for f in ["--effect-addspell-ability", "--effect-stack-other-source"] {
+            assert!(m.added.contains(&f), "{f}");
+        }
+        assert!(
+            !m.held.holds(rules::EFFECT_OTHER_ACTORS) || !supported(rules::EFFECT_OTHER_ACTORS)
+        );
+        for (f, r) in [
+            ("--effect-change-layer", rules::EFFECT_LAYER_MODIFIER),
+            (
+                "--effect-addiction-odds-fit",
+                rules::EFFECT_ADDICTION_ODDS_FIT,
+            ),
+        ] {
+            let s = switch_status(f).unwrap();
+            assert!(s.contains(&format!("rule {r} (refuted by CF13")), "{s}");
+            let mut a = locals();
+            a.extend([FLAG.to_string(), f.to_string()]);
+            assert!(Measured::expand(&mut a)
+                .unwrap_err()
+                .contains("refuted by CF13"));
+        }
+        assert!(switch_status("--effect-change-layer")
+            .unwrap()
+            .contains(&format!(
+                "measured rule {} (supported)",
+                rules::EFFECT_LAYER_DAMAGE
+            )));
     }
 
     #[test]
@@ -2832,8 +2899,6 @@ mod tests {
             "--damage-armour",
             "--cond-fn-45",
             "--effect-order-record",
-            "--effect-stack-other-source",
-            "--effect-addspell-ability",
             "--effect-conditions-at-start",
             "--effect-addiction-odds-fit",
             "--perk-xp-gain",
@@ -2930,7 +2995,9 @@ mod tests {
         let sw = crate::effects::Switches::take(&mut b).unwrap();
         assert!(sw.layer_ef1 && sw.stack_add);
         assert!(!sw.conditions_continuous && sw.addiction_odds);
-        assert!(!sw.addspell_ability && sw.addiction_fit.is_none() && !sw.stack_other_source);
+        // CF13 part E: the ability and the second instance from another
+        // source are measured; the odds fit is refuted and stays off.
+        assert!(sw.addspell_ability && sw.addiction_fit.is_none() && sw.stack_other_source);
         // Without the rads and odds roles their switches stay off.
         let mut a = vec!["--player-base".to_string(), "PlayerBase".into()];
         for r in crate::avstore::Role::ALL {

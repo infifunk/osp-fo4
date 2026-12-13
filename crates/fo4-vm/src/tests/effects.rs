@@ -812,17 +812,30 @@ fn the_switches_parse_count_their_words_and_need_the_model() {
 #[test]
 fn every_rule_of_the_effect_step_is_registered_with_ef1s_status() {
     for r in [
-        rules::EFFECT_LAYER_DAMAGE,
-        rules::EFFECT_LAYER_MODIFIER,
         rules::EFFECT_ORDER_RECORD,
         rules::EFFECT_START_EFFECTS,
         rules::EFFECT_OTHER_ACTORS,
-        rules::EFFECT_STACK_OTHER_SOURCE,
-        rules::EFFECT_ADDSPELL_ABILITY,
-        rules::EFFECT_ADDICTION_ODDS_FIT,
     ] {
         assert_eq!(rules::status(r), Some("pending"), "{r}");
         assert!(rules::ALL.contains(&r), "{r}");
+    }
+    // CF13 part E: three confirmed, two refuted (kept for old runs).
+    for r in rules::MEASURED_CF13E {
+        assert_eq!(rules::status(r), Some("supported"), "{r}");
+        assert!(
+            rules::MEASURED.contains(&r) && !rules::ALL.contains(&r),
+            "{r}"
+        );
+    }
+    for r in [
+        rules::EFFECT_LAYER_MODIFIER,
+        rules::EFFECT_ADDICTION_ODDS_FIT,
+    ] {
+        assert_eq!(rules::status(r), Some("refuted"), "{r}");
+        assert!(
+            !rules::ALL.contains(&r) && !rules::MEASURED.contains(&r),
+            "{r}"
+        );
     }
     for r in rules::MEASURED_EF1 {
         assert!(
