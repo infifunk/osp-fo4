@@ -1609,7 +1609,8 @@ pub fn report(
     for (k, why) in &applied.moved_out {
         let _ = writeln!(s, "moved out\t{}\t{why}", key_text(k));
     }
-    let r: Vec<&str> = rules.iter().copied().collect();
+    // A refuted rule (a switch kept for old runs) says so here.
+    let r: Vec<String> = rules.iter().map(|r| hypotheses::named(r)).collect();
     let _ = writeln!(s, "rules\t{}", r.join(", "));
     s
 }
@@ -1617,6 +1618,32 @@ pub fn report(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_overlay_names_a_refuted_rule_with_its_batch() {
+        let rules: std::collections::BTreeSet<&'static str> = [
+            hypotheses::TIMELINE_DEAD_LEFT_OUT,
+            hypotheses::TIMELINE_DEAD_LYING,
+        ]
+        .into_iter()
+        .collect();
+        let text = report(
+            &Frame::default(),
+            &Applied::default(),
+            &[],
+            &[],
+            &rules,
+            0,
+            &[],
+        );
+        let line = text.lines().find(|l| l.starts_with("rules\t")).unwrap();
+        assert!(
+            line.contains("timeline_dead_actor_left_out_v1 (refuted by CF14, kept for old runs)"),
+            "{line}"
+        );
+        assert!(line.contains("timeline_dead_actor_lying_placeholder_v1"));
+        assert!(!line.contains("lying_placeholder_v1 (refuted"));
+    }
 
     fn k(id: u32) -> FormKey {
         FormKey {

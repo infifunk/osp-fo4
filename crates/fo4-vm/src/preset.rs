@@ -792,6 +792,32 @@ pub const ENTRIES: &[Entry] = &[
 /// families without an entry turns on pending or refuted rules only.
 pub const PENDING_FAMILIES: [&str; 4] = ["--effect", "--perk-", "--perks", "--set-perk"];
 
+/// Switches of a [`PENDING_FAMILIES`] family that turn on a refuted reading,
+/// kept for old runs, with the rules they turn on: the census and the
+/// measured preset's refusal name each with the batch that refuted it
+/// ([`switch_status`], `fo4_scene::hypotheses::refuted_note`). A test
+/// fails for a switch named beside a refuted rule in `rules.rs` that
+/// neither this table, [`ENTRIES`] nor [`OTHER`] maps to it.
+pub const FAMILY_REFUTED: &[(&str, &[&str])] = &[
+    (
+        "--perk-entry-order-priority",
+        &[rules::PERK_ENTRY_ORDER_PRIORITY],
+    ),
+    ("--perk-damage-taken", &[rules::PERK_DAMAGE_TAKEN]),
+    ("--perk-xp-gain", &[rules::PERK_XP_GAIN]),
+    // `--effect-stack add|refresh`: the value refresh.
+    ("--effect-stack", &[rules::EFFECT_STACK_REFRESH]),
+    (
+        "--effect-conditions-at-start",
+        &[rules::EFFECT_CONDITIONS_AT_START],
+    ),
+    ("--effect-addiction-seed", &[rules::EFFECT_ADDICTION_CHANCE]),
+    (
+        "--effect-addspell-constant",
+        &[rules::EFFECT_ADDSPELL_CONSTANT],
+    ),
+];
+
 /// The caller's words inside a refused family that the preset takes as the
 /// caller's own: the perk model's entry point roles
 /// (`perk_entry_point_roles_caller_v1`, measured by PK1 as the caller's).
@@ -839,10 +865,12 @@ impl Kind {
                     .iter()
                     .filter(|r| !(supported(r) && !WAITING.contains(r)))
                     .map(|r| {
-                        let s = if WAITING.contains(r) {
-                            "waiting"
+                        let s = if let Some(n) = fo4_scene::hypotheses::refuted_note(r) {
+                            n
+                        } else if WAITING.contains(r) {
+                            "waiting".to_string()
                         } else {
-                            rules::status(r).unwrap_or("unregistered")
+                            rules::status(r).unwrap_or("unregistered").to_string()
                         };
                         format!("{r}, {s}")
                     })
@@ -1382,6 +1410,8 @@ pub fn switch_status(x: &str) -> Option<String> {
             .map(|r| {
                 if supported(r) && !WAITING.contains(r) {
                     format!("measured rule {r} (supported)")
+                } else if let Some(n) = fo4_scene::hypotheses::refuted_note(r) {
+                    format!("rule {r} ({n}): not the game's")
                 } else {
                     let s = if WAITING.contains(r) {
                         "supported, waiting"
@@ -1413,6 +1443,9 @@ pub fn switch_status(x: &str) -> Option<String> {
     }
     if CALLER.contains(&x) {
         return Some("the caller's own (PK1 measured these roles as the caller's)".to_string());
+    }
+    if let Some((_, rs)) = FAMILY_REFUTED.iter().find(|(f, _)| *f == x) {
+        return Some(rules_text(rs));
     }
     let family = PENDING_FAMILIES.iter().any(|p| x.starts_with(p))
         || x.strip_prefix("--cond-fn-")
@@ -1724,8 +1757,22 @@ impl Measured {
             // a pending family, and every other switch by its [`Kind`]; a
             // switch with no declared status is refused too.
             let refused = match entry(x) {
-                Some(e) => (!chosen.contains(e.flag) && !caller_valued(e)).then(pending),
+                Some(e) => (!chosen.contains(e.flag) && !caller_valued(e)).then(|| {
+                    // A refuted reading says so (kept for old runs).
+                    match e.rules.iter().find_map(|r| {
+                        fo4_scene::hypotheses::refuted_note(r).map(|n| format!("{r}, {n}"))
+                    }) {
+                        Some(w) => format!(
+                            "{x}: --measured turns on measured rules only, and {x} turns on a refuted reading ({w}) (take it out, or run without --measured)"
+                        ),
+                        None => pending(),
+                    }
+                }),
                 None if local(x) || CALLER.contains(&x.as_str()) => None,
+                None if FAMILY_REFUTED.iter().any(|(f, _)| f == x) => {
+                    let (_, rs) = FAMILY_REFUTED.iter().find(|(f, _)| f == x).unwrap();
+                    Some(Kind::Reading(rs).refusal(x))
+                }
                 None if PENDING_FAMILIES
                     .iter()
                     .any(|p| x.starts_with(p) && !x.starts_with("--perks-"))
@@ -1962,6 +2009,75 @@ pub fn stamp(out_dir: &Path, timeline: Option<&Path>, lines: &[String]) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every switch the preset maps to rules, with them: [`ENTRIES`],
+    /// [`OTHER`]'s readings and [`FAMILY_REFUTED`].
+    fn switch_rules() -> Vec<(&'static str, &'static [&'static str])> {
+        let mut out: Vec<(&str, &[&str])> = ENTRIES.iter().map(|e| (e.flag, e.rules)).collect();
+        for (f, k) in OTHER {
+            if let Kind::Reading(rs) | Kind::Wider(rs, _) = k {
+                out.push((f, rs));
+            }
+        }
+        out.extend(FAMILY_REFUTED.iter().copied());
+        out
+    }
+
+    #[test]
+    fn a_refuted_readings_switch_says_so_in_the_census_and_the_refusal() {
+        use fo4_scene::hypotheses::refuted_note;
+        let pairs = switch_rules();
+        let mut seen = 0;
+        for (f, rs) in &pairs {
+            for r in rs.iter() {
+                let Some(note) = refuted_note(r) else {
+                    continue;
+                };
+                seen += 1;
+                let status = switch_status(f).unwrap();
+                assert!(
+                    status.contains(&format!("rule {r} ({note})")),
+                    "{f}: {status}"
+                );
+                // The measured preset refuses it, naming why, or takes it
+                // for its measured rules and holds the refuted one.
+                let mut a = locals();
+                a.extend([FLAG.to_string(), f.to_string()]);
+                match Measured::expand(&mut a) {
+                    Err(why) => assert!(why.contains(&note), "{f}: {why}"),
+                    Ok(m) => assert!(m.unwrap().held.holds(r), "{f} {r}"),
+                }
+            }
+        }
+        assert!(seen >= 14, "{seen}");
+        // Each switch `rules.rs` names beside a refuted rule is mapped to it.
+        let mut doc: Vec<&str> = Vec::new();
+        for line in include_str!("rules.rs").lines().map(str::trim) {
+            if let Some(d) = line.strip_prefix("///") {
+                doc.push(d);
+                continue;
+            }
+            if let Some(rest) = line.strip_prefix("pub const ") {
+                let rule = rest.split('"').nth(1).unwrap_or("");
+                if refuted_note(rule).is_some() {
+                    let text = doc.join(" ");
+                    for piece in text.split('`').skip(1).step_by(2) {
+                        let Some(f) = piece.split(' ').next().filter(|w| w.starts_with("--"))
+                        else {
+                            continue;
+                        };
+                        assert!(
+                            pairs.iter().any(|(g, rs)| *g == f && rs.contains(&rule)),
+                            "{f} is named beside the refuted {rule} and no table maps it"
+                        );
+                    }
+                }
+            }
+            if !line.starts_with("#[") {
+                doc.clear();
+            }
+        }
+    }
 
     /// Every switch word the run's parsers name (`run/cli.rs` and the
     /// damage, effect and perk models' `Switches::take`).

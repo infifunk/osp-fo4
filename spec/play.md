@@ -4351,6 +4351,12 @@ switch its `switch:` and `assumption from the command line:` lines name, with ea
 is not measured called an assumption of ours (`run::report::switch_statuses`, `preset::switch_status`). A run with
 no such line writes no section, so the earlier censuses reproduce byte for byte.
 
+A switch whose rule the registry marks `refuted` keeps working for old runs and says so wherever it is named: the
+census section and the measured preset's refusal write `refuted by BATCH, kept for old runs` beside the rule (the
+batch is the first word of the rule's reason), the census's `rules relied on` lines and the viewer's overlay
+`rules` line add it after the rule's name, and the viewer's usage ends with the switches whose reading is refuted
+(`fo4_scene::hypotheses::refuted_note`, `preset::FAMILY_REFUTED`, the viewer's `cli::READING_SWITCHES`).
+
 - **The manifest**: the game's fixed masters (`fo4_core::Game::fixed_masters`) the folder holds, in that order, each
   with the archives named after it (`<master without .esm> - <part>.ba2`), a master's parts in byte order of their
   lower-case names; voices of another language than English, every other archive and plugin (Creation Club content,

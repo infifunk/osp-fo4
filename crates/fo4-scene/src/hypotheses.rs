@@ -576,6 +576,51 @@ pub fn pending_or_convention(rule: &str, status: &str) -> bool {
     status == "pending" || (status == "convention" && CONVENTION.contains(&rule))
 }
 
+/// The batch that refuted `rule`, when the registry marks it `refuted`:
+/// the first word of its reason when that is a batch's name (letters then
+/// digits, as `CF14` or `PK1`), otherwise `a measurement`.
+pub fn refuted_by(rule: &str) -> Option<&'static str> {
+    refuted_batches().get(rule).copied()
+}
+/// What every place that names a refuted rule's switch says of it (the
+/// overlay, the census, the help): `refuted by BATCH, kept for old runs`.
+/// `None` for a rule that is not refuted.
+pub fn refuted_note(rule: &str) -> Option<String> {
+    refuted_by(rule).map(|b| format!("refuted by {b}, kept for old runs"))
+}
+/// The rule's name as the overlay and the census write it: a refuted rule
+/// followed by its [`refuted_note`] in parentheses, any other as it is.
+pub fn named(rule: &str) -> String {
+    match refuted_note(rule) {
+        Some(n) => format!("{rule} ({n})"),
+        None => rule.to_string(),
+    }
+}
+fn refuted_batches() -> &'static std::collections::HashMap<&'static str, &'static str> {
+    static READ: std::sync::OnceLock<std::collections::HashMap<&'static str, &'static str>> =
+        std::sync::OnceLock::new();
+    READ.get_or_init(|| {
+        let mut out = std::collections::HashMap::new();
+        for row in REGISTRY.lines().filter(|r| !r.starts_with('#')) {
+            let c: Vec<&str> = row.split('\t').collect();
+            if c.get(5) != Some(&"refuted") || out.contains_key(c[0]) {
+                continue;
+            }
+            let word = c
+                .get(6)
+                .and_then(|r| r.split([' ', '(', ':', ',']).next())
+                .unwrap_or("");
+            let batch = word.starts_with(|ch: char| ch.is_ascii_uppercase())
+                && word.ends_with(|ch: char| ch.is_ascii_digit())
+                && word
+                    .chars()
+                    .all(|ch| ch.is_ascii_uppercase() || ch.is_ascii_digit());
+            out.insert(c[0], if batch { word } else { "a measurement" });
+        }
+        out
+    })
+}
+
 pub fn status(name: &str) -> Option<Status> {
     statuses().get(name).copied()
 }
@@ -1069,6 +1114,29 @@ mod tests {
         }
         assert_eq!(status("refr_rotation_order_v1"), Some(Status::Refuted));
         assert_eq!(status("not_a_registered_rule"), None);
+    }
+    #[test]
+    fn a_refuted_rule_is_named_with_the_batch_that_refuted_it() {
+        assert_eq!(refuted_by(TIMELINE_DEAD_LEFT_OUT), Some("CF14"));
+        assert_eq!(
+            named(TIMELINE_DEAD_LEFT_OUT),
+            "timeline_dead_actor_left_out_v1 (refuted by CF14, kept for old runs)"
+        );
+        // A reason that names no batch first.
+        assert_eq!(refuted_by("refr_rotation_order_v1"), Some("a measurement"));
+        // Not refuted: as it is.
+        assert_eq!(refuted_note(TIMELINE_DEAD_LYING), None);
+        assert_eq!(named(TIMELINE_DEAD_LYING), TIMELINE_DEAD_LYING);
+        // Every refuted row has a note, and only those.
+        for row in REGISTRY.lines().filter(|r| !r.starts_with('#')) {
+            let c: Vec<&str> = row.split('\t').collect();
+            assert_eq!(
+                refuted_note(c[0]).is_some(),
+                status(c[0]) == Some(Status::Refuted),
+                "{}",
+                c[0]
+            );
+        }
     }
     #[test]
     fn cf14s_judged_reading_of_a_dead_actor_left_out_is_refuted_and_not_relied_on() {

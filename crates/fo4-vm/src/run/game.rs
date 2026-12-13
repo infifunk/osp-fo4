@@ -1028,7 +1028,10 @@ pub(super) fn new_game(
         );
     }
     for r in &vm.rules {
-        bump(&mut c, format!("rules relied on\t{r}"));
+        bump(
+            &mut c,
+            format!("rules relied on\t{}", fo4_scene::hypotheses::named(r)),
+        );
     }
     // The measured preset's own check: no rule it holds and no reading that
     // is not measured was relied on (`preset::unmeasured_relied`).

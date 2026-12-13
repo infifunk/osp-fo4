@@ -391,7 +391,8 @@ usage:
       with the reason in the overlay. The run's death and sit lines
       (spec/timeline.md, Deaths and furniture): --timeline-dead-lying draws
       a dead actor lying at its last place (a placeholder),
-      --timeline-dead-left-out leaves it out; --timeline-sit-marker puts a
+      --timeline-dead-left-out leaves it out (refuted by CF14, kept for
+      old runs); --timeline-sit-marker puts a
       sitting actor at its furniture's marker nearest it, facing the
       marker's heading, and --actor-sit-clip poses it by the clip its race's
       subgraph entry for the furniture's keywords reaches (pending rules).
@@ -1026,8 +1027,44 @@ pub fn expand_args(
     Ok(out)
 }
 
+/// The viewer's switches that turn on a reading of the registry, with its
+/// rules: [`usage`] names each whose rule is refuted with the batch that
+/// refuted it, kept for old runs. A test fails for a switch the usage
+/// names that a page of `spec/` or `docs/` pairs with a refuted rule and
+/// this table does not.
+pub const READING_SWITCHES: &[(&str, &[&str])] = &[
+    (
+        "--timeline-dead-left-out",
+        &[fo4_scene::hypotheses::TIMELINE_DEAD_LEFT_OUT],
+    ),
+    (
+        "--timeline-dead-lying",
+        &[fo4_scene::hypotheses::TIMELINE_DEAD_LYING],
+    ),
+];
+
+/// [`USAGE`] and, from the registry's statuses, the switches whose reading
+/// is refuted (`fo4_scene::hypotheses::refuted_note`).
+pub fn usage() -> String {
+    let mut out = USAGE.to_string();
+    let refuted: Vec<String> = READING_SWITCHES
+        .iter()
+        .flat_map(|(f, rs)| {
+            rs.iter().filter_map(move |r| {
+                fo4_scene::hypotheses::refuted_note(r).map(|n| format!("  {f}: {r} ({n})"))
+            })
+        })
+        .collect();
+    if !refuted.is_empty() {
+        out.push_str("\nswitches whose reading is refuted (kept for old runs):\n");
+        out.push_str(&refuted.join("\n"));
+        out.push('\n');
+    }
+    out
+}
+
 pub fn parse(args: &[String]) -> Result<Command, String> {
-    let usage = || USAGE.to_string();
+    let usage = usage;
     if args.first().map(String::as_str) == Some("compare") {
         let mut cpu = None;
         let mut gpu = None;
@@ -2085,6 +2122,59 @@ mod tests {
             panic!()
         };
         assert_eq!(scene.drawing.view_near, None);
+    }
+
+    #[test]
+    fn a_switch_the_usage_names_says_when_its_reading_is_refuted() {
+        use fo4_scene::hypotheses::refuted_note;
+        let text = usage();
+        // From the registry: the table's refuted rules, each labelled.
+        let mut labelled = 0;
+        for (f, rs) in READING_SWITCHES {
+            assert!(USAGE.contains(f), "{f}");
+            for r in rs.iter() {
+                if let Some(n) = refuted_note(r) {
+                    assert!(text.contains(&format!("  {f}: {r} ({n})")), "{f} {r}");
+                    labelled += 1;
+                }
+            }
+        }
+        assert!(labelled >= 1);
+        // Every row of a page of spec/ or docs/ that pairs a switch the
+        // usage names with a refuted rule is in the table.
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let mut rows = 0;
+        for dir in ["spec", "docs"] {
+            for entry in std::fs::read_dir(root.join(dir)).unwrap() {
+                let path = entry.unwrap().path();
+                if path.extension().and_then(|e| e.to_str()) != Some("md") {
+                    continue;
+                }
+                let page = std::fs::read_to_string(&path).unwrap();
+                for line in page.lines().filter(|l| l.starts_with('|')) {
+                    let words: Vec<&str> = line.split('`').skip(1).step_by(2).collect();
+                    let switches = words
+                        .iter()
+                        .filter_map(|w| w.split(' ').next())
+                        .filter(|w| {
+                            w.starts_with("--")
+                                && USAGE.contains(&format!("{w} "))
+                                    | USAGE.contains(&format!("{w}\n"))
+                        });
+                    for f in switches {
+                        for r in words.iter().filter(|w| refuted_note(w).is_some()) {
+                            rows += 1;
+                            assert!(
+                                READING_SWITCHES.iter().any(|(g, rs)| *g == f && rs.contains(r)),
+                                "{}: {f} is paired with the refuted {r}; add it to READING_SWITCHES",
+                                path.display()
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        assert!(rows >= 1, "{rows}");
     }
 
     #[test]
