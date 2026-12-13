@@ -176,7 +176,16 @@ the edge; further out the capsule slides off.
 | `no_air_control` | true | `walk_no_air_control_v1` | landing point with and without reversed input in the air |
 | (world) triangles block from both sides | — | `walk_triangles_block_both_sides_v1` | single-plane mesh surfaces of both windings, from each side |
 
-All values are provisional: none was taken from game data. Gravity is Earth
+All values are provisional: none was taken from game data.
+
+Measured since (M1, confirmed by CF3 on 2026-12-12, `spec/hypotheses.tsv`): walking 92.55 units/s
+(`walk_speed_walk_movt_m1_v1`), running 372.98 (`walk_speed_run_movt_m1_v1`), the eye 120.48594 above the root
+(`walk_eye_height_m1_v1`), all `supported`. The walker's default keeps the placeholders above until a separate change
+moves it. Observed only, not confirmed: a fall from rest at about 1250 units/s^2 (`walk_gravity_drop_cf3_v1`, 1248.6,
+standard error 94.7, 5.9 standard errors above the placeholder; it rests on the start from rest), a standing jump's
+top at about 82 units (`walk_jump_standing_cf3_v1`, no gravity from it), the diagonal at one key's speed
+(`walk_diagonal_one_key_speed_cf3_v1`), sneaking at 205 and 90 (`walk_sneak_speed_cf3_v1`) and the start of a hold
+(`walk_start_of_hold_cf3_v1`). Gravity stays the placeholder. Gravity is Earth
 gravity times the pending unit rule `havok_collision_units_69_99125_v1`; the
 others are round numbers for a human-sized capsule. Positions in a live
 measurement are read with the console (`player.getpos x|y|z`), in at least two
