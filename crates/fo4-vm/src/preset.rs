@@ -646,10 +646,10 @@ pub const ENTRIES: &[Entry] = &[
         &[rules::EFFECT_START_SPELL_LISTS, rules::EFFECT_START_EFFECTS],
         &["--effects"],
     ),
-    // PK1's perk model (`crate::perks`). Its switches not listed here (rank,
-    // tabs run on 0, functions 2, 5, 12 and 14, the consumed magnitude and
-    // duration, the refuted readings and `--set-perk`) stay refused beside
-    // the preset. The entry point roles are the caller's
+    // PK1's perk model (`crate::perks`), with the rank rule CF6 confirmed.
+    // Its switches not listed here (tabs run on 0, functions 2, 5, 12 and
+    // 14, the consumed magnitude and duration, the refuted readings and
+    // `--set-perk`) stay refused beside the preset. The entry point roles are the caller's
     // (`--perk-entry-point ROLE N`, with `--perk-entry-points-unnamed-other`,
     // [`CALLER`]): without them the model stays off.
     Entry {
@@ -726,6 +726,12 @@ pub const ENTRIES: &[Entry] = &[
         "--perk-xp-gain-not-direct",
         PERKS,
         &[rules::PERK_XP_GAIN_NOT_DIRECT_PK1],
+        &["--perks"],
+    ),
+    e(
+        "--perk-entry-rank",
+        PERKS,
+        &[rules::PERK_ENTRY_RANK],
         &["--perks"],
     ),
     // AL1's quest starts and globals (`crate::quest`, `crate::runstate`).
@@ -1523,6 +1529,21 @@ mod tests {
         }
     }
 
+    /// CF6 (2026-12-13), predictions fixed before the run, confirmed the
+    /// perk rank rule PK1 left unjudged: the preset turns it on. Its
+    /// removal reading and the containers' kept totals enter as `observed`
+    /// with no switch (the models already answer so, or read nothing new).
+    #[test]
+    fn the_preset_turns_on_the_rank_rule_cf6_confirmed() {
+        let mut a = locals();
+        a.push(FLAG.into());
+        let m = Measured::expand(&mut a).unwrap().unwrap();
+        assert!(supported(rules::PERK_ENTRY_RANK));
+        assert!(m.rules_on.iter().any(|(_, x)| *x == rules::PERK_ENTRY_RANK));
+        assert!(m.on.contains(&"--perk-entry-rank"));
+        assert!(!m.held.holds(rules::PERK_ENTRY_RANK));
+    }
+
     #[test]
     fn the_preset_turns_on_no_observed_rule() {
         let observed: Vec<&str> = registry()
@@ -1623,7 +1644,6 @@ mod tests {
             ),
             ("--perk-damage-taken", rules::PERK_DAMAGE_TAKEN),
             ("--perk-xp-gain", rules::PERK_XP_GAIN),
-            ("--perk-entry-rank", rules::PERK_ENTRY_RANK),
             ("--perk-tab-owner", rules::PERK_TAB_OWNER),
             ("--perk-effect-magnitude", rules::PERK_EFFECT_MAGNITUDE),
             ("--perk-effect-duration", rules::PERK_EFFECT_DURATION),
@@ -1663,7 +1683,6 @@ mod tests {
             "--perk-xp-gain",
             "--perk-entry-order-priority",
             "--perk-damage-taken",
-            "--perk-entry-rank",
             "--perk-tab-owner",
             "--perk-fn-add",
             "--perk-fn-multiply-one-plus-av-mult",
@@ -1792,6 +1811,7 @@ mod tests {
             "--perk-damage-dealt",
             "--perk-damage-taken-pre",
             "--perk-xp-gain-not-direct",
+            "--perk-entry-rank",
             "--cond-fn-277",
         ] {
             assert!(a.iter().any(|x| x == f), "{f} not on");
@@ -1807,7 +1827,9 @@ mod tests {
         let sw = crate::perks::Switches::take(&mut b).unwrap();
         assert!(sw.on && sw.order_descending && sw.damage_taken_pre && sw.xp_not_direct);
         assert!(!sw.order_priority && !sw.damage_taken && !sw.xp_gain);
-        assert!(!sw.entry_rank && !sw.tab_owner && !sw.effect_magnitude && !sw.effect_duration);
+        // CF6 confirmed the rank rule: on.
+        assert!(sw.entry_rank);
+        assert!(!sw.tab_owner && !sw.effect_magnitude && !sw.effect_duration);
         assert_eq!(
             sw.functions.iter().copied().collect::<Vec<u8>>(),
             vec![1, 3, 13]
