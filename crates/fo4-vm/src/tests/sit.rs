@@ -163,6 +163,33 @@ fn repeated_rows_and_placed_references_fill_location_aliases_only_under_their_ru
     assert_eq!(q.fill_location(&i, 1), Ok(None));
 }
 
+/// Under the measured preset the one-row reading (pending) is held: its
+/// answer is left open, and the placed reference of a location with no row
+/// (CF15, measured) still answers.
+#[test]
+fn a_held_one_row_reading_leaves_its_answer_open_and_the_placed_reference_answers() {
+    let s = store();
+    let b = Budget::new(1 << 24);
+    let mut i = quest::QuestInfo::load(&s, &key(QS), &b).unwrap().unwrap();
+    // Alias 0 as if its location listed one row of its type.
+    i.location_refs.insert(0, Ok(key(R1)));
+    assert_eq!(i.reference_aliases.get(&0), Some(&None));
+    let mut q = quest::Quests {
+        location_fills: true,
+        ..Default::default()
+    };
+    q.location_placed = Some(std::rc::Rc::new(quest::LocationPlaced::read(&s, &b)));
+    assert_eq!(q.fill_location(&i, 0), Ok(Some(key(R1))));
+    q.location_ref_held = true;
+    assert_eq!(q.fill_location(&i, 0), Err(crate::preset::HELD));
+    assert_eq!(q.fill_of_rows(&i, 0), Err(crate::preset::HELD));
+    assert_eq!(q.fill_location(&i, 1), Ok(Some(key(R3))));
+    assert!(q
+        .location_used
+        .borrow()
+        .contains(rules::ALIAS_LOCATION_PLACED));
+}
+
 /// Facts that place the player and one reference at fixed distances.
 struct Near<'s> {
     store: &'s Store,

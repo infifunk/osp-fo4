@@ -395,8 +395,16 @@ pub fn measured_run_args(fn70: &[String]) -> String {
     for (words, kind, what) in ID_FREE {
         let mut a = vec![FLAG.to_string()];
         a.extend(words.iter().map(|w| w.to_string()));
+        let measured =
+            |r: &str| fo4_vm::preset::supported(r) && !fo4_vm::preset::WAITING.contains(&r);
         let taken = match kind {
             Kind::Assumption => Err("an assumption of ours, never written here".to_string()),
+            Kind::Reading(rule) if !measured(rule) => match Measured::expand(&mut a) {
+                Ok(_) => Err(format!(
+                    "{rule} is not measured; the preset turns the switch on itself where a measured reading needs it, held"
+                )),
+                Err(why) => Err(why),
+            },
             _ => Measured::expand(&mut a).map(|_| ()),
         };
         match (taken, kind) {
@@ -954,7 +962,14 @@ mod tests {
                 Kind::Report => false,
             };
             if must_refuse {
-                assert!(r.is_err(), "{} passes the preset", w[0]);
+                // Refused, or taken and held (a pending reading a measured
+                // one needs, which the preset turns on itself).
+                match (&r, kind) {
+                    (Ok(Some(m)), Kind::Reading(rule)) => {
+                        assert!(m.held.holds(rule), "{} passes the preset unheld", w[0])
+                    }
+                    _ => assert!(r.is_err(), "{} passes the preset", w[0]),
+                }
                 refused += 1;
             }
         }

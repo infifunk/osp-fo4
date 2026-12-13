@@ -540,6 +540,20 @@ pub const ENTRIES: &[Entry] = &[
         &[rules::ALIAS_EXTERNAL_LIVE],
         &[],
     ),
+    // The one-row reading (pending): on only as the placed reference's
+    // need, and held (`quest::Quests::location_ref_held`).
+    e(
+        "--alias-location-refs",
+        ALIASES,
+        &[rules::ALIAS_LOCATION_REF],
+        &[],
+    ),
+    e(
+        "--alias-location-placed-refs",
+        ALIASES,
+        &[rules::ALIAS_LOCATION_PLACED],
+        &["--alias-location-refs"],
+    ),
     // The alias search (`crate::matchfill`) and AL1's readings of it.
     e(
         "--alias-match-conditions",
@@ -890,14 +904,6 @@ pub const OTHER: &[(&str, Kind)] = &[
     (
         "--alias-created-refs",
         Kind::Reading(&["quest_alias_created_reference_v1"]),
-    ),
-    (
-        "--alias-location-placed-refs",
-        Kind::Reading(&["quest_alias_location_ref_placed_v1"]),
-    ),
-    (
-        "--alias-location-refs",
-        Kind::Reading(&["quest_alias_location_ref_v1"]),
     ),
     (
         "--anim-event-case",
@@ -1501,7 +1507,7 @@ pub fn unmeasured_relied<'a>(
 /// rows and switches).
 /// A test fails when the registry gains a `supported` rule that is neither
 /// here nor in [`ENTRIES`].
-pub const NO_SWITCH: [&str; 45] = [
+pub const NO_SWITCH: [&str; 44] = [
     "modt_not_in_frame_v1",
     "editor_marker_hidden_v1",
     "refr_absent_xscl_identity_v1",
@@ -1549,13 +1555,9 @@ pub const NO_SWITCH: [&str; 45] = [
     "cond_fn_359_in_location_v1",
     "cond_fn_560_keyword_v1",
     // CF15's: forced references answer in every run; the run does not
-    // evaluate function 426; the placed reference's switch needs
-    // `--alias-location-refs`, whose one-row reading is pending, and the
-    // location fill does not yet leave that reading's answer open when it
-    // is held, so the preset does not turn it on.
+    // evaluate function 426.
     rules::QUEST_ALIAS_FORCED,
     rules::COND_FN_426,
-    rules::ALIAS_LOCATION_PLACED,
 ];
 
 /// Measured rules the preset still holds until the owner decides: a rule
@@ -2039,7 +2041,6 @@ mod tests {
         for x in [
             "--collection-location-refs",
             "--location-refs-shared",
-            "--alias-location-refs",
             "--no-story",
             "--assume-los",
             "--cell-natives",
@@ -2487,8 +2488,8 @@ mod tests {
     /// actors and borrowed aliases are on through their switches (the
     /// unique actors with the caller's `--player-base`); forced references
     /// answer in every run, function 426 is not evaluated, and the placed
-    /// reference's switch needs the pending one-row reading, so those three
-    /// have no switch of the preset.
+    /// reference's switch needs the pending one-row reading, which the
+    /// preset turns on held.
     #[test]
     fn the_preset_takes_cf15s_rules() {
         for r in rules::MEASURED_CF15 {
@@ -2508,13 +2509,18 @@ mod tests {
             assert!(a.iter().any(|x| x == f), "{f} is not on");
             assert!(m.rules_on.iter().any(|(_, x)| *x == r), "{r} is not on");
         }
-        for r in [
-            rules::QUEST_ALIAS_FORCED,
-            rules::COND_FN_426,
-            rules::ALIAS_LOCATION_PLACED,
-        ] {
+        for r in [rules::QUEST_ALIAS_FORCED, rules::COND_FN_426] {
             assert!(NO_SWITCH.contains(&r), "{r}");
         }
+        // The placed reference is on, with the one-row reading it needs on
+        // and held (the location fill leaves that answer open).
+        assert!(a.iter().any(|x| x == "--alias-location-placed-refs"));
+        assert!(a.iter().any(|x| x == "--alias-location-refs"));
+        assert!(m
+            .rules_on
+            .iter()
+            .any(|(_, x)| *x == rules::ALIAS_LOCATION_PLACED));
+        assert!(m.held.holds(rules::ALIAS_LOCATION_REF));
         // Without the player's base the unique actors stay off.
         let mut b = vec![FLAG.to_string()];
         Measured::expand(&mut b).unwrap().unwrap();

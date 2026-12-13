@@ -826,6 +826,11 @@ pub struct Quests {
     /// (`quest_alias_location_ref_v1`; `quest_run --alias-location-refs`).
     /// Off by default: such an alias has no reference, as before.
     pub location_fills: bool,
+    /// The measured preset holds `quest_alias_location_ref_v1` (pending):
+    /// an answer that rests on the one-row reading is left undetermined
+    /// ([`crate::preset::HELD`]); the readings measured beside it (the placed
+    /// reference of a location with no row) still answer.
+    pub location_ref_held: bool,
     /// The placed actors of each actor base, for reference aliases filled
     /// by a unique actor (`quest_alias_unique_actor_ref_v1`;
     /// `quest_run --alias-unique-actors`). `None` by default: such an
@@ -1186,13 +1191,25 @@ impl Quests {
             Some(_) => return Err("the run's fill is not a reference"),
             None => {}
         }
-        match info.fill_of(id, self.location_fills)? {
+        match self.fill_of_rows(info, id)? {
             Some(k) => Ok(Some(Fill::Record(k))),
             None => match (&self.unique, info.unique_actors.get(&id)) {
                 (Some(u), Some(base)) => u.fill(base).map(Some),
                 _ => Ok(None),
             },
         }
+    }
+
+    /// [`QuestInfo::fill_of`] under the run's location switch, the one-row
+    /// answer left undetermined while the measured preset holds its rule
+    /// ([`Quests::location_ref_held`]).
+    pub fn fill_of_rows(&self, info: &QuestInfo, id: u32) -> Result<Option<FormKey>, &'static str> {
+        let one_row = matches!(info.location_refs.get(&id), Some(Ok(_)))
+            && matches!(info.reference_aliases.get(&id), Some(None));
+        if self.location_ref_held && self.location_fills && one_row {
+            return Err(crate::preset::HELD);
+        }
+        info.fill_of(id, self.location_fills)
     }
 
     /// [`QuestInfo::fill_of`] with the location readings the run turns on
@@ -1206,7 +1223,7 @@ impl Quests {
         info: &QuestInfo,
         id: u32,
     ) -> Result<Option<FormKey>, &'static str> {
-        let got = info.fill_of(id, self.location_fills);
+        let got = self.fill_of_rows(info, id);
         if got.is_ok() || !self.location_fills {
             return got;
         }
@@ -3050,7 +3067,10 @@ impl<'s> QuestHost<'s> {
                     Some(true) => {
                         let id =
                             u32::try_from(id).map_err(|_| "no reference alias of that index")?;
-                        if w.quests.location_fills && i.location_refs.contains_key(&id) {
+                        if w.quests.location_fills
+                            && !w.quests.location_ref_held
+                            && i.location_refs.contains_key(&id)
+                        {
                             self.using(rules::ALIAS_LOCATION_REF);
                         }
                         let forced = match w.quests.fill(&i, id)? {

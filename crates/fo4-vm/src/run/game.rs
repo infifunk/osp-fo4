@@ -633,6 +633,7 @@ pub(super) fn new_game(
     // The measured preset (`crate::preset`): the pending rules it holds.
     if let Some(m) = &then.measured {
         vm.world.preset = m.held.clone();
+        vm.world.quests.location_ref_held = m.held.holds(crate::rules::ALIAS_LOCATION_REF);
         for l in m.census_lines() {
             bump(&mut c, l);
         }

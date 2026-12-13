@@ -154,7 +154,7 @@ fn alias_reference(w: &World, quest: &FormKey, alias: i32) -> Result<FormKey, St
         return Err("the quest's record was not read by the run".into());
     };
     let id = u32::try_from(alias).map_err(|_| "an alias index out of range".to_string())?;
-    if let Ok(Some(k)) = info.fill_of(id, w.quests.location_fills) {
+    if let Ok(Some(k)) = w.quests.fill_of_rows(info, id) {
         return Ok(tl::norm(&k));
     }
     match (info.unique_actors.get(&id), &w.quests.unique) {
