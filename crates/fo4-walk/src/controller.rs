@@ -88,6 +88,9 @@ pub struct Input {
     pub right: f64,
     pub heading: f64,
     pub run: bool,
+    /// The sneak key toggled on: the [`crate::Sneak`] speeds and eye where
+    /// the parameters carry them ([`crate::Params::sneak`]), else ignored.
+    pub sneak: bool,
 }
 
 /// The walkable primitive the character stands on.
@@ -278,6 +281,7 @@ impl WalkSteps {
             right: 0.0,
             heading,
             run: true,
+            sneak: false,
         };
         let per_tick = speed * tick;
         if per_tick.is_nan() || per_tick <= 0.0 {
@@ -471,6 +475,9 @@ pub struct Character {
     pub grounded: bool,
     pub ground: Option<Ground>,
     pub ticks: u64,
+    /// Sneaking at the last tick (the input's sneak with
+    /// [`crate::Params::sneak`] set): the eye is the sneaking one.
+    pub sneaking: bool,
     clock: StepClock,
     scratch: Vec<u32>,
     contacts: Vec<Contact>,
@@ -498,15 +505,21 @@ impl Character {
             grounded: false,
             ground: None,
             ticks: 0,
+            sneaking: false,
             clock: StepClock::default(),
             scratch: Vec::new(),
             contacts: Vec::new(),
         })
     }
 
-    /// Camera position: the feet raised by the eye height.
+    /// Camera position: the feet raised by the eye height (the sneaking
+    /// one while sneaking).
     pub fn eye(&self) -> V3 {
-        g::add(self.feet, [0.0, 0.0, self.params.eye_height])
+        let h = match (self.sneaking, self.params.sneak) {
+            (true, Some(s)) => s.eye_height,
+            _ => self.params.eye_height,
+        };
+        g::add(self.feet, [0.0, 0.0, h])
     }
 
     pub fn state(&self) -> State {
@@ -769,7 +782,13 @@ impl Character {
         if wl > 1.0 {
             wish = g::scale(wish, 1.0 / wl);
         }
-        let speed = if input.run { p.run_speed } else { p.walk_speed };
+        let speed = match (input.sneak, p.sneak) {
+            (true, Some(v)) if input.run => v.run_speed,
+            (true, Some(v)) => v.walk_speed,
+            _ if input.run => p.run_speed,
+            _ => p.walk_speed,
+        };
+        self.sneaking = input.sneak && p.sneak.is_some();
         let was_grounded = self.grounded;
         if was_grounded || !p.no_air_control {
             self.velocity[0] = wish[0] * speed;

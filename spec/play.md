@@ -132,7 +132,7 @@ binaries; the census wording of the earlier step's files has changed since).
 `play_run MANIFEST INPUT OUT_DIR [options] -- [new-game switches]` builds the walking world of the start
 cell (`--play-around N` cells about it, default 1, with their terrain), puts the walker at the run's first
 point and settles it on the ground (that point is given to the run at second 0), and runs the scripted input
-(`fo4_play::input`): one command per line, `SECONDS forward|back|left|right|run on|off`, `face|turn|pitch
+(`fo4_play::input`): one command per line, `SECONDS forward|back|left|right|run|sneak on|off`, `face|turn|pitch
 DEGREES`, `activate`, `end`. The walker steps in its fixed tick (1/60 s by default, `--play-tick`); a command
 between ticks cuts the tick at its second, so the input's seconds are kept exactly; commands due at a slice's
 end are applied there, an activation reaching the run in the slice that ends at its second. A tick that moves
@@ -4483,7 +4483,9 @@ edit, and a file of switches would be a hand list that drifts.
 - **The walker.** Under the preset the play mode's walker (`play_run`, the window's scripted run and its keys)
   takes the measured value of each walk row the registry marks `supported`
   (`fo4_play::options::Play::walker_params`, `fo4_walk::Params::measured`): walking 92.55, running 372.98, the
-  eye 120.48594 above the feet (also the window's eye over the walker). Gravity, the capsule, the step and the
+  eye 120.48594 above the feet (also the window's eye over the walker), and sneaking (`walk_sneak_speed_cf3_v1`:
+  205 running and 90 walking, the eye 80.48597, while the input's `sneak on` holds; without the preset the sneak
+  input changes nothing). Gravity, the capsule, the step and the
   slope stay the placeholders (gravity's fall is only `observed`). A caller's `--walk-speed` or `--run-speed`
   stays the caller's (the play preset's `--walk-speed 300` is the person's pace), and `play.txt` says whose each
   value is (`walker walk_speed ... (rule, Measured|Caller|Provisional)`). The window's own walker, without a

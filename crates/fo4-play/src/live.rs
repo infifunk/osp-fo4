@@ -1764,6 +1764,7 @@ mod tests {
                 right: 0.0,
                 heading: dir[1].atan2(dir[0]),
                 run: false,
+                sneak: false,
             };
             for _ in 0..120 {
                 c.tick(l.space(), input);

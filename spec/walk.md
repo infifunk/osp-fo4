@@ -185,10 +185,12 @@ the play mode's walker takes them under the measured preset only (`--measured`, 
 keeps the placeholders above. Observed only, not confirmed: a fall from rest at about 1250 units/s^2 (`walk_gravity_drop_cf3_v1`, 1248.6,
 standard error 94.7, 5.9 standard errors above the placeholder; it rests on the start from rest), a standing jump's
 top at about 82 units (`walk_jump_standing_cf3_v1`, no gravity from it) and the start of a hold
-(`walk_start_of_hold_cf3_v1`). Confirmed by CF5 (2026-12-13, `supported`, not yet in the walker): the diagonal at
-one key's speed for the four key pairs (`walk_diagonal_one_key_speed_cf3_v1`; fo4-walk's controller already
-normalises the combined input), and sneaking at 205 running and 90 walking in the four keys, the eye 80.48597 above
-the root (`walk_sneak_speed_cf3_v1`). Gravity stays the placeholder. Gravity is Earth
+(`walk_start_of_hold_cf3_v1`). Confirmed by CF5 (2026-12-13, `supported`): the diagonal at one key's speed for the
+four key pairs (`walk_diagonal_one_key_speed_cf3_v1`; fo4-walk's controller normalises the combined input, with or
+without the preset), and sneaking at 205 running and 90 walking in the four keys, the eye 80.48597 above the root
+(`walk_sneak_speed_cf3_v1`). `Params::sneak` carries sneaking only under the measured preset (`Params::measured`);
+the input's `sneak` (the play mode's `sneak on|off`) then moves at those speeds and lowers the eye, and without it
+the sneak input changes nothing. Gravity stays the placeholder. Gravity is Earth
 gravity times the pending unit rule `havok_collision_units_69_99125_v1`; the
 others are round numbers for a human-sized capsule. Positions in a live
 measurement are read with the console (`player.getpos x|y|z`), in at least two

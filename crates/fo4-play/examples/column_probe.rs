@@ -232,6 +232,7 @@ fn run() -> Result<(), E> {
             right: 0.0,
             heading,
             run: true,
+            sneak: false,
         };
         // COLUMN_PROBE_TICKS=N ticks (12 by default).
         let ticks = std::env::var("COLUMN_PROBE_TICKS")

@@ -251,6 +251,7 @@ impl KeysWalk {
                             right: 0.0,
                             heading: heading.to_radians(),
                             run: self.run,
+                            sneak: false,
                         },
                     );
                     got = (self.c.feet[0] - from[0]) * dir[0] + (self.c.feet[1] - from[1]) * dir[1];
@@ -293,6 +294,7 @@ impl KeysWalk {
                             right: 0.0,
                             heading: 0.0,
                             run: false,
+                            sneak: false,
                         },
                     );
                     if z - self.c.feet[2] > self.fall {

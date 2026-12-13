@@ -745,6 +745,7 @@ fn it1_over_encumbrance_replays_the_three_states() {
             right: 0.0,
             heading: 0.0,
             run: true,
+            sneak: false,
         },
         walk,
     );
@@ -957,4 +958,68 @@ fn cf3_measured_walk_replays_the_confirmation() {
         );
     }
     assert_eq!(judged, 5);
+}
+
+/// CF5 part B (`results/cf5-windows-2026-12-13.json`): the walker's measured
+/// sneaking (`fo4_walk::Params::measured`, `walk_sneak_speed_cf3_v1`) against
+/// each key's speed (3 %) and the pooled speed (1.25 %) of both gaits and the
+/// eye at the three sneaking dumps (0.05); the measured walk and run speeds
+/// against each diagonal pair and the pooled speed, the controller giving two
+/// keys one key's speed (`walk_diagonal_one_key_speed_cf3_v1`).
+#[test]
+fn cf5_measured_sneak_and_diagonal_replay_the_confirmation() {
+    rows(&[
+        ("walk_sneak_speed_cf3_v1", Status::Supported),
+        ("walk_diagonal_one_key_speed_cf3_v1", Status::Supported),
+        ("walk_speed_walk_movt_m1_v1", Status::Supported),
+        ("walk_speed_run_movt_m1_v1", Status::Supported),
+    ]);
+    let v = copy("cf5-windows-2026-12-13.json");
+    assert_eq!(v["accepted_measurement"], Value::Bool(true));
+    let p = fo4_walk::Params::PROVISIONAL.measured(hypotheses::status);
+    let s = p.sneak.expect("sneaking under the measured parameters");
+    let r = &v["models"]["B"]["rules"];
+    for (rule, gait, engine, keys) in [
+        ("sneak", "run", s.run_speed, 4),
+        ("sneak", "walk", s.walk_speed, 4),
+        ("diagonal", "run", p.run_speed, 3),
+        ("diagonal", "walk", p.walk_speed, 3),
+    ] {
+        let g = &r[rule][gait];
+        assert_eq!(
+            g["verdict"],
+            Value::String("confirmed".into()),
+            "{rule} {gait}"
+        );
+        close(
+            &format!("CF5 {rule} {gait} pooled"),
+            engine,
+            num(g, "/pooled_speed"),
+            0.0125 * engine,
+        );
+        let sets = g["per_key_set"].as_object().unwrap();
+        assert_eq!(sets.len(), keys, "{rule} {gait}");
+        for (k, d) in sets {
+            close(
+                &format!("CF5 {rule} {gait} {k}"),
+                engine,
+                num(d, "/speed"),
+                0.03 * engine,
+            );
+        }
+    }
+    let mut judged = 0;
+    for (name, d) in v["models"]["B"]["camera_dumps"].as_object().unwrap() {
+        if d["sneaking"] != Value::Bool(true) {
+            continue;
+        }
+        judged += 1;
+        close(
+            &format!("CF5 sneaking eye {name}"),
+            s.eye_height,
+            num(d, "/height"),
+            0.05,
+        );
+    }
+    assert_eq!(judged, 3);
 }

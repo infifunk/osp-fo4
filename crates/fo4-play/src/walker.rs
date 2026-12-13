@@ -3077,6 +3077,7 @@ impl Walker {
                     right: 0.0,
                     heading,
                     run: true,
+                    sneak: false,
                 },
             );
             out.push((s.feet, s.grounded, s.blocked));
@@ -3195,6 +3196,7 @@ impl Walker {
                         right: 0.0,
                         heading: heading.to_radians(),
                         run: self.controls.run,
+                        sneak: false,
                     },
                 );
                 got = (c.feet[0] - from[0]) * dir[0] + (c.feet[1] - from[1]) * dir[1];
@@ -3226,6 +3228,7 @@ impl Walker {
                             right: 0.0,
                             heading: 0.0,
                             run: false,
+                            sneak: false,
                         },
                     );
                     if z - c.feet[2] > fall {
@@ -3322,6 +3325,7 @@ impl Walker {
                     right: 0.0,
                     heading: w.heading.to_radians(),
                     run: w.run,
+                    sneak: false,
                 },
             );
             w.got = (w.c.feet[0] - w.from[0]) * w.dir[0] + (w.c.feet[1] - w.from[1]) * w.dir[1];
@@ -3360,6 +3364,7 @@ impl Walker {
                     right: 0.0,
                     heading: 0.0,
                     run: false,
+                    sneak: false,
                 },
             );
             if z - w.c.feet[2] > KEYS_FALL {
@@ -4076,6 +4081,7 @@ impl Walker {
                         right: 0.0,
                         heading: h.to_radians(),
                         run,
+                        sneak: false,
                     },
                 );
                 path.push(w.feet);
@@ -7069,6 +7075,7 @@ mod tests {
                     right,
                     heading: std::f64::consts::FRAC_PI_2,
                     run,
+                    sneak: false,
                 },
                 params.walk_speed,
             );
