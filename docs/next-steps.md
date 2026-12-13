@@ -428,7 +428,8 @@ rule the registry marks `supported` that has a switch (75 today with every value
 inventories 9, damage 6, the state step's functions 10, C1's readings 3, base readings 5, AL1's alias search 3,
 EF1's effects 14, PK1's perks 13, AL1's quest starts and globals 2) and the models they need with their pending and observed parts held (an
 answer that would rest on one stays undetermined); switches of pending rules beside it are refused, a situation's
-`item`, `av`, `level` and `perk` lines are not applied under it, and every output starts with `MEASURED` lines. With
+`item`, `av`, `level` and `perk` lines are not applied under it (since CF13, 2026-12-13, its `av` and `level` lines
+are: spec/play.md, The measured preset), and every output starts with `MEASURED` lines. With
 it the 537 s record keeps its 172 stages; a branch of a later quest's start changes because `IsInFaction` on the
 player is answered from the base's list. Next: the first window session with it on Windows (W1).
 

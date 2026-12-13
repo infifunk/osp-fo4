@@ -136,9 +136,10 @@ pub struct Given {
     /// `--perks` is among the switches (the perk model, `fo4_vm::perks`).
     pub perks: bool,
     /// `--measured` is among the switches (`fo4_vm::preset`): the models
-    /// are the preset's, and a line the run would hold only by a pending
-    /// rule (a count, a value, a level or a perk the caller sets) is not
-    /// applied.
+    /// are the preset's, and a line whose switch rests on a rule that is
+    /// pending or waiting (`preset::WAITING`) is not applied: today a count
+    /// or a perk the caller sets. A value or a level the caller sets is
+    /// applied once its rule is measured (`av_set_by_caller_v1`, CF13).
     pub measured: bool,
 }
 
@@ -181,7 +182,23 @@ const NO_STORE: &str = "the actor-value store needs the run's --player-base EDIT
 
 /// Why an `item`, `av`, `level` or `perk` line is not applied under the
 /// measured preset.
-const NO_MEASURED: &str = "the measured preset (--measured) turns no pending rule on, and what a caller sets rests on one (inventory_set_by_caller_v1, av_set_by_caller_v1, the caller's --set-perk)";
+const NO_MEASURED: &str = "the measured preset (--measured) turns no pending rule on, and what a caller sets here rests on one (inventory_set_by_caller_v1, the caller's --set-perk)";
+/// Why an `av` or `level` line is not applied under the measured preset
+/// while `av_set_by_caller_v1` is pending or waiting.
+const NO_MEASURED_AV: &str = "the measured preset (--measured) turns no pending or waiting rule on, and what a caller sets in the actor-value store rests on one (av_set_by_caller_v1)";
+
+/// Whether the measured preset takes the caller's `flag` beside it: a
+/// switch of the caller's values whose rules are all measured and none
+/// waiting (`fo4_vm::preset::caller_valued`). An `av` line sets a base
+/// itself, so what it sets does not rest on the AVIF default (which waits);
+/// an actor value no line sets and no record lists still does, and the
+/// store leaves it undetermined under the preset.
+fn measured_takes(flag: &str) -> bool {
+    fo4_vm::preset::ENTRIES
+        .iter()
+        .find(|e| e.flag == flag)
+        .is_some_and(fo4_vm::preset::caller_valued)
+}
 
 /// What a jump did with one directive.
 #[derive(Debug, Clone, PartialEq)]
@@ -528,10 +545,17 @@ impl Situation {
                     ]),
                     Directive::Cell(_) => Applied::Window("the window's start cell; headless, the start's space alone"),
                     Directive::Stage(q, n) => Applied::Forced(vec!["--then".into(), format!("{q}:{n}")]),
-                    Directive::Item(..) | Directive::Av(..) | Directive::Level(_) | Directive::Perk(_)
-                        if given.measured =>
-                    {
+                    Directive::Item(..) if given.measured && !measured_takes("--set-item-count") => {
                         Applied::NotApplied(NO_MEASURED)
+                    }
+                    Directive::Perk(_) if given.measured && !measured_takes("--set-perk") => {
+                        Applied::NotApplied(NO_MEASURED)
+                    }
+                    Directive::Av(..) if given.measured && !measured_takes("--set-actor-value") => {
+                        Applied::NotApplied(NO_MEASURED_AV)
+                    }
+                    Directive::Level(_) if given.measured && !measured_takes("--player-level") => {
+                        Applied::NotApplied(NO_MEASURED_AV)
                     }
                     Directive::Item(..) if !given.inventories() => Applied::NotApplied(NO_BASE),
                     Directive::Av(..) | Directive::Level(_) if !given.actor_values() => {
@@ -818,6 +842,12 @@ mod tests {
 
     #[test]
     fn under_the_measured_preset_no_line_turns_a_pending_rule_on() {
+        // CF13 measured what a caller sets in the actor-value store; the
+        // inventory count and the perk stay pending.
+        assert!(measured_takes("--player-level"));
+        assert!(measured_takes("--set-actor-value"));
+        assert!(!measured_takes("--set-item-count"));
+        assert!(!measured_takes("--set-perk"));
         let s = Situation::parse("room.situation", FILE).unwrap();
         let mut sw = store_switches();
         sw.push("--perks".into());
@@ -827,25 +857,34 @@ mod tests {
         assert!(s.models(given).is_empty());
         let lines = s.jump_lines(given);
         assert!(!lines.iter().any(|l| l.starts_with("JUMP model: ")));
-        assert!(!lines.iter().any(|l| l.starts_with("JUMP applied: ")));
-        for l in [
-            "item player test.esm:00000B01 3",
-            "level 5",
-            "perk test.esm:00000F01",
-        ] {
+        // Applied: only the av and level lines (below).
+        assert_eq!(
+            lines
+                .iter()
+                .filter(|l| l.starts_with("JUMP applied: "))
+                .count(),
+            2
+        );
+        for l in ["item player test.esm:00000B01 3", "perk test.esm:00000F01"] {
             assert!(
                 lines.contains(&format!("JUMP not applied: {l} ({NO_MEASURED})")),
                 "{l}"
             );
         }
+        for l in ["level 5", "av player "] {
+            assert!(
+                lines
+                    .iter()
+                    .any(|x| x.starts_with(&format!("JUMP applied: {l}"))),
+                "{l}"
+            );
+        }
         let out = s.expand(sw.clone(), &scratch("measured")).unwrap();
-        for x in [
-            "--set-item-count",
-            "--set-actor-value",
-            "--player-level",
-            "--set-perk",
-        ] {
+        for x in ["--set-item-count", "--set-perk"] {
             assert!(!out.iter().any(|y| y == x), "{x}");
+        }
+        for x in ["--set-actor-value", "--player-level"] {
+            assert!(out.iter().any(|y| y == x), "{x}");
         }
         assert_eq!(out.iter().filter(|x| *x == "--inventories").count(), 0);
         // Since PK1 the preset accepts the caller's `--perks` beside it (its
@@ -855,6 +894,10 @@ mod tests {
             .unwrap()
             .unwrap();
         assert!(m.rules_on.iter().all(|(_, r)| fo4_vm::preset::supported(r)));
+        // The AVIF default waits: the store keeps holding what rests on it
+        // (an actor value no line sets and no record lists).
+        assert!(m.held.holds(fo4_vm::rules::AV_BASE_AVIF_DEFAULT));
+        assert!(!m.held.holds(fo4_vm::rules::AV_SET_BY_CALLER));
         let mut run = out;
         run.extend([
             "--set-perk".into(),

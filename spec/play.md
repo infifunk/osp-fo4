@@ -4531,9 +4531,15 @@ edit, and a file of switches would be a hand list that drifts.
   rule on, each switch left off; in a track file and the timeline as `# ` comments), as a jump's start with `JUMP`
   lines; the census lists each switch on, each rule on and each rule held. The window prints a `play: measured
   preset: ...` line first and its title starts `MEASURED preset: N measured rules on, M pending held`.
-- **With a situation.** A jump never turns a pending rule on through the preset: with `--measured` among the
-  run's switches a situation's `item`, `av`, `level` and `perk` lines are `not applied` (what the caller sets
-  rests on pending rules), and the jump adds no model switch. `play.ps1 -Measured [-MeasuredLocal FILE]` adds
+- **With a situation.** A jump never turns a pending or waiting rule on through the preset: with `--measured`
+  among the run's switches a situation's `item` and `perk` lines are `not applied` (what the caller sets rests on
+  pending rules, `inventory_set_by_caller_v1` and the caller's `--set-perk`), and the jump adds no model switch. Its
+  `av` and `level` lines are applied (`--set-actor-value`, `--player-level`) since CF13 measured what they rest on
+  (`av_set_by_caller_v1`, 2026-12-13), when the run gives the store's `--player-base` and six roles (the preset then
+  turns `--actor-values` on itself); without them they are `not applied`, as without the preset. An `av` line sets
+  the base itself, so the value it sets does not rest on the AVIF default (`av_base_avif_default_v1`, in
+  `preset::WAITING`); an actor value no line sets and no record lists still rests on it and stays undetermined.
+  A line whose rule is pending or waiting stays `not applied` (`fo4_play::situation`, `measured_takes`). `play.ps1 -Measured [-MeasuredLocal FILE]` adds
   `--measured` (and the caller's lines) to the session's run switches, so `replay.ps1` replays it the same way.
   `apps/fo4-view/presets/measured-w1.situation` names no game record: the run starts at the local file's opening.
 - **Without it** nothing changes: the 537 s record's replay is byte for byte the same apart from the timing lines.
