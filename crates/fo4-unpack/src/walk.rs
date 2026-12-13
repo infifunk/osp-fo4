@@ -549,6 +549,7 @@ pub fn walk(
                 right: 0.0,
                 heading,
                 run: args.run,
+                sneak: false,
             };
             let st = ch.tick(world, input);
             record(&st, Some(li), &mut steps);

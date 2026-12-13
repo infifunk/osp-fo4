@@ -5,7 +5,9 @@
 //! Seconds never go back. Commands:
 //!
 //! - `forward`, `back`, `left`, `right`, `run` with `on` or `off`: a key held
-//!   down or let go (`left` and `right` strafe);
+//!   down or let go (`left` and `right` strafe); `sneak on` or `off`: the
+//!   sneak key toggled (only a walker with sneaking, the measured preset's,
+//!   moves and looks any differently: `fo4_walk::Params::sneak`);
 //! - `face DEGREES`: the heading, degrees from +X towards +Y (the mouse
 //!   turned to it); `turn DEGREES`: the heading changed by that much;
 //! - `pitch DEGREES`: the eye's angle above the horizontal (up positive);
@@ -29,6 +31,7 @@ pub enum Key {
     Left,
     Right,
     Run,
+    Sneak,
 }
 
 /// One command.
@@ -66,6 +69,7 @@ impl fmt::Display for Command {
                     Key::Left => "left",
                     Key::Right => "right",
                     Key::Run => "run",
+                    Key::Sneak => "sneak",
                 };
                 write!(f, "{k} {}", on(*b))
             }
@@ -147,12 +151,13 @@ impl Script {
                 continue;
             }
             let command = match w.get(1).copied() {
-                Some(k @ ("forward" | "back" | "left" | "right" | "run")) => {
+                Some(k @ ("forward" | "back" | "left" | "right" | "run" | "sneak")) => {
                     let key = match k {
                         "forward" => Key::Forward,
                         "back" => Key::Back,
                         "left" => Key::Left,
                         "right" => Key::Right,
+                        "sneak" => Key::Sneak,
                         _ => Key::Run,
                     };
                     let on = match value(2)? {
@@ -174,7 +179,7 @@ impl Script {
                 Some("toward") => Command::Toward(num(value(2)?)?, num(value(3)?)?),
                 Some("activate") => Command::Activate,
                 Some("end") => Command::End,
-                _ => return Err(bad("expected SECONDS forward|back|left|right|run on|off, face|turn|pitch DEGREES, toward X Y, activate, end or closed")),
+                _ => return Err(bad("expected SECONDS forward|back|left|right|run|sneak on|off, face|turn|pitch DEGREES, toward X Y, activate, end or closed")),
             };
             let extra = match command {
                 Command::Toward(..) => 4,
@@ -205,6 +210,8 @@ pub struct Controls {
     pub left: bool,
     pub right: bool,
     pub run: bool,
+    /// The sneak key toggled on.
+    pub sneak: bool,
     /// Degrees from +X towards +Y.
     pub heading: f64,
     /// Degrees above the horizontal.
@@ -227,6 +234,7 @@ impl Controls {
                 Key::Left => self.left = on,
                 Key::Right => self.right = on,
                 Key::Run => self.run = on,
+                Key::Sneak => self.sneak = on,
             },
             Command::Face(d) => {
                 self.heading = d;
@@ -253,6 +261,7 @@ impl Controls {
             right: axis(self.right, self.left),
             heading: self.heading.to_radians(),
             run: self.run,
+            sneak: self.sneak,
         }
     }
     /// Ends a walk to a point: its forward key is let go.

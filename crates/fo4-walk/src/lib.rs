@@ -54,6 +54,15 @@ pub mod rules {
     pub const RUN_SPEED_MEASURED: &str = "walk_speed_run_movt_m1_v1";
     /// The measured eye height, in place of [`EYE_HEIGHT`].
     pub const EYE_HEIGHT_MEASURED: &str = "walk_eye_height_m1_v1";
+    /// Sneaking (CF3, confirmed by CF5): the sneaking record's walk and run
+    /// words and the eye over the root while sneaking, taken under the
+    /// measured preset as [`crate::Params::sneak`]. No placeholder stands
+    /// in for it: without it the controller has no sneaking.
+    pub const SNEAK_MEASURED: &str = "walk_sneak_speed_cf3_v1";
+    /// Two movement keys at one key's speed (CF3, confirmed by CF5): the
+    /// controller's combined input is normalised, with or without the
+    /// preset ([`crate::controller::Input`]).
+    pub const DIAGONAL_MEASURED: &str = "walk_diagonal_one_key_speed_cf3_v1";
     /// Each measured rule with the placeholder rule it stands in for.
     pub const MEASURED: [(&str, &str); 3] = [
         (WALK_SPEED_MEASURED, WALK_SPEED),
@@ -99,6 +108,21 @@ pub struct Params {
     /// In the air the horizontal velocity keeps its value from the last
     /// grounded tick (`walk_no_air_control_v1`); `false` lets input steer.
     pub no_air_control: bool,
+    /// Sneaking (`walk_sneak_speed_cf3_v1`), only where the registry marks it
+    /// supported and the measured preset asks ([`Params::measured`]); `None`:
+    /// no sneaking, the input's sneak is ignored.
+    pub sneak: Option<Sneak>,
+}
+
+/// The speeds and eye height while sneaking (the sneak key toggled on).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct Sneak {
+    /// Units per second walking (after a Caps Lock tap) while sneaking.
+    pub walk_speed: f64,
+    /// Units per second running while sneaking.
+    pub run_speed: f64,
+    /// Camera height above the feet at rest while sneaking.
+    pub eye_height: f64,
 }
 
 /// Where a parameter value comes from.
@@ -128,6 +152,7 @@ impl Params {
         walk_speed: 100.0,
         run_speed: 350.0,
         no_air_control: true,
+        sneak: None,
     };
 
     /// The measured walk speed (`walk_speed_walk_movt_m1_v1`): the walk
@@ -140,10 +165,19 @@ impl Params {
     /// The measured eye height over the root at rest
     /// (`walk_eye_height_m1_v1`; CF3: 120.485835 to 120.485942).
     pub const MEASURED_EYE_HEIGHT: f64 = 120.485_94;
+    /// Sneaking (`walk_sneak_speed_cf3_v1`): the sneaking movement-type
+    /// record's walk and run words, 90 and 205 (CF5: 89.91 and 204.87 pooled
+    /// over the four keys), and the eye 80.48597 over the root (CF5: three
+    /// dumps at 80.485967 to 80.485971).
+    pub const MEASURED_SNEAK: Sneak = Sneak {
+        walk_speed: 90.0,
+        run_speed: 205.0,
+        eye_height: 80.485_97,
+    };
 
     /// These parameters with the measured value of each field whose
     /// measured rule ([`rules::MEASURED`]) `status` marks supported: the
-    /// walk and run speeds and the eye height. Gravity and every other
+    /// walk and run speeds, the eye height and sneaking. Gravity and every other
     /// field are kept. Taken under the measured preset only (`--measured`,
     /// `fo4_play::options::Play::measured`); the default is unchanged.
     pub fn measured(self, status: impl Fn(&str) -> Option<Status>) -> Self {
@@ -157,6 +191,9 @@ impl Params {
         }
         if on(rules::EYE_HEIGHT_MEASURED) {
             p.eye_height = Self::MEASURED_EYE_HEIGHT;
+        }
+        if on(rules::SNEAK_MEASURED) {
+            p.sneak = Some(Self::MEASURED_SNEAK);
         }
         p
     }
@@ -201,7 +238,22 @@ impl Params {
             p.run_speed,
         );
         let flag = |x: bool| f64::from(u8::from(x));
-        vec![
+        let sneak_origin = |v: Sneak| {
+            if v == Self::MEASURED_SNEAK {
+                Origin::Measured
+            } else {
+                Origin::Caller
+            }
+        };
+        let sneak = self.sneak.map(|v| {
+            [
+                ("sneak_walk_speed", v.walk_speed),
+                ("sneak_run_speed", v.run_speed),
+                ("sneak_eye_height", v.eye_height),
+            ]
+            .map(|(n, x)| (n, rules::SNEAK_MEASURED, x, sneak_origin(v)))
+        });
+        let mut rows = vec![
             (
                 "radius",
                 rules::CAPSULE_RADIUS,
@@ -241,7 +293,9 @@ impl Params {
                 flag(self.no_air_control),
                 origin(flag(self.no_air_control), flag(p.no_air_control)),
             ),
-        ]
+        ];
+        rows.extend(sneak.into_iter().flatten());
+        rows
     }
 
     /// Refuses values the controller cannot run with.
@@ -288,6 +342,19 @@ impl Params {
         }
         if !(self.gravity.is_finite() && self.gravity >= 0.0) {
             return bad("gravity >= 0", self.gravity);
+        }
+        if let Some(v) = self.sneak {
+            for (what, x) in [
+                ("sneak walk_speed > 0", v.walk_speed),
+                ("sneak run_speed > 0", v.run_speed),
+            ] {
+                if !(x.is_finite() && x > 0.0) {
+                    return bad(what, x);
+                }
+            }
+            if !(v.eye_height.is_finite() && v.eye_height >= 0.0 && v.eye_height <= self.height) {
+                return bad("0 <= sneak eye_height <= height", v.eye_height);
+            }
         }
         Ok(())
     }

@@ -106,6 +106,7 @@ impl Steer {
                 right: 0.0,
                 heading: dy.atan2(dx),
                 run: true,
+                sneak: false,
             });
         }
     }

@@ -423,6 +423,7 @@ fn the_trace_is_deterministic() {
                 right: if k % 97 < 30 { 0.5 } else { 0.0 },
                 heading: 0.002 * f64::from(k),
                 run: k % 150 > 100,
+                sneak: false,
             };
             out.push(c.tick(&w, input));
         }
@@ -838,6 +839,7 @@ fn a_set_of_one_world_walks_exactly_as_the_world() {
             right: if k % 97 < 30 { 0.5 } else { 0.0 },
             heading: 0.002 * f64::from(k),
             run: k % 150 > 100,
+            sneak: false,
         })
         .collect();
     let mut a = character([0.0, 0.0, 30.0]);
@@ -1770,6 +1772,7 @@ fn frames_of_any_length_give_whole_steps() {
         right: 0.25,
         heading: 30.0,
         run: false,
+        sneak: false,
     };
     let walk = |fps: f64| {
         let mut ch = Character::new(P, Settings::DEFAULT, [0.0, 0.0, 0.0]).unwrap();
@@ -1820,6 +1823,7 @@ fn confirm_batch_3_directions_diagonal_eye_and_drop_fixed_before_the_run() {
                 right,
                 heading: 0.3,
                 run: run_key,
+                sneak: false,
             };
             run(&mut c, &w, input, 120);
             let moved = (c.feet[0] - start[0]).hypot(c.feet[1] - start[1]);
@@ -1859,15 +1863,17 @@ fn measured_params_take_the_supported_rows_only() {
     assert_eq!(m.eye_height, 120.485_94);
     assert_eq!(m.walk_speed, f64::from(92.55_f32));
     assert_eq!(m.run_speed, f64::from(372.98_f32));
+    assert_eq!(m.sneak, Some(Params::MEASURED_SNEAK));
     assert_eq!(
         Params {
             walk_speed: P.walk_speed,
             run_speed: P.run_speed,
             eye_height: P.eye_height,
+            sneak: P.sneak,
             ..m
         },
         P,
-        "only the three fields change"
+        "only the four fields change"
     );
     m.validate().unwrap();
     let rows = m.provenance();
@@ -1907,4 +1913,83 @@ fn measured_params_take_the_supported_rows_only() {
         c.provenance()[6],
         ("walk_speed", rules::WALK_SPEED, 300.0, Origin::Caller)
     );
+}
+
+/// Sneaking (`walk_sneak_speed_cf3_v1`, confirmed by CF5) under the measured
+/// parameters: the sneak input moves at the sneaking words, 205 running and
+/// 90 walking, in the four keys and with two keys together at one key's speed
+/// (`walk_diagonal_one_key_speed_cf3_v1`), and the eye sits 80.48597 above
+/// the feet while sneaking, back to the standing eye when it ends. Without
+/// sneaking in the parameters (the default) the sneak input changes nothing.
+#[test]
+fn measured_sneaking_moves_at_the_sneaking_words_and_lowers_the_eye() {
+    let m = P.measured(hypotheses::status);
+    let s = m.sneak.unwrap();
+    assert_eq!(
+        (s.walk_speed, s.run_speed, s.eye_height),
+        (90.0, 205.0, 80.485_97)
+    );
+    assert_eq!(P.sneak, None);
+    let b = budget();
+    let mut w = World::new();
+    floor(&mut w, &b);
+    let dt = Settings::DEFAULT.tick;
+    for (params, sneaking) in [(m, true), (P, false)] {
+        for run_key in [false, true] {
+            let speed = match (sneaking, run_key) {
+                (true, true) => 205.0,
+                (true, false) => 90.0,
+                (false, true) => params.run_speed,
+                (false, false) => params.walk_speed,
+            };
+            for (forward, right) in [
+                (1.0, 0.0),
+                (-1.0, 0.0),
+                (0.0, 1.0),
+                (0.0, -1.0),
+                (1.0, -1.0),
+            ] {
+                let mut c = Character::new(params, Settings::DEFAULT, [0.0, 0.0, 0.0]).unwrap();
+                c.settle(&w, 600);
+                let start = c.feet;
+                let input = Input {
+                    forward,
+                    right,
+                    heading: 0.3,
+                    run: run_key,
+                    sneak: true,
+                };
+                run(&mut c, &w, input, 120);
+                let moved = (c.feet[0] - start[0]).hypot(c.feet[1] - start[1]);
+                assert!(
+                    near(moved, speed * 120.0 * dt, 1e-6),
+                    "sneaking {sneaking} run {run_key} keys ({forward}, {right}): {moved}"
+                );
+                let eye = if sneaking {
+                    80.485_97
+                } else {
+                    params.eye_height
+                };
+                assert!(near(c.eye()[2] - c.feet[2], eye, 1e-9));
+                c.tick(&w, Input::default());
+                assert!(near(c.eye()[2] - c.feet[2], params.eye_height, 1e-9));
+            }
+        }
+    }
+    let bad = Params {
+        sneak: Some(Sneak {
+            run_speed: 0.0,
+            ..Params::MEASURED_SNEAK
+        }),
+        ..m
+    };
+    assert!(bad.validate().is_err());
+    let rows = m.provenance();
+    assert_eq!(rows.len(), rules::PARAMS.len() + 3);
+    assert!(rows.contains(&(
+        "sneak_run_speed",
+        rules::SNEAK_MEASURED,
+        205.0,
+        Origin::Measured
+    )));
 }

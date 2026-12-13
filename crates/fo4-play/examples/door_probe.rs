@@ -165,6 +165,7 @@ fn walk(
         right: 0.0,
         heading,
         run: false,
+        sneak: false,
     };
     let side = |p: [f64; 3]| (p[0] - mid[0]) * n[0] + (p[1] - mid[1]) * n[1];
     let mut least = side(c.feet) * sign;

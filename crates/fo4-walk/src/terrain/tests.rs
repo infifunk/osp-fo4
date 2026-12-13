@@ -258,6 +258,7 @@ fn terrain_and_collision_carry_the_walker_together() {
                 right: 0.0,
                 heading: 0.0,
                 run: true,
+                sneak: false,
             },
         );
         assert!(st.grounded, "{st:?}");

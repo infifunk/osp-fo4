@@ -161,6 +161,7 @@ impl Run<'_> {
                     right: 0.0,
                     heading: self.heading,
                     run: true,
+                    sneak: false,
                 },
             );
             self.view.recover(&self.space, tick);
