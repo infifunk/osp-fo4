@@ -2117,13 +2117,11 @@ mod tests {
         }
         for (s, r) in &rows {
             assert!(switches.contains(s), "{s}: on the page, not in the preset");
-            assert!(
-                matches!(status.get(r), Some(&("pending" | "convention"))),
-                "{r}"
-            );
+            let st = status.get(r).copied().unwrap_or("");
+            assert!(fo4_scene::hypotheses::pending_or_convention(r, st), "{r}");
             assert!(
                 page.lines()
-                    .any(|l| l.starts_with(&format!("| `{s}` | `{r}` | pending |"))),
+                    .any(|l| l.starts_with(&format!("| `{s}` | `{r}` | {st} |"))),
                 "{s} {r}"
             );
         }

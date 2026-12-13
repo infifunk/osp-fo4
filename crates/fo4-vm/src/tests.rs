@@ -1152,7 +1152,7 @@ fn every_rule_the_interpreter_names_is_registered_pending() {
     // pending list: the code treats it as pending.
     for r in rules::ALL {
         assert!(
-            matches!(rules::status(r), Some("pending" | "convention")),
+            rules::status(r).is_some_and(|s| fo4_scene::hypotheses::pending_or_convention(r, s)),
             "{r}"
         );
     }

@@ -644,8 +644,14 @@ mod tests {
             assert_eq!(rows.len(), 1, "{rule} registered once");
             let cols: Vec<&str> = rows[0].split('\t').collect();
             assert_eq!(cols.len(), 7, "{rule}");
-            assert_eq!(cols[5], "pending", "{rule}");
-            assert!(index.contains(&format!("| `{rule}` | pending |")), "{rule}");
+            assert!(
+                fo4_scene::hypotheses::pending_or_convention(rule, cols[5]),
+                "{rule}"
+            );
+            assert!(
+                index.contains(&format!("| `{rule}` | {} |", cols[5])),
+                "{rule}"
+            );
         }
     }
 

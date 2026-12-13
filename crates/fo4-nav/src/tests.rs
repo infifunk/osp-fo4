@@ -567,6 +567,9 @@ fn every_rule_is_registered_pending_with_seven_columns() {
             .unwrap_or_else(|| panic!("{rule} not registered"));
         let cols: Vec<&str> = row.split('\t').collect();
         assert_eq!(cols.len(), 7, "{rule}");
-        assert!(matches!(cols[5], "pending" | "convention"), "{rule}");
+        assert!(
+            fo4_scene::hypotheses::pending_or_convention(rule, cols[5]),
+            "{rule}"
+        );
     }
 }

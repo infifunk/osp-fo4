@@ -550,7 +550,10 @@ fn every_rule_of_the_chain_step_is_registered_pending() {
         rules::LOCATION_IS_CHILD_PARENT,
         rules::TIMER_BUDGET_PER_TIMER,
     ] {
-        assert_eq!(rules::status(r), Some("pending"), "{r}");
+        assert!(
+            rules::status(r).is_some_and(|s| fo4_scene::hypotheses::pending_or_convention(r, s)),
+            "{r}"
+        );
         assert!(rules::ALL.contains(&r), "{r}");
     }
 }

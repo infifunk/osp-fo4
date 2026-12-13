@@ -532,6 +532,50 @@ pub enum Status {
     Supported,
     Refuted,
 }
+/// The rules the registry marks `convention` (2026-12-13): a choice of ours,
+/// not a behaviour of the game. The code reads them as pending; tests that
+/// keep a rule pending accept `convention` only for these (a test below
+/// keeps the list equal to the registry's rows).
+pub const CONVENTION: [&str; 31] = [
+    "caller_action_after_keeps_offset_v1",
+    "caller_actor_move_after_v1",
+    "cond_fn_391_first_person_placeholder_v1",
+    "cond_fn_45_detection_placeholder_v1",
+    "effect_blend_after_opaque_back_to_front_v1",
+    "effect_colour_clamped_before_blend_v1",
+    "effect_environment_left_out_v1",
+    "effect_soft_lighting_left_out_v1",
+    "inventory_leveled_draw_seeded_v1",
+    "nav_path_search_v1",
+    "play_door_gap_aside_v1",
+    "play_door_gap_bearing_v1",
+    "play_door_gap_keyed_v1",
+    "play_door_gap_open_leaf_v1",
+    "play_door_shut_open_said_v1",
+    "play_drop_literal_walk_v1",
+    "play_hold_answered_before_cue_v1",
+    "play_long_leg_bearing_v1",
+    "play_narrow_after_turn_leg_v1",
+    "play_platform_shapes_left_out_v1",
+    "play_turn_passed_cut_v1",
+    "play_way_changed_said_v1",
+    "quest_state_isolated_v1",
+    "setter_event_entry_v1",
+    "setter_outer_call_entry_v1",
+    "setter_static_scan_v1",
+    "vm_global_runtime_value_undetermined_v1",
+    "vm_timer_budget_per_timer_v1",
+    "walk_eye_height_v1",
+    "walk_speed_run_v1",
+    "walk_speed_walk_v1",
+];
+
+/// Whether `status` is what a rule kept pending may read: `pending`, or
+/// `convention` for a rule of [`CONVENTION`].
+pub fn pending_or_convention(rule: &str, status: &str) -> bool {
+    status == "pending" || (status == "convention" && CONVENTION.contains(&rule))
+}
+
 pub fn status(name: &str) -> Option<Status> {
     statuses().get(name).copied()
 }
@@ -1135,6 +1179,18 @@ mod tests {
             seen.insert(status);
         }
         assert_eq!(seen.len(), 5);
+    }
+    #[test]
+    fn the_convention_list_is_the_registrys() {
+        let rows: std::collections::BTreeSet<&str> = REGISTRY
+            .lines()
+            .filter(|row| row.split('\t').nth(5) == Some("convention"))
+            .filter_map(|row| row.split('\t').next())
+            .collect();
+        let list: std::collections::BTreeSet<&str> = CONVENTION.into_iter().collect();
+        assert_eq!(rows, list);
+        assert!(pending_or_convention(CONVENTION[0], "convention"));
+        assert!(!pending_or_convention("no_such_rule_v1", "convention"));
     }
     #[test]
     fn the_spec_index_lists_every_registered_rule_with_its_status() {

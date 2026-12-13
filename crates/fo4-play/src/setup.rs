@@ -903,7 +903,10 @@ mod tests {
         for (w, kind, _) in ID_FREE {
             if let Kind::Reading(rule) = kind {
                 assert!(
-                    matches!(status.get(rule), Some(&"pending" | &"supported")),
+                    matches!(status.get(rule), Some(&"supported"))
+                        || status
+                            .get(rule)
+                            .is_some_and(|s| fo4_scene::hypotheses::pending_or_convention(rule, s)),
                     "{} names {rule}",
                     w[0]
                 );

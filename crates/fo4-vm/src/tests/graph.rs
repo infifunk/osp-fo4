@@ -185,7 +185,10 @@ fn the_setter_table_follows_a_fragments_call_into_a_quest_function_only_under_it
 #[test]
 fn every_rule_of_the_step_is_registered_pending() {
     for r in [rules::SCENE_RECHECK_VARIABLE, rules::SETTER_OUTER_CALL] {
-        assert_eq!(rules::status(r), Some("pending"), "{r}");
+        assert!(
+            rules::status(r).is_some_and(|s| fo4_scene::hypotheses::pending_or_convention(r, s)),
+            "{r}"
+        );
         assert!(rules::ALL.contains(&r), "{r}");
     }
 }
