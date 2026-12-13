@@ -169,7 +169,7 @@ pub const XESP_BIT1: &str = "xesp_flag_bit1_not_presence_v1";
 pub const XESP_PROPAGATES: &str = "xesp_script_change_propagates_v1";
 
 /// Every rule above.
-pub const ALL: [&str; 278] = [
+pub const ALL: [&str; 270] = [
     ARITHMETIC,
     COMPARE,
     NOT_COPY_CAST,
@@ -193,10 +193,8 @@ pub const ALL: [&str; 278] = [
     DATA_STATE,
     LINKED_REF,
     LINKED_REF_CHAIN,
-    IS_DISABLED,
     BASE_OBJECT,
     FORM_FROM_FILE,
-    GLOBAL_VALUE,
     FORM_LIST,
     SIGNATURE_TYPE,
     ATTACH,
@@ -239,10 +237,6 @@ pub const ALL: [&str; 278] = [
     SM_TREE_WALK,
     SM_QUEST_START,
     SM_SCRIPT_EVENT,
-    IS_DISABLED_CHAIN,
-    XESP_FOLLOWS,
-    XESP_INITIAL,
-    XESP_OPPOSITE,
     XESP_BIT1,
     XESP_PROPAGATES,
     FRAGMENT_BLOCKS,
@@ -285,8 +279,6 @@ pub const ALL: [&str; 278] = [
     WORLD_TRIGGER_ORDER,
     WORLD_DISTANCE_EVENTS,
     WORLD_DISTANCE_ONCE,
-    WORLD_PLACED_POSITION,
-    WORLD_POSITION_NATIVES,
     WORLD_CELL_NATIVES,
     WORLD_LOCATION_NATIVE,
     ALIAS_UNIQUE_ACTOR,
@@ -464,7 +456,8 @@ pub const ALL: [&str; 278] = [
 /// more and CF4 two more (DM1's dead-at-start flag, EF1's addiction odds).
 /// CF2 refuted IT1's sums of a container never opened
 /// (`inventory_unopened_container_sums_it1_v1`), which left this list.
-pub const MEASURED: [&str; 83] = [
+/// CF7 confirmed eight of the interpreter's own pending rules (`MEASURED_CF7`).
+pub const MEASURED: [&str; 91] = [
     AV_PLAYER_HEALTH_E1,
     AV_PLAYER_ACTION_POINTS_E1,
     AV_PLAYER_CARRY_WEIGHT_E1,
@@ -548,6 +541,14 @@ pub const MEASURED: [&str; 83] = [
     PERK_ENTRY_ORDER_DESCENDING_PK1,
     PERK_DAMAGE_TAKEN_BEFORE_RESISTANCE_PK1,
     AV_LEVEL_RELATIVE_FLOOR,
+    IS_DISABLED,
+    GLOBAL_VALUE,
+    IS_DISABLED_CHAIN,
+    XESP_FOLLOWS,
+    XESP_INITIAL,
+    XESP_OPPOSITE,
+    WORLD_PLACED_POSITION,
+    WORLD_POSITION_NATIVES,
 ];
 
 /// The rules of [`MEASURED`] that PK1 measured
@@ -681,6 +682,24 @@ pub const MEASURED_C1: [&str; 17] = [
 /// commit 263d65e, predictions fixed before the run). CF1 also confirmed
 /// rules of C1, AV1 and DM1, which stay in their lists.
 pub const MEASURED_CF1: [&str; 1] = [AV_LEVEL_RELATIVE_FLOOR];
+
+/// The rules of [`MEASURED`] that CF7 confirmed
+/// (results/cf7-windows-2026-12-13.json of the measuring repository at
+/// commit 4b2b854, predictions fixed before the run), each within the cases
+/// it read (`spec/hypotheses.tsv` names them): the initial-disabled flag,
+/// the enable-parent chain at the start, a global's stored value and a
+/// placed reference's stored position. Its own-flag reading read no child
+/// that carries the flag; `XESP_CHILD_FLAG_IGNORED` stays pending.
+pub const MEASURED_CF7: [&str; 8] = [
+    IS_DISABLED,
+    GLOBAL_VALUE,
+    IS_DISABLED_CHAIN,
+    XESP_FOLLOWS,
+    XESP_INITIAL,
+    XESP_OPPOSITE,
+    WORLD_PLACED_POSITION,
+    WORLD_POSITION_NATIVES,
+];
 
 /// The rules of [`MEASURED`] that AV1 measured.
 pub const MEASURED_AV1: [&str; 4] = [

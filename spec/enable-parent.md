@@ -74,10 +74,14 @@ not settled).
 `Loader::instance` reads the chain of every placed REFR with an XESP and
 raises the blockers above in place of the one `RuntimeEnableParent` blocker
 of before; `Instance::enable` keeps the chain and its start state
-(`Presence`). The placement is ready only at the hypotheses level (every
-rule pending); the draw build and the collision placement then leave out an
-instance whose chain says disabled (`DisabledThroughEnableParent`), after
-the readiness check, so nothing changes without `--under-hypotheses`.
+(`Presence`). The placement is ready at the level its chain's rules allow:
+since CF7 (results/cf7-windows-2026-12-13.json, 29 children at depth 1
+read through IsDisabled) the following, start state and bit 0 rules are
+supported, so a chain that needs only them is ready at the measured level;
+bit 1 is pending and keeps a chain that uses it under hypotheses. The draw
+build and the collision placement then leave out an instance whose chain
+says disabled (`DisabledThroughEnableParent`), after the readiness check.
+The coverage counts below were taken while every rule was pending.
 Placed actors (ACHR) get the same blockers and `Actor::enable`; an actor
 whose chain says disabled is not drawn. References that carry the flag
 0x800 stay in `Scene::disabled`, as before, whatever their chain says.

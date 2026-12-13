@@ -552,13 +552,17 @@ fn every_rule_of_the_step_is_registered_pending() {
         rules::WORLD_TRIGGER_ORDER,
         rules::WORLD_DISTANCE_EVENTS,
         rules::WORLD_DISTANCE_ONCE,
-        rules::WORLD_PLACED_POSITION,
-        rules::WORLD_POSITION_NATIVES,
         rules::WORLD_CELL_NATIVES,
         rules::WORLD_LOCATION_NATIVE,
     ] {
         assert_eq!(rules::status(r), Some("pending"), "{r}");
         assert!(rules::ALL.contains(&r), "{r}");
+    }
+    // CF7 confirmed the placed positions and the position natives on
+    // placed references.
+    for r in [rules::WORLD_PLACED_POSITION, rules::WORLD_POSITION_NATIVES] {
+        assert_eq!(rules::status(r), Some("supported"), "{r}");
+        assert!(rules::MEASURED_CF7.contains(&r), "{r}");
     }
 }
 

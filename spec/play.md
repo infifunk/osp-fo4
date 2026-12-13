@@ -4464,7 +4464,7 @@ edit, and a file of switches would be a hand list that drifts.
   inventory model and its readings, the damage model and its readings, the conditions state step's
   `--cond-fn-N`, C1's readings, the base readings of the run state, AL1's readings of the alias search, AL1's
   quest starts and globals), the rules it turns on and the switches it needs. A switch with a `supported` rule is
-  on, and so is every switch it needs, closed. With today's registry (99 `supported`, 10 `observed`) and every
+  on, and so is every switch it needs, closed. With today's registry (107 `supported`, 10 `observed`) and every
   value only the caller gives: 79 rules on, by model actor values 10, inventories 11, damage 7, conditions state
   step 10, C1 readings 3, base readings 5, alias search 3, effects 15, perks 13, quest starts and globals 2; 32
   pending, observed or refuted rules held; 72 switches on (80 rules and 74 switches before 12 rules moved to

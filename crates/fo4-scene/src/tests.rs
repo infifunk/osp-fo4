@@ -1489,7 +1489,7 @@ fn placed_lights_expose_data_and_keep_unknown_type_and_modifiers() {
 
 #[test]
 fn enable_parent_chains_decide_presence_only_under_their_rules() {
-    use crate::hypotheses::{ENABLE_FOLLOWS, ENABLE_INITIAL, ENABLE_OPPOSITE};
+    use crate::hypotheses::{status, Status, ENABLE_FOLLOWS, ENABLE_INITIAL, ENABLE_OPPOSITE};
     let xesp = |rf: &[u8], parent: u32, flags: u8| {
         let mut v = rf.to_vec();
         let mut d = parent.to_le_bytes().to_vec();
@@ -1544,10 +1544,18 @@ fn enable_parent_chains_decide_presence_only_under_their_rules() {
     assert_eq!(start(0x816), None);
     assert!(get(0x813).disabled_by_enable_parent());
     assert!(!get(0x812).disabled_by_enable_parent());
-    // Ready only under hypotheses, with each part's rule.
+    // Ready with each part's rule; at the measured level exactly when every
+    // rule it rests on is supported (the three, since CF7).
     let child = get(0x814);
+    let supported = |r: &&str| status(r) == Some(Status::Supported);
     assert!(child.state.ready_at(RuleLevel::Hypotheses));
-    assert!(!child.state.ready_at(RuleLevel::Measured));
+    for rule in [ENABLE_FOLLOWS, ENABLE_INITIAL, ENABLE_OPPOSITE] {
+        assert!(supported(&rule), "{rule}");
+    }
+    assert_eq!(
+        child.state.ready_at(RuleLevel::Measured),
+        child.state.hypotheses().iter().all(supported)
+    );
     for rule in [ENABLE_FOLLOWS, ENABLE_INITIAL, ENABLE_OPPOSITE] {
         assert!(child.state.hypotheses().contains(&rule), "{rule}");
         assert!(child.collision.hypotheses().contains(&rule), "{rule}");

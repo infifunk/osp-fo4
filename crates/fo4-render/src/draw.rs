@@ -3407,8 +3407,8 @@ fn build_inner(
                     "a build time for a controller the game clock runs",
                 ));
             }
-            // Ready only at the hypotheses level when it has an XESP: the
-            // enable parent rules say whether it starts enabled.
+            // With an XESP the enable parent rules say whether it starts
+            // enabled, at the level their statuses allow.
             if i.disabled_by_enable_parent() {
                 return Err(error(
                     "DisabledThroughEnableParent",

@@ -410,8 +410,9 @@ pub fn key(k: &FormKey) -> String {
 /// What a line of the run's switches is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
-    /// A reading of the run, off by default in `quest_run`: a pending rule
-    /// of `spec/hypotheses.tsv`.
+    /// A reading of the run, off by default in `quest_run`: a rule of
+    /// `spec/hypotheses.tsv`, pending or supported within its recorded
+    /// scope.
     Reading(&'static str),
     /// An assumption of ours standing for what the running game decides.
     Assumption,
@@ -573,12 +574,15 @@ pub fn run_args(fn70: &[String]) -> String {
     let mut s = String::new();
     s.push_str("# opening.run.args: the opening's new-game switches (quest_run new-game), written by play_setup.\n");
     s.push_str("# One argument a line; lines starting with # are notes, which the window, play.ps1 and --args leave out.\n");
-    s.push_str("# Every line is ours: a reading of the run that is a pending rule (spec/hypotheses.tsv), an assumption\n");
-    s.push_str("# standing for what the running game decides, or a line a rule over this data gave. None of them is measured\n");
-    s.push_str("# game behaviour. What the data does not give is at the end and in MISSING.txt.\n");
+    s.push_str("# Every line is ours: a reading of the run named with its rule's status (spec/hypotheses.tsv), an assumption\n");
+    s.push_str("# standing for what the running game decides, or a line a rule over this data gave. Only a supported rule was\n");
+    s.push_str("# measured, within its recorded scope. What the data does not give is at the end and in MISSING.txt.\n");
     for (words, kind, what) in ID_FREE {
         match kind {
-            Kind::Reading(rule) => s.push_str(&format!("# reading, pending rule {rule}: {what}\n")),
+            Kind::Reading(rule) => {
+                let status = fo4_vm::rules::status(rule).unwrap_or("unregistered");
+                s.push_str(&format!("# reading, {status} rule {rule}: {what}\n"))
+            }
             Kind::Assumption => {
                 s.push_str(&format!("# assumption (ours, not the game's): {what}\n"))
             }
@@ -882,7 +886,7 @@ mod tests {
     }
 
     #[test]
-    fn every_rule_the_labels_name_is_pending_in_the_registry() {
+    fn every_rule_the_labels_name_is_pending_or_supported_in_the_registry() {
         let reg = std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../spec/hypotheses.tsv"
@@ -898,7 +902,13 @@ mod tests {
             .collect();
         for (w, kind, _) in ID_FREE {
             if let Kind::Reading(rule) = kind {
-                assert_eq!(status.get(rule), Some(&"pending"), "{} names {rule}", w[0]);
+                assert!(
+                    matches!(status.get(rule), Some(&"pending" | &"supported")),
+                    "{} names {rule}",
+                    w[0]
+                );
+                let label = format!("# reading, {} rule {rule}:", status[rule]);
+                assert!(run_args(&[]).contains(&label), "{label}");
             }
         }
     }

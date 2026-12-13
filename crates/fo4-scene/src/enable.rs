@@ -1,12 +1,15 @@
 //! Initial presence of a placed record that names an enable parent (XESP),
-//! under pending rules (`spec/enable-parent.md`, `spec/hypotheses.tsv`).
+//! under registered rules (`spec/enable-parent.md`, `spec/hypotheses.tsv`).
 //!
 //! The chain is read by [`fo4_plugin::enable::chain`]. Every rule a chain
 //! needs is raised as a `RuntimeEnableParent` blocker whose `found` text
 //! names the part ([`FOUND_FOLLOWS`] and the others), so that readiness,
 //! collision and the coverage census see each part apart; a chain the
-//! rules do not decide raises a text no rule covers. Nothing here changes
-//! what is drawn below the hypotheses level: every rule is pending.
+//! rules do not decide raises a text no rule covers. The following, start
+//! state and bit 0 rules are supported since CF7 (read through IsDisabled
+//! at depth 1), so a chain that needs only them is ready at the measured
+//! level; bit 1 is pending, and a chain that uses it stays under
+//! hypotheses.
 use crate::hypotheses;
 use fo4_core::{Budget, Error, Result, SourceSpan};
 use fo4_plugin::{

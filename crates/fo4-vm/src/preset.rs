@@ -772,10 +772,16 @@ pub const CALLER: [&str; 2] = ["--perk-entry-point", "--perk-entry-points-unname
 /// either: they are the walker's. CF4's two container readings, confirmed
 /// by CF5, have none: the inventory model does not answer by them
 /// (`inventory_unopened_container_counts_v1` and the start rule it rests on
-/// stay pending).
+/// stay pending). CF7's eight: the initial-disabled flag, the enable-parent
+/// chain and a global's stored value answer in every run already (the
+/// chain unless `--no-enable-chain`); the placed positions and position
+/// natives have switches of the run (`--placed-positions`,
+/// `--position-natives`, both with the caller's `--track`) that read more
+/// than CF7 read (the facing, GetDistance, GetAngleZ, the player), so the
+/// preset leaves them to the caller.
 /// A test fails when the registry gains a `supported` rule that is neither
 /// here nor in [`ENTRIES`].
-pub const NO_SWITCH: [&str; 20] = [
+pub const NO_SWITCH: [&str; 28] = [
     "modt_not_in_frame_v1",
     "editor_marker_hidden_v1",
     "refr_absent_xscl_identity_v1",
@@ -796,6 +802,14 @@ pub const NO_SWITCH: [&str; 20] = [
     "walk_sneak_speed_cf3_v1",
     "inventory_unopened_container_units_off_cf4_v1",
     "inventory_loaded_container_listing_sums_cf4_v1",
+    rules::IS_DISABLED,
+    rules::GLOBAL_VALUE,
+    rules::IS_DISABLED_CHAIN,
+    rules::XESP_FOLLOWS,
+    rules::XESP_INITIAL,
+    rules::XESP_OPPOSITE,
+    rules::WORLD_PLACED_POSITION,
+    rules::WORLD_POSITION_NATIVES,
 ];
 
 /// Whether the registry marks a rule measured (`supported`; an `observed`
@@ -1411,6 +1425,21 @@ mod tests {
             assert_eq!(rules::status(r), Some("pending"), "{r}");
             assert!(!m.rules_on.iter().any(|(_, x)| *x == r), "{r} is on");
         }
+    }
+
+    /// CF7 (2026-12-13 UTC) confirmed eight of the interpreter's pending
+    /// rules: none gets a switch of the preset (the first six answer in
+    /// every run; the positions' switches read more than CF7 read). Its
+    /// own-flag reading read no child that carries the flag: that rule
+    /// stays pending.
+    #[test]
+    fn the_preset_takes_cf7s_rules_without_a_switch() {
+        for r in rules::MEASURED_CF7 {
+            assert!(supported(r), "{r}");
+            assert!(NO_SWITCH.contains(&r), "{r}");
+            assert!(!ENTRIES.iter().any(|e| e.rules.contains(&r)), "{r}");
+        }
+        assert_eq!(rules::status(rules::XESP_CHILD_FLAG_IGNORED), Some("pending"));
     }
 
     #[test]
