@@ -51,8 +51,10 @@ pub struct Entry {
     pub local: &'static [&'static str],
     /// A reading of the run's state the caller's own switches commonly
     /// carry (the opening's run switches give `--player-base-object` and
-    /// `--keywords-records`): given by the caller it is the caller's, not
-    /// held, and given beside the preset it is not refused.
+    /// `--keywords-records`). Since CF15 it is treated as every other
+    /// entry: given beside the preset it is refused unless the preset
+    /// chooses it, and its rules that are not measured are held whoever
+    /// gave it.
     pub base: bool,
     /// The switch takes values (refused by its presence alone). The preset
     /// never turns it on, since its values are the caller's; once its rules
@@ -764,6 +766,641 @@ pub const PENDING_FAMILIES: [&str; 4] = ["--effect", "--perk-", "--perks", "--se
 /// (`perk_entry_point_roles_caller_v1`, measured by PK1 as the caller's).
 pub const CALLER: [&str; 2] = ["--perk-entry-point", "--perk-entry-points-unnamed-other"];
 
+/// What a switch of `quest_run` that [`ENTRIES`] does not list (as a switch
+/// or as a caller's value an entry needs) does, for the preset. Every
+/// switch the run accepts is in [`ENTRIES`], here, in [`PREFIXES`], in a
+/// family of [`PENDING_FAMILIES`] or in [`CALLER`]: a test walks the run's
+/// switches and fails for one with no declared status, and the preset
+/// refuses a switch it does not know.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    /// Turns these rules on: taken beside the preset only when every one is
+    /// measured (`supported`) and none waits ([`WAITING`]).
+    Reading(&'static [&'static str]),
+    /// Answers with measured rules and with more that no run read (named):
+    /// refused.
+    Wider(&'static [&'static str], &'static str),
+    /// Stands for what the running game decides (the caller's assumption,
+    /// a convention of ours): refused.
+    Assumption,
+    /// Takes a part of the game out of the run: refused.
+    Cut,
+    /// The caller's own (named): a record or a fact of the person's game, a
+    /// command given as at the console, the player's path, an output.
+    /// Taken.
+    Caller(&'static str),
+}
+
+impl Kind {
+    /// Whether the preset takes the switch beside it.
+    pub fn taken(&self) -> bool {
+        match self {
+            Kind::Reading(rs) => rs.iter().all(|r| supported(r) && !WAITING.contains(r)),
+            Kind::Caller(_) => true,
+            Kind::Wider(..) | Kind::Assumption | Kind::Cut => false,
+        }
+    }
+    /// Why the preset refuses the switch `x`.
+    fn refusal(&self, x: &str) -> String {
+        let why = match self {
+            Kind::Reading(rs) => {
+                let not: Vec<String> = rs
+                    .iter()
+                    .filter(|r| !(supported(r) && !WAITING.contains(r)))
+                    .map(|r| {
+                        let s = if WAITING.contains(r) {
+                            "waiting"
+                        } else {
+                            rules::status(r).unwrap_or("unregistered")
+                        };
+                        format!("{r}, {s}")
+                    })
+                    .collect();
+                format!(
+                    "it turns on rules that are not measured ({})",
+                    not.join("; ")
+                )
+            }
+            Kind::Wider(_, more) => format!("it also answers {more}"),
+            Kind::Assumption => "it stands for what the running game decides".to_string(),
+            Kind::Cut => "it takes a part of the game out of the run".to_string(),
+            Kind::Caller(_) => String::new(),
+        };
+        format!("{x}: --measured turns on measured rules only, and {why} (take it out, or run without --measured)")
+    }
+}
+
+/// The switches [`Kind`] describes, one each (`preset::Kind`).
+pub const OTHER: &[(&str, Kind)] = &[
+    ("--action-after", Kind::Assumption),
+    (
+        "--action-after-actor-moves",
+        Kind::Reading(&["caller_actor_move_after_v1"]),
+    ),
+    ("--action-after-offset", Kind::Assumption),
+    (
+        "--activate-actors",
+        Kind::Reading(&["vm_event_activate_actor_v1"]),
+    ),
+    (
+        "--activate-furniture-events",
+        Kind::Reading(&["vm_furniture_activate_events_sits_v1"]),
+    ),
+    (
+        "--activate-furniture-events-deliver",
+        Kind::Reading(&["vm_furniture_activate_events_delivered_v1"]),
+    ),
+    (
+        "--activate-furniture-get-up",
+        Kind::Reading(&["vm_furniture_activate_get_up_v1"]),
+    ),
+    (
+        "--activate-furniture-sits",
+        Kind::Reading(&["vm_furniture_activate_sits_v1"]),
+    ),
+    (
+        "--activation-state",
+        Kind::Reading(&["vm_activation_blocked_state_v1"]),
+    ),
+    (
+        "--actor-positions",
+        Kind::Reading(&["world_actor_placed_position_v1"]),
+    ),
+    (
+        "--actor-triggers",
+        Kind::Reading(&["world_actor_trigger_v1"]),
+    ),
+    (
+        "--alias-created-refs",
+        Kind::Reading(&["quest_alias_created_reference_v1"]),
+    ),
+    (
+        "--alias-external",
+        Kind::Reading(&["quest_alias_external_live_v1"]),
+    ),
+    (
+        "--alias-location-placed-refs",
+        Kind::Reading(&["quest_alias_location_ref_placed_v1"]),
+    ),
+    (
+        "--alias-location-refs",
+        Kind::Reading(&["quest_alias_location_ref_v1"]),
+    ),
+    (
+        "--alias-unique-actors",
+        Kind::Reading(&["quest_alias_unique_actor_ref_v1"]),
+    ),
+    (
+        "--anim-event-case",
+        Kind::Reading(&["anim_event_name_case_v1"]),
+    ),
+    (
+        "--anim-events",
+        Kind::Reading(&["vm_anim_event_registration_v1"]),
+    ),
+    (
+        "--anim-graph-keys",
+        Kind::Reading(&["anim_graph_sequence_keys_v1"]),
+    ),
+    (
+        "--anim-graph-start-settled",
+        Kind::Reading(&["anim_graph_start_settled_v1"]),
+    ),
+    (
+        "--anim-graphs",
+        Kind::Reading(&["anim_graph_model_transition_v1"]),
+    ),
+    (
+        "--anim-sequence-case",
+        Kind::Reading(&["anim_graph_sequence_name_case_v1"]),
+    ),
+    ("--assume-actor-at", Kind::Caller("an actor the caller places, as the console's moveto places it (a situation's actor line)")),
+    ("--assume-actor-value", Kind::Assumption),
+    ("--assume-anim-event", Kind::Assumption),
+    ("--assume-anim-registration", Kind::Assumption),
+    ("--assume-attack", Kind::Assumption),
+    ("--assume-combat-state", Kind::Assumption),
+    ("--assume-cond", Kind::Assumption),
+    ("--assume-cond-for", Kind::Assumption),
+    ("--assume-container-change", Kind::Assumption),
+    ("--assume-death", Kind::Assumption),
+    ("--assume-first-line", Kind::Assumption),
+    ("--assume-first-line-for", Kind::Assumption),
+    ("--assume-get-up", Kind::Assumption),
+    ("--assume-graph-event", Kind::Assumption),
+    ("--assume-hit", Kind::Assumption),
+    ("--assume-item-added", Kind::Assumption),
+    ("--assume-item-count", Kind::Assumption),
+    ("--assume-line", Kind::Assumption),
+    ("--assume-line-seconds", Kind::Assumption),
+    ("--assume-location-change", Kind::Assumption),
+    ("--assume-looks-menu-event", Kind::Assumption),
+    ("--assume-los", Kind::Assumption),
+    ("--assume-menu", Kind::Assumption),
+    ("--assume-menu-mode", Kind::Assumption),
+    ("--assume-message-button", Kind::Assumption),
+    ("--assume-packages-complete", Kind::Assumption),
+    ("--assume-player-choice", Kind::Assumption),
+    ("--assume-player-choice-for", Kind::Assumption),
+    ("--assume-player-in-combat", Kind::Assumption),
+    (
+        "--assume-player-sex",
+        Kind::Caller("the sex of the person's player, a fact of the save"),
+    ),
+    ("--assume-sit", Kind::Assumption),
+    ("--assume-start-scene-actions", Kind::Assumption),
+    ("--assume-talk", Kind::Assumption),
+    ("--assume-terminal-item", Kind::Assumption),
+    ("--assume-unlock", Kind::Assumption),
+    (
+        "--auto-state-inherited",
+        Kind::Reading(&["pex_auto_state_inherited_v1"]),
+    ),
+    (
+        "--cast-none-not-of-type",
+        Kind::Reading(&["pex_cast_not_of_type_none_v1"]),
+    ),
+    (
+        "--cell-natives",
+        Kind::Wider(
+            &["world_cell_natives_v1"],
+            "GetWorldSpace and Cell.IsInterior, which no run read",
+        ),
+    ),
+    ("--census-run-state", Kind::Caller("an output")),
+    (
+        "--collection-location-refs",
+        Kind::Reading(&["quest_collection_alias_location_refs_v1"]),
+    ),
+    (
+        "--collection-unfilled-empty",
+        Kind::Reading(&["quest_collection_alias_unfilled_empty_v1"]),
+    ),
+    (
+        "--combat-state-events",
+        Kind::Reading(&["fight_combat_state_events_v1"]),
+    ),
+    (
+        "--combat-state-natives",
+        Kind::Reading(&["fight_combat_state_natives_v1"]),
+    ),
+    (
+        "--cond-1-distance",
+        Kind::Reading(&["cond_fn_1_track_distance_v1"]),
+    ),
+    (
+        "--cond-131-clock",
+        Kind::Reading(&["cond_fn_131_action_percent_v1"]),
+    ),
+    (
+        "--cond-550-clock",
+        Kind::Reading(&["cond_fn_550_clock_actions_v1"]),
+    ),
+    (
+        "--cond-70-player-sex",
+        Kind::Reading(&["cond_fn_70_player_sex_v1"]),
+    ),
+    (
+        "--cond-70-player-sex-for",
+        Kind::Reading(&["cond_fn_70_player_sex_v1"]),
+    ),
+    (
+        "--cond-player-word",
+        Kind::Reading(&["cond_player_reference_word_v1"]),
+    ),
+    (
+        "--container-change-events",
+        Kind::Reading(&[
+            "inventory_model_events_v1",
+            "inventory_container_changed_event_v1",
+        ]),
+    ),
+    (
+        "--custom-nested",
+        Kind::Reading(&["vm_custom_event_order_v1"]),
+    ),
+    (
+        "--damage-limb-condition",
+        Kind::Caller("records of the person's game whose values a hit leaves open"),
+    ),
+    (
+        "--death-events",
+        Kind::Reading(&[
+            "fight_death_events_v1",
+            "damage_model_events_v1",
+            "damage_death_events_dm1_v1",
+        ]),
+    ),
+    (
+        "--dialogue-priority",
+        Kind::Reading(&["dialogue_line_priority_v1"]),
+    ),
+    (
+        "--distance-events",
+        Kind::Reading(&["world_distance_events_v1"]),
+    ),
+    (
+        "--distance-once",
+        Kind::Reading(&["world_distance_once_v1"]),
+    ),
+    (
+        "--enable-child-flag-ignored",
+        Kind::Wider(
+            &["xesp_child_own_flag_ignored_v1"],
+            "the dialogue model's enable checks on actors, which no run read",
+        ),
+    ),
+    (
+        "--furniture-graph-events",
+        Kind::Reading(&["anim_furniture_sit_graph_events_v1"]),
+    ),
+    (
+        "--furniture-in-use",
+        Kind::Reading(&["vm_furniture_in_use_v1"]),
+    ),
+    (
+        "--global-value-undetermined",
+        Kind::Reading(&["vm_global_runtime_value_undetermined_v1"]),
+    ),
+    (
+        "--greeting-on-talk",
+        Kind::Reading(&["dialogue_greeting_on_talk_v1"]),
+    ),
+    ("--hello-distance-setting", Kind::Assumption),
+    (
+        "--hello-lines",
+        Kind::Reading(&["dialogue_hello_proximity_v1"]),
+    ),
+    ("--hello-owed", Kind::Reading(&["dialogue_hello_owed_v1"])),
+    (
+        "--hit-events",
+        Kind::Reading(&[
+            "fight_hit_registrations_v1",
+            "fight_hit_init_registration_v1",
+            "damage_model_events_v1",
+        ]),
+    ),
+    (
+        "--hit-init-registrations",
+        Kind::Reading(&["fight_hit_init_registration_v1"]),
+    ),
+    (
+        "--info-groups",
+        Kind::Reading(&["dialogue_info_group_conditions_v1"]),
+    ),
+    ("--input-action-at", Kind::Assumption),
+    (
+        "--inventory-filter-init",
+        Kind::Reading(&["inventory_filter_init_registration_v1"]),
+    ),
+    (
+        "--item-added-counts",
+        Kind::Reading(&["inventory_item_added_count_v1"]),
+    ),
+    (
+        "--item-added-events",
+        Kind::Reading(&[
+            "inventory_model_events_v1",
+            "inventory_item_added_event_v1",
+            "inventory_filter_init_registration_v1",
+        ]),
+    ),
+    (
+        "--keywords-runtime",
+        Kind::Reading(&["vm_keyword_runtime_v1"]),
+    ),
+    (
+        "--line-fragments",
+        Kind::Reading(&["dialogue_line_fragments_v1"]),
+    ),
+    (
+        "--line-script-events",
+        Kind::Reading(&["dialogue_line_script_events_v1"]),
+    ),
+    (
+        "--line-stage-fields",
+        Kind::Reading(&["dialogue_line_stage_fields_v1"]),
+    ),
+    (
+        "--line-start-scene",
+        Kind::Reading(&["dialogue_line_start_scene_v1"]),
+    ),
+    ("--load-doors", Kind::Reading(&["world_load_door_xtel_v1"])),
+    ("--load-grid", Kind::Assumption),
+    (
+        "--load-in-cell",
+        Kind::Reading(&["world_load_reference_enters_v1"]),
+    ),
+    (
+        "--load-on-arrival",
+        Kind::Reading(&["world_load_player_arrives_v1"]),
+    ),
+    (
+        "--location-change-events",
+        Kind::Reading(&["world_location_change_event_v1"]),
+    ),
+    (
+        "--location-native",
+        Kind::Reading(&["world_location_native_v1"]),
+    ),
+    (
+        "--location-parents",
+        Kind::Reading(&["world_location_is_child_parent_chain_v1"]),
+    ),
+    (
+        "--location-refs-distinct",
+        Kind::Reading(&["quest_alias_location_ref_distinct_v1"]),
+    ),
+    (
+        "--location-refs-shared",
+        Kind::Reading(&["quest_alias_location_ref_shared_v1"]),
+    ),
+    ("--lock-events", Kind::Reading(&["vm_lock_state_event_v1"])),
+    (
+        "--lock-events-script",
+        Kind::Reading(&["vm_lock_state_event_script_v1"]),
+    ),
+    (
+        "--lock-state",
+        Kind::Reading(&["vm_lock_state_v1", "vm_lock_state_event_script_v1"]),
+    ),
+    ("--menu-events", Kind::Reading(&["vm_menu_events_v1"])),
+    (
+        "--moveto-target",
+        Kind::Reading(&["world_moveto_target_v1"]),
+    ),
+    ("--next-blockers", Kind::Caller("an output")),
+    ("--no-cond-fn-", Kind::Cut),
+    ("--no-cond-run-on", Kind::Cut),
+    ("--no-conditions", Kind::Cut),
+    ("--no-custom", Kind::Cut),
+    ("--no-enable-chain", Kind::Cut),
+    ("--no-line-audio", Kind::Cut),
+    (
+        "--no-line-holds-ends",
+        Kind::Reading(&["scene_dialogue_no_line_holds_ends_v1"]),
+    ),
+    ("--no-remote", Kind::Cut),
+    ("--no-scenes", Kind::Cut),
+    ("--no-scenes-with-quest", Kind::Cut),
+    ("--no-stage-event", Kind::Cut),
+    ("--no-story", Kind::Cut),
+    ("--no-timer-actions", Kind::Cut),
+    (
+        "--none-array-change",
+        Kind::Reading(&["pex_array_none_change_v1"]),
+    ),
+    (
+        "--none-array-find",
+        Kind::Reading(&["pex_array_none_find_v1"]),
+    ),
+    (
+        "--none-array-length",
+        Kind::Reading(&["pex_array_none_length_v1"]),
+    ),
+    (
+        "--none-array-read",
+        Kind::Reading(&["pex_array_none_read_v1"]),
+    ),
+    (
+        "--npc-response-lines",
+        Kind::Reading(&["scene_npc_response_choice_v1"]),
+    ),
+    (
+        "--package-destinations",
+        Kind::Reading(&["pack_location_destination_v1"]),
+    ),
+    (
+        "--package-moves-outlive-scene",
+        Kind::Reading(&["pack_destination_outlives_scene_v1"]),
+    ),
+    (
+        "--phase-conditions-end",
+        Kind::Reading(&["scene_phase_conditions_end_v1"]),
+    ),
+    (
+        "--placed-positions",
+        Kind::Wider(
+            &["world_placed_position_v1"],
+            "the facing, which no run read",
+        ),
+    ),
+    (
+        "--player-no-record",
+        Kind::Reading(&["vm_player_no_record_v1"]),
+    ),
+    (
+        "--position-natives",
+        Kind::Wider(
+            &["world_position_natives_v1"],
+            "GetDistance, GetAngleZ and the player, which no run read",
+        ),
+    ),
+    (
+        "--property-implicit-instance",
+        Kind::Reading(&["pex_property_implicit_instance_v1"]),
+    ),
+    (
+        "--quest-partial-previous",
+        Kind::Reading(&["quest_record_partial_previous_v1"]),
+    ),
+    ("--queued", Kind::Assumption),
+    (
+        "--scene-actions-skipped-start",
+        Kind::Reading(&["scene_action_skipped_start_v1"]),
+    ),
+    ("--scene-clock", Kind::Reading(&["scene_clock_v1"])),
+    (
+        "--scene-recheck",
+        Kind::Reading(&["scene_condition_recheck_v1"]),
+    ),
+    (
+        "--scene-recheck-variables",
+        Kind::Reading(&["scene_condition_recheck_variable_v1"]),
+    ),
+    (
+        "--scene-subject-player",
+        Kind::Reading(&["cond_scene_subject_player_v1"]),
+    ),
+    (
+        "--setters-outer-calls",
+        Kind::Reading(&["setter_outer_call_entry_v1"]),
+    ),
+    (
+        "--sit-end-other-activation",
+        Kind::Reading(&["vm_sit_events_activation_ended_by_other_activation_v1"]),
+    ),
+    (
+        "--sit-end-walk",
+        Kind::Reading(&["vm_sit_ended_by_track_v1"]),
+    ),
+    (
+        "--sit-end-walk-events",
+        Kind::Reading(&["vm_sit_events_activation_ended_by_track_v1"]),
+    ),
+    ("--sit-events", Kind::Reading(&["vm_event_sit_v1"])),
+    ("--sit-state", Kind::Reading(&["vm_sit_state_v1"])),
+    (
+        "--stage-current-highest",
+        Kind::Reading(&["quest_current_stage_highest_v1"]),
+    ),
+    (
+        "--stage-fields",
+        Kind::Reading(&["record_set_stage_fields_v1"]),
+    ),
+    (
+        "--terminal-fragments",
+        Kind::Reading(&["terminal_menu_item_fragment_v1"]),
+    ),
+    (
+        "--text-equal-ignore-case",
+        Kind::Reading(&["pex_text_equal_ignore_case_v1"]),
+    ),
+    (
+        "--then",
+        Kind::Caller("a stage the caller sets, as the console's setstage"),
+    ),
+    (
+        "--time-scale-global",
+        Kind::Reading(&["vm_timer_time_scale_v1"]),
+    ),
+    ("--timeline", Kind::Caller("an output file")),
+    ("--timeline-deaths", Kind::Caller("an output")),
+    ("--timeline-sequences", Kind::Caller("an output")),
+    ("--timeline-sits", Kind::Caller("an output")),
+    ("--timers", Kind::Assumption),
+    ("--timers-per-timer", Kind::Assumption),
+    (
+        "--track",
+        Kind::Caller("the player's path, as the person walks it"),
+    ),
+    ("--trigger-body", Kind::Reading(&["world_trigger_body_v1"])),
+    ("--trigger-box", Kind::Reading(&["world_trigger_box_v1"])),
+    (
+        "--trigger-enabled",
+        Kind::Reading(&["world_trigger_enabled_v1"]),
+    ),
+    (
+        "--trigger-instant",
+        Kind::Reading(&["world_trigger_instant_v1"]),
+    ),
+    (
+        "--trigger-order",
+        Kind::Reading(&["world_trigger_order_v1"]),
+    ),
+    (
+        "--trigger-point",
+        Kind::Reading(&["world_trigger_point_v1", "world_trigger_body_v1"]),
+    ),
+    (
+        "--trigger-sphere",
+        Kind::Reading(&["world_trigger_sphere_v1"]),
+    ),
+];
+
+/// Switches named by a prefix and a number: a condition function's own
+/// switch turned off (`--no-cond-fn-N`). (`--cond-fn-N` turns a pending
+/// evaluation on and is refused with [`PENDING_FAMILIES`].)
+pub const PREFIXES: &[(&str, Kind)] = &[("--no-cond-fn-", Kind::Cut)];
+
+/// The [`Kind`] of a switch outside [`ENTRIES`].
+pub fn other(x: &str) -> Option<Kind> {
+    OTHER
+        .iter()
+        .find(|(f, _)| *f == x)
+        .map(|(_, k)| *k)
+        .or_else(|| {
+            PREFIXES
+                .iter()
+                .find(|(p, _)| x.strip_prefix(p).is_some_and(|n| n.parse::<u16>().is_ok()))
+                .map(|(_, k)| *k)
+        })
+}
+
+/// Whether `x` is a caller's value some entry needs (`Entry::local`).
+fn local(x: &str) -> bool {
+    ENTRIES.iter().any(|e| e.local.contains(&x))
+}
+
+/// Whether `r` is a rule a switch of the run turns on (a reading), so that
+/// a run under the preset that relied on it while it is not measured fails
+/// the preset's own check.
+pub fn reading(r: &str) -> bool {
+    ENTRIES.iter().any(|e| e.rules.contains(&r))
+        || OTHER.iter().any(|(_, k)| match k {
+            Kind::Reading(rs) | Kind::Wider(rs, _) => rs.contains(&r),
+            _ => false,
+        })
+}
+
+/// The preset's own check at the end of a run: a line for each rule the run
+/// relied on that is held, or that is a reading and not measured (pending,
+/// observed, refuted, a convention, or measured and waiting); none when the
+/// run relied on measured readings only.
+pub fn unmeasured_relied<'a>(
+    held: &Held,
+    relied: impl IntoIterator<Item = &'a &'static str>,
+) -> Vec<String> {
+    let mut out = Vec::new();
+    for r in relied {
+        if held.holds(r) {
+            out.push(format!(
+                "preset\tcheck FAILED: a held rule was relied on: {r}"
+            ));
+        } else if reading(r) && !(supported(r) && !WAITING.contains(r)) {
+            let s = if WAITING.contains(r) {
+                "waiting"
+            } else {
+                rules::status(r).unwrap_or("unregistered")
+            };
+            out.push(format!(
+                "preset\tcheck FAILED: a reading that is not measured was relied on: {r} ({s})"
+            ));
+        }
+    }
+    out
+}
+
 /// The registry's `supported` rules no switch turns on: the drawing side's
 /// rules (always on in the window), DM1's energy reading (confirmed by CF1;
 /// the engine does not know which damage type is energy: the caller's
@@ -1007,21 +1644,37 @@ impl Measured {
             if !x.starts_with("--") {
                 continue;
             }
-            let refused = match entry(x) {
-                Some(e) => !e.base && !chosen.contains(e.flag) && !caller_valued(e),
-                None => {
-                    !CALLER.contains(&x.as_str())
-                        && PENDING_FAMILIES
-                            .iter()
-                            .any(|p| x.starts_with(p) && !x.starts_with("--perks-"))
-                        || x.starts_with("--cond-fn-")
-                            && x["--cond-fn-".len()..].parse::<u16>().is_ok()
-                }
-            };
-            if refused {
-                return Err(format!(
+            let pending = || {
+                format!(
                     "{x}: --measured turns on measured rules only, and {x} turns on pending ones (take it out, or run without --measured)"
-                ));
+                )
+            };
+            // Whatever gives it (the caller, the opening's lines), a switch
+            // the preset does not take is refused: an entry's switch the
+            // preset does not choose (a base reading included), a switch of
+            // a pending family, and every other switch by its [`Kind`]; a
+            // switch with no declared status is refused too.
+            let refused = match entry(x) {
+                Some(e) => (!chosen.contains(e.flag) && !caller_valued(e)).then(pending),
+                None if local(x) || CALLER.contains(&x.as_str()) => None,
+                None if PENDING_FAMILIES
+                    .iter()
+                    .any(|p| x.starts_with(p) && !x.starts_with("--perks-"))
+                    || x.starts_with("--cond-fn-")
+                        && x["--cond-fn-".len()..].parse::<u16>().is_ok() =>
+                {
+                    Some(pending())
+                }
+                None => match other(x) {
+                    Some(k) if k.taken() => None,
+                    Some(k) => Some(k.refusal(x)),
+                    None => Some(format!(
+                        "{x}: the measured preset knows no status for this switch (preset::OTHER), so it refuses it"
+                    )),
+                },
+            };
+            if let Some(why) = refused {
+                return Err(why);
             }
         }
         let mut m = Measured::default();
@@ -1084,7 +1737,7 @@ impl Measured {
             for r in e.rules {
                 if supported(r) && !WAITING.contains(r) {
                     m.rules_on.push((e.model, r));
-                } else if !(e.base && given) {
+                } else {
                     held.insert(*r);
                 }
             }
@@ -1240,6 +1893,123 @@ pub fn stamp(out_dir: &Path, timeline: Option<&Path>, lines: &[String]) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every switch word the run's parsers name (`run/cli.rs` and the
+    /// damage, effect and perk models' `Switches::take`).
+    fn run_switches() -> BTreeSet<String> {
+        let mut out = BTreeSet::new();
+        for src in [
+            include_str!("run/cli.rs"),
+            include_str!("damage.rs"),
+            include_str!("effects.rs"),
+            include_str!("perks.rs"),
+        ] {
+            for piece in src.split('"').skip(1).step_by(2) {
+                let ok = piece.len() > 2
+                    && piece.starts_with("--")
+                    && piece[2..]
+                        .chars()
+                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+                if ok {
+                    out.insert(piece.to_string());
+                }
+            }
+        }
+        out
+    }
+
+    /// Whether the preset declares a status for `x`.
+    fn declared(x: &str) -> bool {
+        x == FLAG
+            || entry(x).is_some()
+            || local(x)
+            || CALLER.contains(&x)
+            || other(x).is_some()
+            || PENDING_FAMILIES.iter().any(|p| x.starts_with(p))
+            || x == "--cond-fn-"
+            || PREFIXES.iter().any(|(p, _)| x == *p)
+    }
+
+    #[test]
+    fn every_switch_the_run_accepts_has_a_declared_status() {
+        let all = run_switches();
+        assert!(all.len() > 200, "{}", all.len());
+        let missing: Vec<&String> = all.iter().filter(|x| !declared(x)).collect();
+        assert!(
+            missing.is_empty(),
+            "switches with no status for the preset (add them to ENTRIES or preset::OTHER): {missing:?}"
+        );
+        // Each declared switch is one of the run's, and each rule it names
+        // is in the registry.
+        for (f, k) in OTHER {
+            assert!(all.contains(*f), "{f} is not a switch of the run");
+            if let Kind::Reading(rs) | Kind::Wider(rs, _) = k {
+                assert!(!rs.is_empty(), "{f}");
+                for r in *rs {
+                    assert!(
+                        rules::status(r).is_some(),
+                        "{f}: {r} is not in the registry"
+                    );
+                }
+            }
+        }
+        let mut seen = BTreeSet::new();
+        for (f, _) in OTHER {
+            assert!(seen.insert(*f), "{f} twice");
+            assert!(entry(f).is_none() && !local(f), "{f} is in ENTRIES too");
+        }
+    }
+
+    #[test]
+    fn the_preset_refuses_every_switch_it_does_not_take_whoever_gives_it() {
+        for (f, k) in OTHER {
+            let mut a = vec![FLAG.to_string(), f.to_string()];
+            let r = Measured::expand(&mut a);
+            assert_eq!(r.is_ok(), k.taken(), "{f}: {:?}", r.err());
+        }
+        // CF15 refuted the collection reading play_setup's opening lines
+        // gave, and the shared reading; an unknown switch has no status.
+        for x in [
+            "--collection-location-refs",
+            "--location-refs-shared",
+            "--alias-location-refs",
+            "--no-story",
+            "--assume-los",
+            "--cell-natives",
+            "--no-cond-fn-46",
+            "--not-a-switch",
+        ] {
+            let mut a = vec![FLAG.to_string(), x.to_string()];
+            assert!(Measured::expand(&mut a).is_err(), "{x}");
+        }
+        // A base reading the preset adds and holds (the dead state, pending)
+        // is held when the caller gives it too: it reads as off.
+        let mut a = vec![FLAG.to_string(), "--dead-state".to_string()];
+        let m = Measured::expand(&mut a).unwrap().unwrap();
+        assert!(m.held.holds(rules::DEAD_STATE));
+        // The caller's own words stay taken.
+        let mut a = vec![FLAG.to_string()];
+        a.extend(locals());
+        a.extend(["--track".to_string(), "t.tsv".to_string()]);
+        assert!(Measured::expand(&mut a).is_ok());
+    }
+
+    #[test]
+    fn the_end_check_names_every_unmeasured_reading_relied_on() {
+        let held = Held::default();
+        let relied = [
+            rules::COLLECTION_LOCATION,
+            rules::AV_BASE_AVIF_DEFAULT,
+            rules::AV_SET_BY_CALLER,
+        ];
+        let out = unmeasured_relied(&held, relied.iter());
+        assert_eq!(out.len(), 2, "{out:?}");
+        assert!(out[0].contains(rules::COLLECTION_LOCATION), "{out:?}");
+        assert!(out[1].contains("waiting"), "{out:?}");
+        // A rule no switch turns on (the interpreter's own) is not a reading.
+        let plain = rules::ALL.iter().find(|r| !reading(r)).unwrap();
+        assert!(unmeasured_relied(&held, [*plain].iter()).is_empty());
+    }
 
     fn registry() -> Vec<(&'static str, &'static str)> {
         rules::REGISTRY

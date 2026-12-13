@@ -4510,18 +4510,28 @@ edit, and a file of switches would be a hand list that drifts.
   that would rest on a held rule is left undetermined, as with the switch off (the store's `value`, `base_value`
   and `level`, an inventory, a condition, `IsDead`, a hit's health; a change the store's natives would make opens
   the value). A base reading the preset adds whose every rule is pending (`--player-base-object`,
-  `--keywords-records`, `--global-values`, `--dead-state`) reads as off; given by the caller it stays the
-  caller's. A new game's XP is 0 and its level the curve's (`av_xp_level_curve_v1`, measured), not the record's.
+  `--keywords-records`, `--global-values`, `--dead-state`) reads as off, and since CF15 (2026-12-13) so does one
+  the caller or the opening's lines give: its rules that are not measured are held whoever gave it. A new game's XP is 0 and its level the curve's (`av_xp_level_curve_v1`, measured), not the record's.
   A `RewardPlayerXP` follows `av_reward_xp_av1_v1` (measured). The census's own check says whether a held rule was
-  relied on (its `preset` lines, `check: ...`).
+  relied on, and whether a reading (a rule a switch turns on) was relied on that is not measured: pending,
+  observed, refuted, a convention, or measured and waiting (its `preset` lines, `check: ...`, `check FAILED: ...`;
+  `preset::unmeasured_relied`).
 - **Refused beside it**: the switches of pending rules of those models (`--item-equip-settle`, the damage model's
   pending readings, `--cond-fn-45`, `--cond-fn-67`, `--av-npc-attributes-plus-four`, the
   switches whose rule is `observed`: C1's current place (`--cond-place-current`),
   `--effect-conditions-continuous` (CF4 brought `--damage-dead-at-start-flag` and `--effect-addiction-odds` back to
   `supported`); the caller's `--set-item-count`,
   `--set-actor-value`, `--player-level`), and the effect and perk models whole (`--effect*`, `--perks`,
-  `--perk-*`, `--set-perk`), every rule of which is pending. The run's other switches (the opening's) are the
-  caller's, as without the preset.
+  `--perk-*`, `--set-perk`), every rule of which is pending. Since CF15 (2026-12-13) the run's other switches
+  are refused the same way, whoever gives them (the caller, a situation, the opening's lines): `preset::OTHER`
+  gives each its kind, a reading with its rules (taken only when every one is measured and none waits), a
+  reading that also answers what no run read (`--cell-natives`, `--placed-positions`, `--position-natives`,
+  `--enable-child-flag-ignored`: refused), an assumption standing for what the game decides (`--assume-*`,
+  `--timers`, `--queued` ...: refused), a cut that takes a part of the game out (`--no-*`: refused), or the
+  caller's own (`--track`, `--then`, a situation's `--assume-actor-at`, `--assume-player-sex`, the outputs:
+  taken). A switch with no declared kind is refused, and a test walks every switch the run's parsers name and
+  fails for one with none. So `play.ps1 -Measured` on `play_setup`'s opening lines is refused at the start
+  (the opening carries pending readings and assumptions), naming the first line the preset does not take.
 - **What only the caller gives.** The models need values naming the person's records: `--player-base`, the
   store's six `--actor-value-role` lines, the damage model's `--damage-resist-av` and `--damage-settings`. The
   preset never makes them up:

@@ -561,6 +561,10 @@ files; without them those models stay off and the run says which.
 play_run MANIFEST INPUT OUT -- ${(f)"$(grep -v '^#' SWITCHES_FILE)"} --measured ${(f)"$(cat ~/fo4-local/measured-local.args)"}
 ```
 
+Since CF15 (2026-12-13) the preset refuses every switch it does not take, whoever gives it
+([spec/play.md](spec/play.md), The measured preset): with `play_setup`'s opening lines, which carry pending
+readings and assumptions, the commands below are refused at the start and name the first such line.
+
 ```powershell
 # Windows: the window, with apps\fo4-view\presets\measured-w1.situation (it names no game record)
 .\scripts\windows\play.ps1 -LocalArgs "$env:LOCALAPPDATA\osp-fo4\opening\opening.local.args" -Measured -MeasuredLocal C:\fo4-local\measured-local.args -Situation apps\fo4-view\presets\measured-w1.situation

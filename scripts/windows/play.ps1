@@ -26,6 +26,8 @@ starts with MEASURED lines. The models it turns on need values that name your ga
 --damage-resist-av. play_setup does not find them by a rule (its MISSING.txt); -MeasuredLocal FILE adds the ones your
 run switches lack, one argument a line, from a file of yours. Without them those models stay off and the window's
 first lines say which.
+Since CF15 the preset refuses every switch it does not take, the opening's lines included: with play_setup's
+opening lines (pending readings and assumptions) -Measured is refused at the start, naming the first such line.
 
 Keys: W A S D move, Shift runs, hold the left mouse button and move the mouse (or the arrow keys) to look, E uses
 what the crosshair meets, P pauses, Escape ends the input (the run writes its outputs, then the window closes).

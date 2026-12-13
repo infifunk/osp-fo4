@@ -889,6 +889,38 @@ mod tests {
     }
 
     #[test]
+    fn under_the_measured_preset_the_openings_lines_that_are_not_measured_are_refused() {
+        use fo4_vm::preset::{self, Measured};
+        let measured = |r: &str| preset::supported(r) && !preset::WAITING.contains(&r);
+        let mut refused = 0;
+        for (w, kind, _) in ID_FREE {
+            let mut a = vec![preset::FLAG.to_string()];
+            a.extend(w.iter().map(|x| x.to_string()));
+            let r = Measured::expand(&mut a);
+            let must_refuse = match kind {
+                Kind::Reading(rule) => !measured(rule),
+                Kind::Assumption => !matches!(preset::other(w[0]), Some(preset::Kind::Caller(_))),
+                Kind::Report => false,
+            };
+            if must_refuse {
+                assert!(r.is_err(), "{} passes the preset", w[0]);
+                refused += 1;
+            }
+        }
+        assert!(refused > 40, "{refused}");
+        // play.ps1 -Measured adds --measured to the opening's lines: the run
+        // refuses to start, naming the first line it does not take.
+        let mut all = vec![preset::FLAG.to_string()];
+        all.extend(
+            run_args(&[])
+                .lines()
+                .filter(|l| !l.starts_with('#'))
+                .map(str::to_string),
+        );
+        assert!(Measured::expand(&mut all).is_err());
+    }
+
+    #[test]
     fn every_rule_the_labels_name_is_pending_or_supported_in_the_registry() {
         let reg = std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),

@@ -1029,25 +1029,18 @@ pub(super) fn new_game(
     for r in &vm.rules {
         bump(&mut c, format!("rules relied on\t{r}"));
     }
-    // The measured preset's own check: no rule it holds was relied on.
+    // The measured preset's own check: no rule it holds and no reading that
+    // is not measured was relied on (`preset::unmeasured_relied`).
     if let Some(m) = &then.measured {
-        let relied: Vec<&str> = vm
-            .rules
-            .iter()
-            .copied()
-            .filter(|r| m.held.holds(r))
-            .collect();
-        if relied.is_empty() {
+        let failed = crate::preset::unmeasured_relied(&m.held, vm.rules.iter());
+        if failed.is_empty() {
             bump(
                 &mut c,
-                "preset	check: no held rule among the rules relied on",
+                "preset	check: no held rule and no reading that is not measured among the rules relied on",
             );
         }
-        for r in relied {
-            bump(
-                &mut c,
-                format!("preset	check FAILED: a held rule was relied on: {r}"),
-            );
+        for l in failed {
+            bump(&mut c, l);
         }
     }
     for (k, v) in &vm.world.place.counts {
