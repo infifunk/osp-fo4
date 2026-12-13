@@ -7,7 +7,7 @@ exactly or within the tolerance the result or its published decision rules state
 reproducing its measurement fails `cargo test`; a row of `spec/hypotheses.tsv` a replay backs that changes status
 fails it too, so that the replay is read again.
 
-`crates/fo4-play/tests/published/` keeps, from the repository at 5033d95 (CF1's file at 263d65e, CF2's at 5951fab), a byte copy of each result that holds only
+`crates/fo4-play/tests/published/` keeps, from the repository at 5033d95 (CF1's file at 263d65e, CF2's at 5951fab, CF3's at c011ac9), a byte copy of each result that holds only
 numbers, formulas, method and hashes (checked against its SHA-256), and for the results that also hold names (script
 functions, events, the measuring tools' own labels for game objects) only the numbers replayed, in `extracts.tsv`
 with their JSON pointers. `SOURCES.tsv` lists every results file with its SHA-256; a test checks this page against it,
@@ -30,18 +30,21 @@ Kept: `copy`, `extract` or `none`. Replay: `full`, `partial` or `none`.
 | `c1-windows-2026-12-05.json` | none | none | - | - | Condition functions and natives on actors, factions, keywords and locations: every answer comes from records and the run's state, no number to feed a function; the ammunition draws are distributions over list records. It names script functions |
 | `cf1-windows-2026-12-12.json` | extract | partial | `damage_typed_energy_dm1_v1` | Part B: `Formula::E2` at the energy resistance read, the loss at 0 of the same weapon in the same run times `loss(T, R) / T`, at the 10 points (8 energy resistances from 2 to 20000 and the two physical-resistance controls), within 0.5 % (the pre-registered tolerance) | Part A: condition functions and natives on actors, factions, keywords and locations, whose answers come from records and the run's state; its relative levels are the numbers `confirm_batch_1_relative_750_levels_fixed_before_the_run` (`crates/fo4-vm/src/tests/avs.rs`) fixed before the run from a base record. Not copied: it names a script function |
 | `cf2-windows-2026-12-12.json` | none | none | - | - | Part B, the ammunition a weapon given directly brings and LVLM first-gave: distributions over list records the file does not hold. Part A backs no `supported` row: it refuted `inventory_unopened_container_sums_it1_v1`, and its sums are over container records. It names a probe function |
+| `cf3-windows-2026-12-13.json` | copy | partial | `walk_speed_walk_movt_m1_v1`, `walk_speed_run_movt_m1_v1`, `walk_eye_height_m1_v1`, `camera_frustum_near_far_m1_v1` | `fo4_walk::Params::measured` (the walker under `--measured`) against each key set's speed (3 %) and the pooled speed (1.25 %) of both gaits, and the eye at the 5 judged dumps (0.05); the reference frame's near and far against each dump's (0.001, 0.5) | The default walker's placeholders (pending); the measured part (drop, jump, diagonal, sneaking, start of a hold) backs `observed` rows only |
 | `al1-windows-2026-12-05.json` | none | none | - | - | Aliases, collections and globals filled from records, positions and quest state; the collection order is a finding across games, not a number. It names script functions |
 | `am1-windows-2026-12-06.json` | none | none | - | - | Ammunition draws with weapons: distributions over list records. It names script functions |
-| `m1-windows-2026-12-05-v1.json` | none | none | - | - | Backs no `supported` row: the walk rows it speaks to are pending placeholders (below) |
+| `m1-windows-2026-12-05-v1.json` | none | none | - | - | Backs, with CF3, `supported` rows replayed through CF3's file (below) |
 | `m1-windows-2026-12-05-v2.json` | none | none | - | - | As v1 |
 
 ## Where the engine and the published numbers part
 
 No `supported` row disagrees with its replay. Outside them:
 
-- M1 reads numbers the registry does not hold yet. Its rows stay `pending` with their placeholders, so nothing is
-  replayed: `walk_speed_walk_v1` 100 (M1 v2: 92.555), `walk_speed_run_v1` 350 (373.740), `walk_eye_height_v1`
-  120 (120.486, "confirms" in both runs), `walk_gravity_v1` 686.6 (1122.6 in v1, not settled), and the play preset's
+- M1 and CF3 back `supported` rows the walker takes under `--measured` only: walking 92.55
+  (`walk_speed_walk_movt_m1_v1`; the default's placeholder `walk_speed_walk_v1` 100), running 372.98
+  (`walk_speed_run_movt_m1_v1`; 350), the eye 120.48594 (`walk_eye_height_m1_v1`; 120). The measured values are
+  replayed against CF3; the placeholders stay `pending` and the walker's default. `walk_gravity_v1` 686.6 against CF3's observed fall at 1248.6 (standard error 94.7; M1 v1's
+  1122.6 not told apart), not confirmed; and the play preset's
   `--view-near 5` (`window_near_clip_assumed_v1`) against the frustum's 15 (`fo4_scene::camera::REFERENCE_NEAR` is
   15, a viewer choice).
 - DM1's power hit at R 10: the engine gives 4.93532, DM1 published 4.9354; within rule 1's 0.005, not within the

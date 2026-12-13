@@ -6,10 +6,10 @@ agent) can continue from here. Read `AGENTS.md` first: it holds the rules of evi
 State on 2026-11-29 (vault, cast, light, home, character graph, fight, live window, museum, live world, run library, seen, past-the-museum, faces, third-fight, poses, town-chain, layers, wire, rotate, exit, window, looks, moving, drawn, hands, person, way-out, gate, deck, early, board, gate-box, gate-frame, door-shut, draw-gate, corridor-fall, ninth-session, fourteenth-session, fifteenth-session, sixteenth-session, seventeenth-session, thirty-fifth-session, thirty-sixth-session, thirty-seventh-session and thirty-eighth-session steps). Nothing below has been checked against the running game: every behaviour is a pending
 rule in `spec/hypotheses.tsv`, off by default.
 
-Since 2026-12-05 that sentence no longer covers everything. The registry marks 89 rules `supported` on 2026-12-12:
-ten older ones (models, editor markers, asset paths, the rotation convention) and 79 measured in the running
+Since 2026-12-05 that sentence no longer covers everything. The registry marks 93 rules `supported` on 2026-12-12:
+ten older ones (models, editor markers, asset paths, the rotation convention) and 83 measured in the running
 game on Windows since 2026-12-05, whose results the measuring repository publishes (`patodois/osp-f4se-measure`)
-and whose rows of `spec/hypotheses.tsv` cite the result file (from IT1 on with its hash). 4 more read in those
+and whose rows of `spec/hypotheses.tsv` cite the result file (from IT1 on with its hash). 9 more read in those
 runs are `observed`: their model was written after the data, so they wait for a confirmation run with the model
 fixed beforehand and the code treats them as pending. 12 were `observed` on the morning of 2026-12-12; CF1, the
 first confirmation run (predictions hashed before it), brought back C1's parent locations, rank -2 and base
@@ -21,7 +21,13 @@ function 359 stays undetermined under `--measured`. CF2, the second confirmation
 ammunition a unit given directly and its first-gave reading of a maximum count, and refuted IT1's sums of a container
 never opened as written (`inventory_unopened_container_sums_it1_v1`): 5 of 19 such containers differed from the
 record's sums, in weight alone or in weight and value. No replacement is registered: what the game counts in a
-container never opened needs its own measurement before any rule is written. The step notes below predate that:
+container never opened needs its own measurement before any rule is written. CF3, the third, confirmed M1's walk and
+run speeds in four keys (92.55 and 372.98, the player's default movement-type words), the eye 120.48594 above the
+root and the frustum's 15 and 12000; under `--measured` the play mode's walker takes the three values, the default
+keeps its placeholders. Its
+measured part is `observed` only: a fall from rest at 1248.6 units/s^2 (standard error 94.7; not told apart from
+1122.6, far from the placeholder 686.6, which stays), a standing jump's top at about 82 with no gravity from it, the
+diagonal at one key's speed, sneaking at 205 and 90, the start of a hold. The step notes below predate that:
 where they call C1's current place, DM1's dead flag, EF1's continuous conditions and addiction odds `supported` or
 on under `--measured`, read `observed`, and off (or held) under `--measured`; where they call IT1's never-opened
 sums measured, read refuted. `--measured` turns on the supported rules that
@@ -678,9 +684,9 @@ PK1 partly (the rest rests on record data the files do not hold, or on rows not 
 Byte copies of E1, E2 and AV1 (SHA-256 checked) and the numbers of the others (`extracts.tsv`, checked against a
 checkout of the measuring repository by an ignored test) sit in `crates/fo4-play/tests/published/`. Two pure
 functions came out of the store and the damage model for it, unchanged in behaviour (`avstore::npc_derived_dm1`,
-`damage::melee_d`). No supported row disagrees. Next: M1's numbers into the walk rows (still pending placeholders:
-walk 100 against 92.555, run 350 against 373.740, eye 120 against 120.486), and a row on that page for each new
-results file.
+`damage::melee_d`). No supported row disagrees. M1's numbers are in the walk rows since CF3 (`supported`, the walker's default still
+the placeholders: walk 100 against 92.55, run 350 against 372.98, eye 120 against 120.48594). Next: a row on that page
+for each new results file.
 
 The declared random source made fair (`seeded-draws`; spec/items.md, Draws): `invstore::draw`, behind
 `--item-leveled-seed` and `--effect-addiction-seed`, now mixes its FNV-1a hash with SplitMix64's 64-bit finaliser

@@ -763,10 +763,14 @@ pub const CALLER: [&str; 2] = ["--perk-entry-point", "--perk-entry-points-unname
 /// (`--damage-events` needs the fight step's `--hit-events` and
 /// `--death-events`, whose rules are pending, and carries the pending
 /// `OnHit`). IT1's sums of a container never opened had no switch either;
-/// CF2 refuted them.
+/// CF2 refuted them. M1's walk and run speeds, eye height and camera
+/// frustum, confirmed by CF3, have no switch of the run: the walker is the
+/// play mode's, which takes the first three under the preset
+/// (`fo4_play::options::Play::walker_params`), and the frustum's numbers
+/// are the reference frame's already.
 /// A test fails when the registry gains a `supported` rule that is neither
 /// here nor in [`ENTRIES`].
-pub const NO_SWITCH: [&str; 12] = [
+pub const NO_SWITCH: [&str; 16] = [
     "modt_not_in_frame_v1",
     "editor_marker_hidden_v1",
     "refr_absent_xscl_identity_v1",
@@ -779,6 +783,10 @@ pub const NO_SWITCH: [&str; 12] = [
     "nif_visibility_editor_marker_hidden_v1",
     rules::DAMAGE_TYPED_ENERGY_DM1,
     rules::DAMAGE_DEATH_EVENTS_DM1,
+    "walk_speed_walk_movt_m1_v1",
+    "walk_speed_run_movt_m1_v1",
+    "walk_eye_height_m1_v1",
+    "camera_frustum_near_far_m1_v1",
 ];
 
 /// Whether the registry marks a rule measured (`supported`; an `observed`
@@ -1235,7 +1243,7 @@ mod tests {
 
     /// The rules whose model was written after the data (`observed`), each
     /// with the switch that turns it on (`None`: no switch).
-    const OBSERVED: [(&str, Option<&str>); 4] = [
+    const OBSERVED: [(&str, Option<&str>); 9] = [
         (
             rules::DAMAGE_DEAD_AT_START_FLAG_DM1,
             Some("--damage-dead-at-start-flag"),
@@ -1249,6 +1257,12 @@ mod tests {
             Some("--effect-conditions-continuous"),
         ),
         (rules::PLACE_CURRENT_C1, Some("--cond-place-current")),
+        // CF3's measured part: the walker's, no switch of the run.
+        ("walk_gravity_drop_cf3_v1", None),
+        ("walk_jump_standing_cf3_v1", None),
+        ("walk_diagonal_one_key_speed_cf3_v1", None),
+        ("walk_sneak_speed_cf3_v1", None),
+        ("walk_start_of_hold_cf3_v1", None),
     ];
 
     /// CF1 (2026-12-12), a confirmation run with its predictions fixed

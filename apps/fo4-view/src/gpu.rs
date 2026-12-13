@@ -3950,9 +3950,7 @@ fn clear_cast<F: bevy::ecs::query::QueryFilter>(
     casts: &mut Query<(Entity, &CastEntity, &mut Transform), F>,
 ) {
     let dt = cleared.1.map_or(0.0, |t| (seen.t - t).clamp(0.0, 0.25));
-    let eye = seen
-        .feet
-        .map(|f| [f[0], f[1], f[2] + fo4_walk::Params::PROVISIONAL.eye_height]);
+    let eye = seen.feet.map(|f| [f[0], f[1], f[2] + seen.eye_height()]);
     let mut now: std::collections::BTreeMap<fo4_plugin::FormKey, [f64; 2]> =
         std::collections::BTreeMap::new();
     for (_, c, mut t) in casts.iter_mut() {
@@ -5217,8 +5215,7 @@ fn person_inject(
     let seen = playing.0.seen();
     let feet = seen
         .as_ref()
-        .and_then(|x| x.feet)
-        .map(|f| (f, fo4_walk::Params::PROVISIONAL.eye_height));
+        .and_then(|x| x.feet.map(|f| (f, x.eye_height())));
     let walker_t = seen.as_ref().map_or(person.clock, |x| x.t);
     // Let W go early enough that the walker, a frame or two behind the
     // window, stops near the point.
@@ -5642,11 +5639,7 @@ fn play_scripted(
         // takes the look a frame or so later).
         let look = person.as_ref().map(|x| (x.person.heading, x.person.pitch));
         let state = FlyState {
-            eye: [
-                feet[0],
-                feet[1],
-                feet[2] + fo4_walk::Params::PROVISIONAL.eye_height,
-            ],
+            eye: [feet[0], feet[1], feet[2] + seen.eye_height()],
             yaw: match look {
                 Some((h, _)) => h.to_radians(),
                 None => seen.heading.map_or(fly.state.yaw, f64::to_radians),

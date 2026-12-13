@@ -969,6 +969,10 @@ mod enabled {
                 println!("play: measured preset: {} is off: {}", o.flag, o.why);
             }
         }
+        // Under the measured preset the scripted walker takes the supported
+        // walk rows (`fo4_play::options::Play::walker_params`).
+        let mut under = p.switches.clone();
+        under.measured = measured.is_some();
         let track = switches
             .iter()
             .position(|x| x == "--track")
@@ -982,7 +986,7 @@ mod enabled {
             .first()
             .ok_or("PlayNoTrack: an empty track")?
             .clone();
-        let eye_height = fo4_walk::Params::PROVISIONAL.eye_height;
+        let eye_height = under.walker_params().eye_height;
         let d: [f64; 3] = match sit.and_then(|x| x.start()) {
             Some((_, _, heading)) => {
                 let h = heading.to_radians();
@@ -997,7 +1001,7 @@ mod enabled {
         // --play-activate-opens: the caller's timed opens of those
         // references are left to the walker's activations.
         let args = p.switches.run_args(args);
-        let sw = &p.switches;
+        let sw = &under;
         let mut pad = p.pad.map(|reset| crate::pad::Wanted::Device { reset });
         let after_look = match &p.input {
             Some(crate::cli::Input::Keys(crate::cli::Keys { after: Some(a), .. })) => {
@@ -1034,9 +1038,7 @@ mod enabled {
                     );
                     pad = Some(crate::pad::Wanted::Fake(crate::pad::FakePad::new(states)));
                 }
-                let speed = sw
-                    .walk_speed
-                    .unwrap_or(fo4_walk::Params::PROVISIONAL.walk_speed);
+                let speed = sw.walker_params().walk_speed;
                 println!(
                     "play: a synthetic person (--play-keys-from {file}, test and measurement only): {} events injected as key, button and mouse input",
                     events.len()
@@ -1047,6 +1049,9 @@ mod enabled {
         };
         let (to_run, status, thread, scripted) = match &p.input {
             None => {
+                if measured.is_some() {
+                    println!("play: measured preset: the window's own walker (no --play-input, no --play-keys) keeps the provisional walk values; the measured ones go to the scripted walker");
+                }
                 let (to_run, status, thread) = link::spawn(args).map_err(|e| e.to_string())?;
                 println!(
                     "play: the run starts at {:?} in {}; E activates within {:?} units",
@@ -1064,6 +1069,7 @@ mod enabled {
                 let gate = Arc::new(Gate::default());
                 let seen = Arc::new(Mutex::new(Seen {
                     walk_lines_wanted: p.walk_lines,
+                    eye_height: Some(sw.walker_params().eye_height),
                     ..Seen::default()
                 }));
                 let (status_tx, status) = channel();
@@ -2082,6 +2088,10 @@ mod enabled {
     pub struct Seen {
         /// The second the run may reach (the last slice's end).
         pub t: f64,
+        /// The walker's eye height over its feet, as its parameters give it
+        /// (`fo4_play::options::Play::walker_params`: the measured one under
+        /// `--measured`); `None`, the provisional placeholder.
+        pub eye_height: Option<f64>,
         pub feet: Option<[f64; 3]>,
         pub space: Option<FormKey>,
         /// The cell the walker's walking world was last built about (the
@@ -2180,6 +2190,11 @@ mod enabled {
     }
 
     impl Seen {
+        /// The walker's eye height over its feet ([`Seen::eye_height`]).
+        pub fn eye_height(&self) -> f64 {
+            self.eye_height
+                .unwrap_or(fo4_walk::Params::PROVISIONAL.eye_height)
+        }
         /// Keeps the hold shown now as the last one, with the second and
         /// the feet ([`Seen::held_last`]).
         pub fn note_held(&mut self) {
@@ -4500,11 +4515,7 @@ mod enabled {
     /// (the camera's pose), when it stands somewhere.
     pub fn eye_look(s: &Seen) -> Option<([f64; 3], [f64; 3])> {
         let feet = s.feet?;
-        let eye = [
-            feet[0],
-            feet[1],
-            feet[2] + fo4_walk::Params::PROVISIONAL.eye_height,
-        ];
+        let eye = [feet[0], feet[1], feet[2] + s.eye_height()];
         let (h, p) = (s.heading?.to_radians(), s.pitch.to_radians());
         let d = [h.cos() * p.cos(), h.sin() * p.cos(), p.sin()];
         Some((eye, std::array::from_fn(|i| eye[i] + 100.0 * d[i])))
@@ -7268,6 +7279,8 @@ mod enabled {
                 None => switches,
             };
             let measured = fo4_vm::preset::Measured::of(&switches).map(|m| m.lines());
+            let mut under = p.switches.clone();
+            under.measured = measured.is_some();
             let track = switches
                 .iter()
                 .position(|x| x == "--track")
@@ -7288,7 +7301,7 @@ mod enabled {
                 p.input.as_ref().unwrap(),
                 &s.data,
                 &p.out,
-                &p.switches,
+                &under,
                 run,
                 measured,
                 &track,
@@ -8658,6 +8671,33 @@ mod enabled {
             let (eye, look) = eye_look(&s).unwrap();
             assert_eq!(eye[2], 3.0 + fo4_walk::Params::PROVISIONAL.eye_height);
             assert!((look[1] - eye[1] - 100.0).abs() < 1e-9 && (look[0] - eye[0]).abs() < 1e-9);
+        }
+
+        /// Under `--measured` the window's eye over the walker's feet is the
+        /// walker's own (the measured 120.48594), not the placeholder.
+        #[test]
+        fn the_window_eye_follows_the_walkers_measured_height() {
+            let under = fo4_play::options::Play {
+                measured: true,
+                ..Default::default()
+            };
+            let s = Seen {
+                feet: Some([1.0, 2.0, 3.0]),
+                heading: Some(0.0),
+                eye_height: Some(under.walker_params().eye_height),
+                ..Seen::default()
+            };
+            let (eye, _) = eye_look(&s).unwrap();
+            assert_eq!(eye[2], 3.0 + fo4_walk::Params::MEASURED_EYE_HEIGHT);
+            let d = Seen {
+                eye_height: Some(
+                    fo4_play::options::Play::default()
+                        .walker_params()
+                        .eye_height,
+                ),
+                ..s
+            };
+            assert_eq!(d.eye_height(), fo4_walk::Params::PROVISIONAL.eye_height);
         }
 
         #[test]

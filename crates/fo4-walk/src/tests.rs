@@ -1780,3 +1780,131 @@ fn frames_of_any_length_give_whole_steps() {
     };
     assert_eq!(walk(30.0), walk(144.0));
 }
+
+/// Confirmation batch 3 (osp-f4se-measure `docs/cf3-preregistration.md`): what
+/// this controller predicts, fixed before the run, at the points the batch
+/// reads, with the batch's speeds and eye height set by the caller (the
+/// provisional values are not changed). The four key directions move at the
+/// gait's speed (the judged rule's claim); the forward and right keys together
+/// move at the gait's speed, not 2^0.5 times it (a measured point, candidate
+/// "normalised"); the eye sits the set height above the feet; and from rest
+/// the provisional gravity drops the feet g dt^2 n(n+1)/2 after n ticks (the
+/// batch measures the game's drop; the placeholder is a candidate there).
+#[test]
+fn confirm_batch_3_directions_diagonal_eye_and_drop_fixed_before_the_run() {
+    let p = Params {
+        walk_speed: 92.550_003_051_757_81,
+        run_speed: 372.980_010_986_328_1,
+        eye_height: 120.485_94,
+        ..P
+    };
+    let b = budget();
+    let mut w = World::new();
+    floor(&mut w, &b);
+    let dt = Settings::DEFAULT.tick;
+    for run_key in [false, true] {
+        let speed = if run_key { p.run_speed } else { p.walk_speed };
+        for (forward, right, scale) in [
+            (1.0, 0.0, 1.0),
+            (-1.0, 0.0, 1.0),
+            (0.0, 1.0, 1.0),
+            (0.0, -1.0, 1.0),
+            (1.0, 1.0, 1.0),
+        ] {
+            let mut c = Character::new(p, Settings::DEFAULT, [0.0, 0.0, 0.0]).unwrap();
+            c.settle(&w, 600);
+            assert!(near(c.eye()[2] - c.feet[2], 120.485_94, 1e-9));
+            let start = c.feet;
+            let input = Input {
+                forward,
+                right,
+                heading: 0.3,
+                run: run_key,
+            };
+            run(&mut c, &w, input, 120);
+            let moved = (c.feet[0] - start[0]).hypot(c.feet[1] - start[1]);
+            assert!(
+                near(moved, speed * scale * 120.0 * dt, 1e-6),
+                "run {run_key} keys ({forward}, {right}): {moved}"
+            );
+        }
+    }
+    let mut c = Character::new(p, Settings::DEFAULT, [0.0, 0.0, 80.0]).unwrap();
+    for n in 1..=24u32 {
+        c.tick(&w, Input::default());
+        let n = f64::from(n);
+        let want = 80.0 - p.gravity * dt * dt * n * (n + 1.0) / 2.0;
+        assert!(near(c.feet[2], want, 1e-6), "tick {n}: {:?}", c.feet);
+    }
+}
+
+/// The measured walk, run and eye values (M1, confirmed by CF3) are the
+/// ones the batch predicted, taken only where the registry marks their rule
+/// supported; gravity and the other fields stay; the default stays the
+/// placeholders; provenance names the measured rule.
+#[test]
+fn measured_params_take_the_supported_rows_only() {
+    for (m, placeholder) in rules::MEASURED {
+        assert_eq!(hypotheses::status(m), Some(Status::Supported), "{m}");
+        assert_eq!(
+            hypotheses::status(placeholder),
+            Some(Status::Pending),
+            "{placeholder}"
+        );
+    }
+    assert_eq!(Params::default(), Params::PROVISIONAL);
+    let m = P.measured(hypotheses::status);
+    assert_eq!(m.walk_speed, 92.550_003_051_757_81);
+    assert_eq!(m.run_speed, 372.980_010_986_328_1);
+    assert_eq!(m.eye_height, 120.485_94);
+    assert_eq!(m.walk_speed, f64::from(92.55_f32));
+    assert_eq!(m.run_speed, f64::from(372.98_f32));
+    assert_eq!(
+        Params {
+            walk_speed: P.walk_speed,
+            run_speed: P.run_speed,
+            eye_height: P.eye_height,
+            ..m
+        },
+        P,
+        "only the three fields change"
+    );
+    m.validate().unwrap();
+    let rows = m.provenance();
+    let row = |name: &str| rows.iter().find(|r| r.0 == name).copied().unwrap();
+    assert_eq!(
+        row("walk_speed"),
+        (
+            "walk_speed",
+            rules::WALK_SPEED_MEASURED,
+            m.walk_speed,
+            Origin::Measured
+        )
+    );
+    assert_eq!(row("run_speed").1, rules::RUN_SPEED_MEASURED);
+    assert_eq!(row("eye_height").3, Origin::Measured);
+    assert_eq!(
+        row("gravity"),
+        ("gravity", rules::GRAVITY, P.gravity, Origin::Provisional)
+    );
+    // A rule the registry does not mark supported keeps the field.
+    let pending = |r: &str| {
+        if r == rules::RUN_SPEED_MEASURED {
+            Some(Status::Pending)
+        } else {
+            hypotheses::status(r)
+        }
+    };
+    let n = P.measured(pending);
+    assert_eq!(n.run_speed, P.run_speed);
+    assert_eq!(n.walk_speed, m.walk_speed);
+    // A caller's value is the caller's.
+    let c = Params {
+        walk_speed: 300.0,
+        ..P
+    };
+    assert_eq!(
+        c.provenance()[6],
+        ("walk_speed", rules::WALK_SPEED, 300.0, Origin::Caller)
+    );
+}

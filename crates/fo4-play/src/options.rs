@@ -25,6 +25,11 @@ pub struct Play {
     /// the walker's speed rules.
     pub walk_speed: Option<f64>,
     pub run_speed: Option<f64>,
+    /// `--measured` among the run's switches (`fo4_vm::preset`), set by the
+    /// caller from them (not a play option): the walker takes the measured
+    /// value of each walk row the registry marks `supported`
+    /// ([`Play::walker_params`]). Off by default.
+    pub measured: bool,
     /// `--play-tick SECONDS`: the walker's fixed tick.
     pub tick: Option<f64>,
     /// `--play-slice SECONDS`: ticks joined into slices that long.
@@ -785,12 +790,7 @@ impl Play {
             static_leaves: self.static_leaves,
             ..walker::Options::default()
         };
-        if let Some(v) = self.walk_speed {
-            opts.params.walk_speed = v;
-        }
-        if let Some(v) = self.run_speed {
-            opts.params.run_speed = v;
-        }
+        opts.params = self.walker_params();
         if let Some(v) = self.tick {
             opts.settings.tick = v;
         }
@@ -807,6 +807,40 @@ impl Play {
         opts.land_edge = self.land_edge;
         opts.build_ahead = self.build_ahead;
         opts
+    }
+
+    /// The walker's parameters: the provisional placeholders
+    /// (`fo4_walk::Params::PROVISIONAL`); under the measured preset
+    /// ([`Play::measured`]) the measured walk and run speeds and eye height
+    /// of the rows the registry marks `supported` (`fo4_walk::Params::measured`:
+    /// 92.55, 372.98 and 120.48594, M1 confirmed by CF3; gravity stays the
+    /// placeholder); then the caller's `--walk-speed` and `--run-speed`,
+    /// which stay the caller's beside the preset (the play preset's
+    /// `--walk-speed 300` is the person's pace, a play policy, and its
+    /// lines say whose each value is).
+    pub fn walker_params(&self) -> fo4_walk::Params {
+        let mut p = fo4_walk::Params::PROVISIONAL;
+        if self.measured {
+            p = p.measured(fo4_scene::hypotheses::status);
+        }
+        if let Some(v) = self.walk_speed {
+            p.walk_speed = v;
+        }
+        if let Some(v) = self.run_speed {
+            p.run_speed = v;
+        }
+        p
+    }
+
+    /// The walker's parameter lines of `play.txt`: each value with its rule
+    /// and whose it is, and the measured preset's line when it is on.
+    pub fn walker_param_lines(&self, report: &mut String) {
+        if self.measured {
+            let _ = writeln!(report, "switch: the walker takes the measured walk rows the registry marks supported (--measured; fo4_walk::Params::measured), a caller's --walk-speed or --run-speed staying the caller's");
+        }
+        for (name, rule, v, origin) in self.walker_params().provenance() {
+            let _ = writeln!(report, "walker {name} {v} ({rule}, {origin:?})");
+        }
     }
 
     /// The walking world about the run's start: the cell of the track's
@@ -1014,9 +1048,7 @@ impl Play {
                 "policy: a standing slice lasts {v} s at most, and the walker looks that far ahead for a moving platform before it stands (--play-stand)"
             );
         }
-        for (name, rule, v, origin) in opts.params.provenance() {
-            let _ = writeln!(report, "walker {name} {v} ({rule}, {origin:?})");
-        }
+        self.walker_param_lines(report);
         let _ = writeln!(report, "walker tick {} s", opts.settings.tick);
         if let Some(r) = self.reach {
             let _ = writeln!(report, "activation reach {r} units (caller assumption)");
@@ -1425,5 +1457,56 @@ mod tests {
         p.run_lines(&mut r);
         assert!(r.contains("(--play-recheck-marks)"), "{r}");
         assert!(p.run_options().recheck_marks && !p.run_options().region);
+    }
+
+    /// Without the measured preset the walker keeps the placeholders; under
+    /// it the walk and run speeds and the eye height are the supported rows'
+    /// measured values (M1, confirmed by CF3), gravity the placeholder; a
+    /// caller's speed stays the caller's either way.
+    #[test]
+    fn the_measured_preset_gives_the_walker_the_supported_walk_rows() {
+        let p = fo4_walk::Params::PROVISIONAL;
+        assert_eq!(Play::default().walker_params(), p);
+        assert_eq!(Play::default().walker_options().params, p);
+        let m = Play {
+            measured: true,
+            ..Play::default()
+        };
+        let o = m.walker_options().params;
+        assert_eq!(o, m.walker_params());
+        assert_eq!(o.walk_speed, fo4_walk::Params::MEASURED_WALK_SPEED);
+        assert_eq!(o.run_speed, fo4_walk::Params::MEASURED_RUN_SPEED);
+        assert_eq!(o.eye_height, fo4_walk::Params::MEASURED_EYE_HEIGHT);
+        assert_eq!(o.gravity, p.gravity);
+        assert_eq!(o.step_height, p.step_height);
+        let mut c = read("--walk-speed 300").unwrap();
+        assert!(
+            !c.measured,
+            "--measured is the run's switch, not a play option"
+        );
+        c.measured = true;
+        let o = c.walker_params();
+        assert_eq!(o.walk_speed, 300.0);
+        assert_eq!(o.run_speed, fo4_walk::Params::MEASURED_RUN_SPEED);
+        let mut r = String::new();
+        c.walker_param_lines(&mut r);
+        assert!(r.contains("--measured"), "{r}");
+        assert!(
+            r.contains("walker walk_speed 300 (walk_speed_walk_v1, Caller)"),
+            "{r}"
+        );
+        assert!(
+            r.contains("walker run_speed 372.9800109863281 (walk_speed_run_movt_m1_v1, Measured)"),
+            "{r}"
+        );
+        assert!(r.contains("walker gravity "), "{r}");
+        assert!(r.contains("(walk_gravity_v1, Provisional)"), "{r}");
+        let mut d = String::new();
+        Play::default().walker_param_lines(&mut d);
+        assert!(!d.contains("--measured"), "{d}");
+        assert!(
+            d.contains("walker walk_speed 100 (walk_speed_walk_v1, Provisional)"),
+            "{d}"
+        );
     }
 }
