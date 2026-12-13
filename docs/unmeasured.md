@@ -167,6 +167,15 @@ run's actors drawn as their characters; how they stand and move is the rules of 
 cannot draw stands as a slim slate-grey post with a pale cap, 12 units wide, instead of the 40-unit magenta box:
 presentation, nothing about the actor).
 
+## The opening's run switches (play_setup)
+
+The run's new-game switches file that play_setup writes (opening.run.args) labels each of its lines with its rule
+and the rule's status, or says it is an assumption of ours (spec/play.md, The local files). Its readings are pending
+assumptions in the same sense as this page's. A line leaves that file when a confirmation run refutes its rule: CF15
+(2026-12-13) refuted the collection aliases filled from a location's rows, so that switch is no longer written. Under
+the measured preset none of these lines is taken: the preset refuses every switch that is not measured, whoever
+gives it.
+
 ## A jump (`--play-situation`): test aids
 
 A situation file (spec/play.md, Jumping to a situation) is a test aid: what a jumped run shows is never the game's

@@ -1977,6 +1977,13 @@ while the quest does not run); `RefCollectionAlias.GetCount`, `GetAt` and
 Collections filled any other way stay undetermined (counted). The
 contents a run read are kept with the quest's state, as alias fills are.
 
+Refuted by CF15 (2026-12-13, `spec/hypotheses.tsv`): 14 collection
+aliases whose location has no row of their type held 1 to 24 references
+where this reading gives none; in 12 of 14 the members are the placed
+references carrying the type in the location's cells. The switch stays
+for old runs; play's defaults no longer give it and the measured preset
+refuses it.
+
 ## Alias fills by search
 
 Census first ([alias-fill-census.txt](alias-fill-census.txt), sections 1,
@@ -2857,7 +2864,7 @@ reproduces byte for byte), and three caller assumptions:
 | `--death-events` | a caller's death delivers `OnDying(killer)` then `OnDeath(killer)` to the same receivers; the run has the actor dead from then on (`fight::death`) | `fight_death_events_v1` |
 | `--dead-state` | `Actor.IsDead` on an actor the run killed answers true | `fight_dead_state_v1` |
 | `--combat-state-natives` | `Actor.IsInCombat` on the player answers whether a living actor's last assumed state toward the player is not 0 (false before any fight), on an actor the run gave a state whether that state is not 0 and it lives; `GetCombatState` on such an actor its state (0 once dead); others as before. Replaces the caller's `--assume-player-in-combat` (refused together) | `fight_combat_state_natives_v1` |
-| `--location-refs-shared` (with `--alias-location-refs`) | several aliases of a quest naming the same location and ref type, the rows naming as many distinct references: the aliases hold them one each, by alias id and first-row order (`Quests::fill_location`) | `quest_alias_location_ref_shared_v1` |
+| `--location-refs-shared` (with `--alias-location-refs`) | several aliases of a quest naming the same location and ref type, the rows naming as many distinct references: the aliases hold them one each, by alias id and first-row order (`Quests::fill_location`) | `quest_alias_location_ref_shared_v1` (refuted by CF15) |
 | `--auto-state-inherited` (every mode) | an instance of a script that declares no auto state starts in the auto state of its nearest ancestor that declares one (`Vm::auto_state_inherited`) | `pex_auto_state_inherited_v1` |
 | `--assume-hit REF[@S]`, `--assume-combat-state REF TARGET STATE[@S]`, `--assume-death REF KILLER[@S]` (TARGET and KILLER a placed actor or `player`; each may be held with `--action-after`) | the player hits a placed actor; a placed actor's combat state becomes STATE toward the target; a placed actor dies killed by the killer | caller assumptions |
 

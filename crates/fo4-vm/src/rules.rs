@@ -169,7 +169,7 @@ pub const XESP_BIT1: &str = "xesp_flag_bit1_not_presence_v1";
 pub const XESP_PROPAGATES: &str = "xesp_script_change_propagates_v1";
 
 /// Every rule above.
-pub const ALL: [&str; 249] = [
+pub const ALL: [&str; 247] = [
     ARITHMETIC,
     COMPARE,
     NOT_COPY_CAST,
@@ -307,7 +307,6 @@ pub const ALL: [&str; 249] = [
     SIT_IN_USE,
     MENU_EVENTS,
     KEYWORD_RUNTIME,
-    COLLECTION_LOCATION,
     SCENE_ACTION_SKIPPED_START,
     SCENE_RECHECK_VARIABLE,
     SETTER_OUTER_CALL,
@@ -323,7 +322,6 @@ pub const ALL: [&str; 249] = [
     LINE_FRAGMENTS,
     LINE_START_SCENE,
     INFO_GROUPS,
-    ALIAS_LOCATION_SHARED,
     HIT_EVENTS,
     HIT_INIT_REGISTRATION,
     COMBAT_STATE_EVENTS,
@@ -1083,6 +1081,11 @@ pub const KEYWORD_RUNTIME: &str = "vm_keyword_runtime_v1";
 /// reference rows of that type name, in row order; `GetCount`, `GetAt` and
 /// `Find` answer from it and `AddRef`, `RemoveRef` and `RemoveAll` change
 /// it.
+///
+/// Refuted by CF15 (2026-12-13): 14 of 14 aliases with no row of their
+/// type held references (1 to 24), in 12 of 14 the placed references
+/// carrying the type in the location's cells; the switch stays for old
+/// runs, refused under the measured preset and out of play's defaults.
 pub const COLLECTION_LOCATION: &str = "quest_collection_alias_location_refs_v1";
 /// A scene action whose start phase the scene skipped starts with the first
 /// later phase it spans that the scene enters.
@@ -1149,6 +1152,9 @@ pub const INFO_GROUPS: &str = "dialogue_info_group_conditions_v1";
 /// Several reference aliases of a quest naming the same location and ref
 /// type, its rows naming as many distinct references of the type: the
 /// aliases hold them one each, by alias id and row order.
+///
+/// Refuted by CF15 (2026-12-13): every group held the predicted set, in
+/// the predicted order in 7 of 16 groups; the switch stays for old runs.
 pub const ALIAS_LOCATION_SHARED: &str = "quest_alias_location_ref_shared_v1";
 /// Hit event registrations are kept; a hit the caller assumes delivers
 /// `OnHit` to the instances registered for the target or an alias holding

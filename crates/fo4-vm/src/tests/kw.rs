@@ -539,14 +539,14 @@ fn an_action_whose_start_phase_was_skipped_starts_later_only_under_its_rule() {
 
 #[test]
 fn every_rule_of_the_step_is_registered_pending() {
-    for r in [
-        rules::KEYWORD_RUNTIME,
-        rules::COLLECTION_LOCATION,
-        rules::SCENE_ACTION_SKIPPED_START,
-    ] {
+    for r in [rules::KEYWORD_RUNTIME, rules::SCENE_ACTION_SKIPPED_START] {
         assert_eq!(rules::status(r), Some("pending"), "{r}");
         assert!(rules::ALL.contains(&r), "{r}");
     }
+    // Refuted by CF15 (results/cf15-windows-2026-12-13.json): out of the
+    // pending list and of play's default lines, its switch kept for old runs.
+    assert_eq!(rules::status(rules::COLLECTION_LOCATION), Some("refuted"));
+    assert!(!rules::ALL.contains(&rules::COLLECTION_LOCATION));
     // Confirmed by CF12 (results/cf12-windows-2026-12-13.json): measured.
     assert_eq!(rules::status(rules::KEYWORD_RECORDS), Some("supported"));
     assert!(

@@ -4340,6 +4340,13 @@ written and no id of it is kept anywhere (no table, no hash): `MISSING.txt` says
 not give it and what the play loses, and the local file carries a `# missing:` line for it, which
 `scripts/windows/play.ps1` refuses to start with.
 
+A (b) line leaves the defaults when a confirmation run refutes its rule (a test fails while a label names a rule
+that is neither pending, a convention nor supported): CF15 (2026-12-13) refuted
+`quest_collection_alias_location_refs_v1`, so `--collection-location-refs` is no longer written (the switch stays in
+`quest_run` for old runs). The opening's recorded census ([quest-run-opening.txt](quest-run-opening.txt), section 11)
+reached 82 stages without it where the final command line reached 87: a default play stops earlier in the opening
+until a measured fill of those collections exists. The other (b) lines are pending or conventions, and stay.
+
 - **The manifest**: the game's fixed masters (`fo4_core::Game::fixed_masters`) the folder holds, in that order, each
   with the archives named after it (`<master without .esm> - <part>.ba2`), a master's parts in byte order of their
   lower-case names; voices of another language than English, every other archive and plugin (Creation Club content,

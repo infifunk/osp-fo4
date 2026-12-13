@@ -473,7 +473,6 @@ pub const ID_FREE: &[(&[&str], Kind, &str)] = &[
     (&["--assume-player-sex", "0"], Kind::Assumption, "the player's base answers sex 0 (the line choices read with it, cond_fn_70_player_sex_v1)"),
     (&["--keywords-records"], Kind::Reading("vm_keyword_records_v1"), "HasKeyword from the records' keyword lists"),
     (&["--keywords-runtime"], Kind::Reading("vm_keyword_runtime_v1"), "HasKeyword from the run's AddKeyword and RemoveKeyword"),
-    (&["--collection-location-refs"], Kind::Reading("quest_collection_alias_location_refs_v1"), "collection aliases hold their location's special references"),
     (&["--assume-anim-registration", "true"], Kind::Assumption, "a made animation event registration answers true"),
     (&["--scene-actions-skipped-start"], Kind::Reading("scene_action_skipped_start_v1"), "an action whose start phase was skipped starts with the next phase it spans"),
     (&["--scene-recheck-variables"], Kind::Reading("scene_condition_recheck_variable_v1"), "a stopped scene offered again when a quest variable its conditions read is written"),

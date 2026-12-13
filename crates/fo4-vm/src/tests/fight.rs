@@ -311,7 +311,6 @@ fn combat_states_and_deaths_reach_the_actor_and_the_natives_read_them_each_under
 #[test]
 fn every_rule_of_the_fight_step_is_registered_pending() {
     for r in [
-        rules::ALIAS_LOCATION_SHARED,
         rules::HIT_EVENTS,
         rules::HIT_INIT_REGISTRATION,
         rules::COMBAT_STATE_EVENTS,
@@ -323,6 +322,10 @@ fn every_rule_of_the_fight_step_is_registered_pending() {
         assert_eq!(rules::status(r), Some("pending"), "{r}");
         assert!(rules::ALL.contains(&r), "{r}");
     }
+    // Refuted by CF15 (results/cf15-windows-2026-12-13.json): out of the
+    // pending list, its switch kept for old runs.
+    assert_eq!(rules::status(rules::ALIAS_LOCATION_SHARED), Some("refuted"));
+    assert!(!rules::ALL.contains(&rules::ALIAS_LOCATION_SHARED));
 }
 
 #[test]
