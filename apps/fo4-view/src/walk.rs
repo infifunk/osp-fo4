@@ -26,6 +26,11 @@ pub struct WalkView {
     pub below_for: f64,
     /// Times the walker was put back after falling out of the world.
     pub recoveries: u32,
+    /// The sneak key toggled on, passed to the controller as its input's
+    /// `sneak`: it changes the speeds and the eye only where the parameters
+    /// carry sneaking (`fo4_walk::Params::sneak`, the measured preset's).
+    /// Off by default.
+    pub sneak: bool,
 }
 
 impl WalkView {
@@ -39,6 +44,7 @@ impl WalkView {
             last_grounded: feet,
             below_for: 0.0,
             recoveries: 0,
+            sneak: false,
         };
         view.look.eye = view.character.eye();
         Ok(view)
@@ -70,6 +76,7 @@ impl WalkView {
                 right: input.right,
                 heading: turned.yaw,
                 run: input.fast,
+                sneak: self.sneak,
             },
             dt,
         );
@@ -197,6 +204,55 @@ mod tests {
         }
         assert!(v.look.eye[1] < before[1] - 90., "{:?}", v.look.eye);
         assert!((v.look.eye[2] - p.eye_height).abs() < 1e-6);
+    }
+
+    #[test]
+    fn sneaking_passes_through_only_with_the_measured_parameters() {
+        let w = floor();
+        let w_key = FlyInput::from_keys([true, false, false, false], false, None);
+        let measured = Params::PROVISIONAL.measured(fo4_scene::hypotheses::status);
+        let s = measured
+            .sneak
+            .expect("sneaking under the measured parameters");
+        for (p, sneak, speed, eye) in [
+            (
+                Params::PROVISIONAL,
+                false,
+                Params::PROVISIONAL.walk_speed,
+                Params::PROVISIONAL.eye_height,
+            ),
+            (
+                Params::PROVISIONAL,
+                true,
+                Params::PROVISIONAL.walk_speed,
+                Params::PROVISIONAL.eye_height,
+            ),
+            (measured, false, measured.walk_speed, measured.eye_height),
+            (measured, true, s.walk_speed, s.eye_height),
+        ] {
+            let start = FlyState::from_eye_look([0., 0., 300.], [1., 0., 300.]).unwrap();
+            let mut v = WalkView::from_fly(start, p, Settings::DEFAULT).unwrap();
+            assert!(!v.sneak, "off by default");
+            v.sneak = sneak;
+            for _ in 0..120 {
+                v.step(&w, FlyInput::default(), SETTINGS, 1. / 60.);
+            }
+            assert!(v.character.grounded);
+            let x0 = v.look.eye[0];
+            for _ in 0..60 {
+                v.step(&w, w_key, SETTINGS, 1. / 60.);
+            }
+            assert!(
+                (v.look.eye[0] - x0 - speed).abs() < 1e-3,
+                "sneak {sneak}: {:?}",
+                v.look.eye
+            );
+            assert!(
+                (v.look.eye[2] - eye).abs() < 1e-6,
+                "sneak {sneak}: {:?}",
+                v.look.eye
+            );
+        }
     }
 
     #[test]
