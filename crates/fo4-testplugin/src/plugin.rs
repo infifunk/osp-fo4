@@ -20,6 +20,11 @@ pub const FIRST_OBJECT_ID: u32 = 0x800;
 /// groups in the census and by none of the 534,009 of temporary groups
 /// (kind 9).
 pub const PERSISTENT: u32 = 0x400;
+/// Record header flag of a reference read here as initially disabled: set
+/// on 1,111 interior references of the base master (1,057 without an
+/// enable parent). The reading is a pending one: a test cell that places
+/// a reference with it checks that the game leaves it disabled.
+pub const INITIALLY_DISABLED: u32 = 0x800;
 /// Record header flag of a constant GLOB (`runstate::CONSTANT_GLOBAL`).
 pub const CONSTANT_GLOBAL: u32 = 0x40;
 /// Group kinds: top, interior block, interior sub-block, cell children,

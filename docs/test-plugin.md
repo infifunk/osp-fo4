@@ -11,6 +11,10 @@ a test aid, never game data and never part of a play run.
   situation files; tests use the synthetic case in `crates/fo4-testplugin/tests/synthetic.rs`.
 - The plugin holds records of its own only: no override, nothing of the masters copied beyond FormID words that
   name master records, no game text, no asset path. Texts are written inline (the plugin is not localized).
+- A record may carry a fixed `object_id`. A later version of a plugin gives its new records ids above the earlier
+  version's, so every id a bench session already knows stays the same. A reference may be written initially
+  disabled (`disabled`, record flag 0x800, carried by 1,111 interior references of the base master; a pending
+  reading that the cell itself checks).
 - `fo4-testplugin build CASE OUT_DIR` writes the plugin, `<plugin>.ids.json` (role, kind, object id, editor id),
   `<plugin>.scripts.json` (each script the plugin names: where it is attached, the fragment functions and the
   properties it must declare) and `<plugin>.sha256` (the plugin's and the case file's hashes). The same case gives
@@ -42,6 +46,17 @@ a test aid, never game data and never part of a play run.
   for byte, with 2,414 VMAD subrecords, and none differed; the rest hold subrecords the views do not write and
   are counted by reason. The ignored tests in `crates/fo4-testplugin/tests/game_data.rs` run both checks on a
   user's own installation (`FO4_MANIFEST`, `FO4_TESTPLUGIN`).
+
+## Collision under the player: check before the bench
+
+A model's bounds do not show holes in its collision. Before a case goes to a bench, every point where the player
+enters or stands is dropped on the cell's placed collision by our own walk model, with the plugin overlaid on the
+masters: `fo4-unpack walk PROFILE CELL --drops POINTS --under-hypotheses --overlay-plugin PLUGIN` (and
+`cell-collision` for each placed body). The first quest lab floor showed why: a floor piece whose bounds covered
+the room had a hole of about 380 units in its collision, under the entry point; the walk model found no ground
+there and the bench saw the player sink. The replacement floor is a grid of one tile whose collision our reader
+gives as a closed box of 12 triangles, and every drop of a dense grid over it, seams included, rests on its top.
+This prediction rests on pending collision rules; the bench's first reading in a cell is the player's height.
 
 ## What a test-cell result can and cannot establish
 

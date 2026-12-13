@@ -64,6 +64,11 @@ fn interior() -> u16 {
 #[serde(deny_unknown_fields)]
 pub struct GlobalCase {
     pub role: String,
+    /// A fixed object id (default: the next in case order). New records of
+    /// a later version take ids above the earlier version's, so every id
+    /// the bench already knows stays the same.
+    #[serde(default)]
+    pub object_id: Option<u32>,
     pub editor_id: String,
     /// The FNAM type byte as one ASCII letter, when written.
     #[serde(default, rename = "type")]
@@ -76,6 +81,11 @@ pub struct GlobalCase {
 #[serde(deny_unknown_fields)]
 pub struct KeywordCase {
     pub role: String,
+    /// A fixed object id (default: the next in case order). New records of
+    /// a later version take ids above the earlier version's, so every id
+    /// the bench already knows stays the same.
+    #[serde(default)]
+    pub object_id: Option<u32>,
     pub editor_id: String,
     #[serde(default)]
     pub color: [u8; 4],
@@ -86,6 +96,11 @@ pub struct KeywordCase {
 #[serde(deny_unknown_fields)]
 pub struct ActivatorCase {
     pub role: String,
+    /// A fixed object id (default: the next in case order). New records of
+    /// a later version take ids above the earlier version's, so every id
+    /// the bench already knows stays the same.
+    #[serde(default)]
+    pub object_id: Option<u32>,
     pub editor_id: String,
     pub bounds: [i16; 6],
     #[serde(default)]
@@ -101,6 +116,11 @@ pub struct ActivatorCase {
 #[serde(deny_unknown_fields)]
 pub struct CellCase {
     pub role: String,
+    /// A fixed object id (default: the next in case order). New records of
+    /// a later version take ids above the earlier version's, so every id
+    /// the bench already knows stays the same.
+    #[serde(default)]
+    pub object_id: Option<u32>,
     #[serde(default)]
     pub editor_id: Option<String>,
     #[serde(default)]
@@ -120,11 +140,19 @@ pub struct CellCase {
 #[serde(deny_unknown_fields)]
 pub struct RefCase {
     pub role: String,
+    /// A fixed object id (default: the next in case order). New records of
+    /// a later version take ids above the earlier version's, so every id
+    /// the bench already knows stays the same.
+    #[serde(default)]
+    pub object_id: Option<u32>,
     #[serde(default)]
     pub editor_id: Option<String>,
     pub base: String,
     #[serde(default)]
     pub persistent: bool,
+    /// Sets [`plugin::INITIALLY_DISABLED`] on the reference.
+    #[serde(default)]
+    pub disabled: bool,
     pub position: [f32; 3],
     #[serde(default)]
     pub rotation: [f32; 3],
@@ -137,6 +165,11 @@ pub struct RefCase {
 #[serde(deny_unknown_fields)]
 pub struct QuestCase {
     pub role: String,
+    /// A fixed object id (default: the next in case order). New records of
+    /// a later version take ids above the earlier version's, so every id
+    /// the bench already knows stays the same.
+    #[serde(default)]
+    pub object_id: Option<u32>,
     pub editor_id: String,
     #[serde(default)]
     pub name: Option<String>,
@@ -811,47 +844,64 @@ pub fn build(case: &Case, l: &Limits, b: &Budget) -> Result<Output> {
         ids: BTreeMap::new(),
     };
     let mut next = case.first_object_id;
+    let mut end = case.first_object_id;
+    let mut used = std::collections::BTreeSet::new();
     let mut ids_out = Vec::new();
     {
-        let mut assign = |role: &str, sig: &[u8; 4], editor: Option<&str>| -> Result<()> {
-            if role.is_empty() || role.contains(':') {
-                return Err(err("CaseRole", "a nonempty role without ':'", role));
-            }
-            if next > 0xff_ffff {
-                return Err(err("CaseObjectId", "object ids below 0x1000000", next));
-            }
-            if n.ids
-                .insert(role.to_string(), ((own << 24) | next, *sig))
-                .is_some()
-            {
-                return Err(err("CaseRole", "roles used once", role));
-            }
-            ids_out.push(Id {
-                role: role.into(),
-                signature: crate::views::tag_text(sig),
-                object_id: format!("{next:06X}"),
-                editor_id: editor.map(String::from),
-            });
-            next += 1;
-            Ok(())
-        };
+        let mut assign =
+            |role: &str, sig: &[u8; 4], editor: Option<&str>, fixed: Option<u32>| -> Result<()> {
+                if role.is_empty() || role.contains(':') {
+                    return Err(err("CaseRole", "a nonempty role without ':'", role));
+                }
+                let id = match fixed {
+                    Some(id) => id,
+                    None => {
+                        next += 1;
+                        next - 1
+                    }
+                };
+                if !(case.first_object_id..=0xff_ffff).contains(&id) {
+                    return Err(err(
+                        "CaseObjectId",
+                        "object ids from the first object id below 0x1000000",
+                        id,
+                    ));
+                }
+                if !used.insert(id) {
+                    return Err(err("CaseObjectId", "object ids used once", id));
+                }
+                end = end.max(id + 1);
+                if n.ids
+                    .insert(role.to_string(), ((own << 24) | id, *sig))
+                    .is_some()
+                {
+                    return Err(err("CaseRole", "roles used once", role));
+                }
+                ids_out.push(Id {
+                    role: role.into(),
+                    signature: crate::views::tag_text(sig),
+                    object_id: format!("{id:06X}"),
+                    editor_id: editor.map(String::from),
+                });
+                Ok(())
+            };
         for g in &case.globals {
-            assign(&g.role, b"GLOB", Some(&g.editor_id))?;
+            assign(&g.role, b"GLOB", Some(&g.editor_id), g.object_id)?;
         }
         for k in &case.keywords {
-            assign(&k.role, b"KYWD", Some(&k.editor_id))?;
+            assign(&k.role, b"KYWD", Some(&k.editor_id), k.object_id)?;
         }
         for a in &case.activators {
-            assign(&a.role, b"ACTI", Some(&a.editor_id))?;
+            assign(&a.role, b"ACTI", Some(&a.editor_id), a.object_id)?;
         }
         for c in &case.cells {
-            assign(&c.role, b"CELL", c.editor_id.as_deref())?;
+            assign(&c.role, b"CELL", c.editor_id.as_deref(), c.object_id)?;
             for r in &c.references {
-                assign(&r.role, b"REFR", r.editor_id.as_deref())?;
+                assign(&r.role, b"REFR", r.editor_id.as_deref(), r.object_id)?;
             }
         }
         for q in &case.quests {
-            assign(&q.role, b"QUST", Some(&q.editor_id))?;
+            assign(&q.role, b"QUST", Some(&q.editor_id), q.object_id)?;
         }
     }
     let mut scripts = Vec::new();
@@ -933,6 +983,11 @@ pub fn build(case: &Case, l: &Limits, b: &Budget) -> Result<Output> {
             } else {
                 (&mut temporary, 0)
             };
+            let flags = if r.disabled {
+                flags | plugin::INITIALLY_DISABLED
+            } else {
+                flags
+            };
             list.push(record(b"REFR", n.of(&r.role), flags, v.encode()?));
         }
         let label = id.to_le_bytes();
@@ -989,7 +1044,7 @@ pub fn build(case: &Case, l: &Limits, b: &Budget) -> Result<Output> {
             master_flag: case.master_flag,
             author: case.author.clone(),
             masters: case.masters.clone(),
-            next_object_id: next,
+            next_object_id: end,
         },
         &top,
         l,

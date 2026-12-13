@@ -518,3 +518,46 @@ fn record(sig: &[u8; 4], subs: &[fo4_plugin::writer::OwnedSubrecord]) -> fo4_plu
     .unwrap();
     out.unwrap()
 }
+
+#[test]
+fn fixed_object_ids_keep_earlier_ids_and_flags_reach_the_record() {
+    let base = built(&case());
+    let mut c = case();
+    // A later version adds a reference in the middle of the case with an
+    // id above every earlier one: no earlier id moves.
+    let mut extra = c.cells[0].references[0].clone();
+    extra.role = "floor_2".into();
+    extra.object_id = Some(0x900);
+    extra.disabled = true;
+    extra.position = [256.0, 0.0, 0.0];
+    c.cells[0].references.insert(1, extra);
+    let o = built(&c);
+    for e in &base.ids {
+        assert_eq!(id(&o, &e.role), id(&base, &e.role), "{}", e.role);
+    }
+    assert_eq!(id(&o, "floor_2"), 0x900);
+    let r = check_alone("synthetic_lab.esp", &o.bytes);
+    assert!(r.ok(), "{}", r.text());
+    let s = store(&o.bytes);
+    let b = Budget::new(1 << 24);
+    let rec = s.raw(&key(0x900), &b).unwrap().unwrap();
+    assert_eq!(rec.flags, fo4_testplugin::plugin::INITIALLY_DISABLED);
+    // The header's next object id is past the highest id.
+    assert_eq!(
+        u32::from_le_bytes(o.bytes[24 + 6 + 8..24 + 6 + 12].try_into().unwrap()),
+        0x901
+    );
+    // An id used twice, or below the first object id, is refused.
+    let l = Limits::default();
+    let mut d = c.clone();
+    d.cells[0].references[1].object_id = Some(id(&base, "g_a"));
+    assert_eq!(
+        build(&d, &l, &Budget::new(l.max_memory)).unwrap_err().code,
+        "CaseObjectId"
+    );
+    d.cells[0].references[1].object_id = Some(0x7ff);
+    assert_eq!(
+        build(&d, &l, &Budget::new(l.max_memory)).unwrap_err().code,
+        "CaseObjectId"
+    );
+}
