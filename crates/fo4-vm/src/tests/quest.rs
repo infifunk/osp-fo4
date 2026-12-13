@@ -500,6 +500,52 @@ fn a_stage_runs_its_fragment_on_the_quest_and_cascades() {
     assert!(vm.world.quests.states["test.esm:00000820"].open.is_some());
 }
 
+/// CF16's absent stage (`quest_set_stage_absent_state_cf16_v1`, observed):
+/// with `--stage-absent-state` a running quest is unchanged and a stopped one
+/// starts, the stage not done; without it the quest's state is open.
+#[test]
+fn a_stage_the_record_does_not_hold_follows_cf16_with_its_switch() {
+    let store = store();
+    let b = Budget::new(1 << 24);
+    for on in [false, true] {
+        let mut lib = library();
+        let mut host = QuestHost::new(&store, 1 << 24);
+        let mut vm = Vm::new(&mut lib, &mut host);
+        vm.world.quests.absent_state = on;
+        let started = quest::start_new_game(&mut vm, &store, &b).unwrap();
+        let q1 = started[0].1;
+        quest::run_jobs(&mut vm, &store, 16, &b);
+        let q2 = quest::quest_object(&mut vm, &store, &key(Q2), &b).unwrap();
+        // The call's own answer is not measured.
+        for q in [q1, q2] {
+            assert!(matches!(
+                quest::set_stage(&mut vm, &store, q, 5),
+                crate::Reply::Undetermined
+            ));
+        }
+        let s1 = &vm.world.quests.states["test.esm:00000820"];
+        let s2 = &vm.world.quests.states["test.esm:00000830"];
+        if !on {
+            assert!(s1.open.is_some() && s2.open.is_some());
+            assert!(!vm.rules.contains(rules::QUEST_STAGE_ABSENT_STATE));
+            continue;
+        }
+        assert!(s1.open.is_none() && s2.open.is_none());
+        // The running quest: unchanged, at its startup stage.
+        assert_eq!(s1.running, Some(true));
+        assert_eq!(s1.current, Some(0));
+        assert_eq!(s1.is_done(0), Some(true));
+        assert_eq!(s1.is_done(5), Some(false));
+        // The stopped quest (no startup stage): started, no stage done.
+        assert_eq!(s2.running, Some(true));
+        assert_eq!(s2.current, None);
+        assert_eq!(s2.is_done(5), Some(false));
+        assert_eq!(s2.is_done(20), Some(false));
+        assert!(vm.world.quests.log.contains(&(q2, Change::Started)));
+        assert!(vm.rules.contains(rules::QUEST_STAGE_ABSENT_STATE));
+    }
+}
+
 #[test]
 fn a_new_game_starts_the_flagged_quests_with_their_startup_stage() {
     let store = store();

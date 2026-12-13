@@ -813,6 +813,14 @@ pub const ENTRIES: &[Entry] = &[
         &[rules::QUEST_PARTIAL_PREVIOUS],
         &[],
     ),
+    // CF16's absent stage, written after its data (observed): off under
+    // the preset and refused beside it until a confirmation run.
+    e(
+        "--stage-absent-state",
+        STAGES,
+        &[rules::QUEST_STAGE_ABSENT_STATE],
+        &[],
+    ),
     // CF16's world readings (`crate::chain`, `crate::track`): the location
     // change is delivered for the caller's changes only, and a trigger's
     // enable state needs the caller's track.
@@ -2434,9 +2442,12 @@ mod tests {
             "inventory_container_template_unkeyed_unmodified_sums_cf8_v1",
             None,
         ),
-        // CF16's absent stage, written after its data: no switch, the run
-        // still leaves the quest undetermined.
-        ("quest_set_stage_absent_state_cf16_v1", None),
+        // CF16's absent stage, written after its data: its switch is off by
+        // default and refused beside the preset.
+        (
+            rules::QUEST_STAGE_ABSENT_STATE,
+            Some("--stage-absent-state"),
+        ),
     ];
 
     /// CF1 (2026-12-12), a confirmation run with its predictions fixed
@@ -2796,7 +2807,8 @@ mod tests {
     /// and the enabled triggers are on through their switches (the triggers
     /// with the caller's `--track`); the other nine answer in every run, are
     /// the drawing side's or are not evaluated. The refuted absent-stage
-    /// default has no switch: nothing to take out.
+    /// default has no switch: nothing to take out; the observed reading of
+    /// what the run read instead stays off and is refused beside it.
     #[test]
     fn the_preset_takes_cf16s_rules() {
         for r in rules::MEASURED_CF16 {
@@ -2838,6 +2850,10 @@ mod tests {
             Some("refuted")
         );
         assert!(!reading(rules::QUEST_STAGE_ABSENT_OPEN));
+        assert!(!a.iter().any(|x| x == "--stage-absent-state"));
+        let mut b = locals();
+        b.extend([FLAG.to_string(), "--stage-absent-state".to_string()]);
+        assert!(Measured::expand(&mut b).is_err());
         // The track's distance reading and the caller's location change
         // stay refused beside the preset.
         for x in ["--cond-1-distance", "--assume-location-change"] {

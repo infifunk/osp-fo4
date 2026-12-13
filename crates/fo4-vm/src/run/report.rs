@@ -355,6 +355,10 @@ pub(super) fn count_switches(c: &mut Counts, o: Options) {
             "a stage set below the current stage leaves the current stage (--stage-current-highest)",
         ),
         (
+            o.stage_absent_state,
+            "a stage the record does not hold starts a stopped quest and leaves a running one unchanged (--stage-absent-state)",
+        ),
+        (
             o.scene_subject_player,
             "a scene phase condition's subject is the player (--scene-subject-player)",
         ),

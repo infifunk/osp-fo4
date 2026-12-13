@@ -1391,6 +1391,10 @@ pub const QUEST_PARTIAL_PREVIOUS: &str = "quest_record_partial_previous_v1";
 /// `quest_set_stage_absent_state_cf16_v1`, observed): kept for old runs and
 /// still the default, an undetermined answer.
 pub const QUEST_STAGE_ABSENT_OPEN: &str = "quest_set_stage_absent_open_v1";
+/// What CF16 read when a stage the quest record does not hold was set: a
+/// stopped quest started, a running one was unchanged, the stage was not
+/// done (`--stage-absent-state`; observed, written after the data).
+pub const QUEST_STAGE_ABSENT_STATE: &str = "quest_set_stage_absent_state_cf16_v1";
 /// The caller's container change of a placed reference raises
 /// `OnContainerChanged(new, old)` on the reference's own scripts, the
 /// aliases holding it and the instances registered for it.

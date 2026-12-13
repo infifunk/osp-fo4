@@ -3345,8 +3345,8 @@ for the stages no record holds is unchanged and is registered on its own
 (`quest_set_stage_absent_open_v1`). CF16 refuted it as needed (2026-12-13): a
 stopped quest given a stage its record does not hold started, a running one
 was unchanged, the stage never done (`quest_set_stage_absent_state_cf16_v1`,
-observed, no switch); the default stays an undetermined answer until that
-reading is confirmed and switched.
+observed, behind `--stage-absent-state`); the default stays an undetermined
+answer until that reading is confirmed.
 
 The next main quest's 140 is set only by two fragments: the first quest's
 stage 1 (nothing sets it) and the second town quest's stage 0, which only
@@ -3408,7 +3408,8 @@ at 1901.6 s, before it is due.
 | Switch | Reading | Rule |
 | --- | --- | --- |
 | `--quest-partial-previous` | a flag-0x4000 quest winner carrying only `EDID` and `VMAD` is read from the occurrence before it, its own VMAD kept when it carries one (`quest::QuestInfo::load_with`) | `quest_record_partial_previous_v1` |
-| (default) | a stage the quest record does not hold, once set, leaves the quest's state undetermined (refuted as needed by CF16, kept; the measured effect is `quest_set_stage_absent_state_cf16_v1`, observed) | `quest_set_stage_absent_open_v1` |
+| (default) | a stage the quest record does not hold, once set, leaves the quest's state undetermined (refuted as needed by CF16, kept for old runs) | `quest_set_stage_absent_open_v1` |
+| `--stage-absent-state` | a stage the quest record does not hold, once set, starts a stopped quest and leaves a running one unchanged, the stage not done; the call's answer stays undetermined (`quest::set_absent_stage`) | `quest_set_stage_absent_state_cf16_v1` (observed) |
 | `--container-change-events` | the caller's container change raises `OnContainerChanged(new, old)` on the reference's receivers (`chain`) | `inventory_container_changed_event_v1` |
 | `--location-change-events` | the caller's location change raises `OnLocationChange(old, new)` on the actor's receivers (`chain`) | `world_location_change_event_v1` |
 | `--location-parents` | `Location.IsChild` from the chain of the other location's parents (`PNAM`) | `world_location_is_child_parent_chain_v1` |

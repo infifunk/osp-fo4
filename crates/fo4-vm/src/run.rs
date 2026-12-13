@@ -183,6 +183,10 @@ pub struct Options {
     /// (`quest_current_stage_highest_v1`, `--stage-current-highest`; off
     /// by default).
     pub stage_current_highest: bool,
+    /// A stage the record does not hold starts a stopped quest and leaves a
+    /// running one unchanged (`quest_set_stage_absent_state_cf16_v1`,
+    /// observed; `--stage-absent-state`; off by default).
+    pub stage_absent_state: bool,
     /// A scene phase list's subject (run-on 0) is the player
     /// (`cond_scene_subject_player_v1`, `--scene-subject-player`; off by
     /// default).

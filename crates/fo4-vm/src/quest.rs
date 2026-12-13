@@ -816,6 +816,12 @@ pub struct Quests {
     /// --stage-current-highest`). Off by default: the stage set last is
     /// the current one.
     pub current_highest: bool,
+    /// A stage the record does not hold, once set, starts a stopped quest
+    /// and leaves a running one unchanged, the stage not done
+    /// (`quest_set_stage_absent_state_cf16_v1`, observed; `quest_run
+    /// --stage-absent-state`). Off by default: the quest's state becomes
+    /// undetermined (`quest_set_stage_absent_open_v1`).
+    pub absent_state: bool,
     /// Depth of the job running now (jobs it queues are one deeper).
     pub depth: usize,
     /// Jobs started so far.
@@ -2675,6 +2681,27 @@ impl<'s> QuestHost<'s> {
             }
         }
     }
+    /// Sets a stage the record does not hold. By default the quest's whole
+    /// state becomes undetermined (`quest_set_stage_absent_open_v1`, refuted
+    /// by CF16 as needed, kept for old runs). With `--stage-absent-state`
+    /// (`quest_set_stage_absent_state_cf16_v1`, observed) a stopped quest
+    /// starts as `quest_start_v1` starts it, a running one is unchanged, and
+    /// the stage is not done; a quest whose running state is undetermined is
+    /// left undetermined. The call's own answer was not measured: it stays
+    /// undetermined either way.
+    fn set_absent_stage(&mut self, w: &mut World, o: ObjId, i: &Rc<QuestInfo>, n: i32) -> Got {
+        let running = w.quests.state(i).running;
+        if !w.quests.absent_state || running.is_none() {
+            Self::open(w, o, i, "a stage the record does not hold was set".into());
+            return Err("the record holds no such stage");
+        }
+        self.using(rules::QUEST_STAGE_ABSENT_STATE);
+        if running == Some(false) {
+            self.start_quest(w, o, i, None);
+        }
+        w.quests.state(i).done.insert(n, false);
+        Err("the answer of setting a stage the record does not hold is not measured")
+    }
     /// Sets a stage (`quest_set_stage_v1`); the answer of
     /// `SetCurrentStageID`.
     pub fn set_stage(&mut self, w: &mut World, o: ObjId, i: &Rc<QuestInfo>, n: i32) -> Got {
@@ -2683,8 +2710,7 @@ impl<'s> QuestHost<'s> {
             return Err(OPEN);
         }
         let Some(stage) = i.stage(n) else {
-            Self::open(w, o, i, "a stage the record does not hold was set".into());
-            return Err("the record holds no such stage");
+            return self.set_absent_stage(w, o, i, n);
         };
         let (done, running) = {
             let s = w.quests.state(i);

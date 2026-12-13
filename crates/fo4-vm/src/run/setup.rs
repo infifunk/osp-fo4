@@ -59,6 +59,7 @@ pub(super) fn events_on(vm: &mut Vm<'_>, o: Options, settings: &Settings) {
     vm.property_implicit_instance = o.property_implicit_instance;
     vm.cast_none = o.cast_none;
     vm.world.quests.current_highest = o.stage_current_highest;
+    vm.world.quests.absent_state = o.stage_absent_state;
     if o.scenes {
         vm.world.scenes.groups = settings.groups.clone();
         vm.world.scenes.clock = settings.clock.clone();
