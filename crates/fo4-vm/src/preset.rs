@@ -1286,7 +1286,10 @@ mod tests {
         ("inventory_container_draw_kept_in_run_cf6_v1", None),
         // CF7's first judged container readings: one draw per placed copy of
         // a templated base, and a plain base's copies at the record's sums.
-        ("inventory_container_template_drawn_per_reference_cf6_v1", None),
+        (
+            "inventory_container_template_drawn_per_reference_cf6_v1",
+            None,
+        ),
         ("inventory_container_fixed_only_copies_cf6_v1", None),
     ];
 
@@ -1439,7 +1442,10 @@ mod tests {
             assert!(NO_SWITCH.contains(&r), "{r}");
             assert!(!ENTRIES.iter().any(|e| e.rules.contains(&r)), "{r}");
         }
-        assert_eq!(rules::status(rules::XESP_CHILD_FLAG_IGNORED), Some("pending"));
+        assert_eq!(
+            rules::status(rules::XESP_CHILD_FLAG_IGNORED),
+            Some("pending")
+        );
     }
 
     #[test]
