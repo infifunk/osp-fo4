@@ -45,7 +45,6 @@ rule a preset comment names that the table lacks, or a rule here that is neither
 | `--play-marker-box-layers` | `play_collision_marker_box_layer_passed_v1` | pending | A collision marker's box that play_collision_marker_boxes_v1 would place stays out of the walking world when its reference stores an XTRI whose word ... |
 | `--play-collision-off-chain` | `collision_model_blockers_off_chain_v1` | pending | A blocker raised in a model file on a block that none of the model's placed collision bodies reads (the bodies read the node chain from a root to ... |
 | `--play-collision-reference-alpha` | `refr_xalp_collision_unchanged_v1` | pending | A placed reference's XALP subrecord (two bytes whose layout this project has not established; xEdit's published field name is an alpha of the ... |
-| `--play-collision-child-flag-agrees` | `xesp_child_flag_agrees_chain_v1` | pending | A placed record below the root of its enable parent chain that carries its own flag 0x800, in a chain whose start state under ... |
 | `--play-collision-static-fields` | `refr_static_fields_collision_unchanged_v1` | pending | On a placed reference whose base is a static (STAT), the subrecords XACT, XLRT, XOWN and ONAM (xEdit's published names: action flag, location ref ... |
 | `--play-collision-activator-fields` | `acti_fields_receiver_collision_unchanged_v1` | pending | On a placed reference whose base is an activator (ACTI) the record blockers of the base's unread PNAM, FNAM, ATTX and RADR subrecords and of the ... |
 | `--play-collision-furniture-fields` | `furn_fields_collision_unchanged_v1` | pending | On a placed reference whose base is a furniture (FURN) the record blockers of the base's unread PNAM, FNAM, MNAM, SNAM and WBDT, its OBTE, OBTS and ... |
@@ -77,7 +76,6 @@ rule a preset comment names that the table lacks, or a rule here that is neither
 | `--play-sit-passable` | `play_sit_furniture_passable_until_left_v1` | pending | When a sit the run gives the player is followed into another space, the furniture reference it puts the walker in has no collision in the walking ... |
 | `--play-player-sit-marker` | `play_player_sit_marker_v1` | pending | A sit of the player the walker follows into another space (play_player_sit_furniture_v1) puts the walker at the furniture's marker nearest the ... |
 | `--timeline-target-rotation` | `timeline_actor_target_rotation_v1` | pending | An actor a run timeline places somewhere other than its stored position faces as the one placed reference of the loaded cells whose stored position ... |
-| `--timeline-child-flag-agrees` | `xesp_child_flag_agrees_chain_v1` | pending | A placed record below the root of its enable parent chain that carries its own flag 0x800, in a chain whose start state under ... |
 | `--timeline-nowait` | `timeline_nowait_visibility_v1` | pending | A run's ObjectReference.EnableNoWait and DisableNoWait change a placed reference's presence in a timeline frame as Enable and Disable do under ... |
 | `--actor-missing-bone-bind` | `actor_missing_bone_bind_pose_v1` | pending | A bone a skinned shape of an actor's model names that the actor's skeleton does not hold is skinned at its bind transform: its matrix is the ... |
 | `--actor-missing-bone-nearest` | `actor_missing_bone_follows_nearest_v1` | pending | Under actor_missing_bone_bind_pose_v1, a bone a skinned shape names that the actor's skeleton lacks is skinned with the composite matrix (the ... |
@@ -110,7 +108,6 @@ rule a preset comment names that the table lacks, or a rule here that is neither
 | `--exposure-eye` | `frame_exposure_seen_light_v1` | pending | A lit colour is multiplied, after the light and before the fog, by one over the light nine in ten of the triangles the eye sees stay at or below: the ... |
 | `--exposure-eye-floor` | `frame_exposure_seen_light_floor_v1` | pending | Under frame_exposure_seen_light_v1 a view whose light nine in ten of the seen lit triangles stay at or below is under 0.25 ... |
 | `--exposure-eye-visible` | `frame_exposure_seen_visible_v1` | pending | Under frame_exposure_seen_light_v1 the light is measured on what the eye sees instead of on the centroids of the lit triangles in view: at the centre ... |
-| `--draw-child-flag-agrees` | `xesp_child_flag_agrees_chain_v1` | pending | A placed record below the root of its enable parent chain that carries its own flag 0x800, in a chain whose start state under ... |
 | `--draw-platforms` | `play_platform_drawn_v1` | pending | Each reference the play run names as a platform (--play-elevator) that stands in the loaded cell's space (in a worldspace, inside the horizontal box ... |
 | `--draw-held-doors` | `play_door_drawn_as_held_v1` | pending | Each loaded door is drawn by its model as stored whatever its render readiness, as play_platform_drawn_v1 draws a named platform (shapes the draw ... |
 | `--draw-static-fields` | `refr_static_fields_render_unchanged_v1` | pending | On a placed reference whose base is a static (STAT), the subrecords XACT, XLRT, XOWN and ONAM (xEdit's published names: action flag, location ref ... |
@@ -152,6 +149,12 @@ game beyond its sourced facts. `--walk-speed 300` gives `walk_speed_walk_v1`'s s
 times the rule's placeholder), a choice for playing, not a measurement. With `--measured` the walker takes the
 measured walk rows instead (`walk_speed_walk_movt_m1_v1` 92.55, `walk_speed_run_movt_m1_v1` 372.98,
 `walk_eye_height_m1_v1` 120.48594, `supported`), except that the preset's `--walk-speed 300` stays the caller's.
+
+Measured since CF16 (2026-12-13), so no longer in the table: `--play-collision-child-flag-agrees`,
+`--timeline-child-flag-agrees` and `--draw-child-flag-agrees` turn on `xesp_child_flag_agrees_chain_v1`, now
+`supported` within the cases it read (8 children of 4 parents read by IsDisabled, 24 of 24, 8 of them telling it
+from the child's own flag). What it reads is the enable state; the drawing and the collision built from it are the
+viewer's.
 
 The preset's other switches belong to no rule of their own: they choose what the window loads and how the play
 mode runs (viewer or play-mode policy, the caller's values): `--walk`, `--terrain`, `--around`, `--no-stream`,

@@ -46,7 +46,8 @@ pub struct Entry {
     pub needs: &'static [&'static str],
     /// What the caller's own switches must give: values that name records
     /// of the person's game (`--player-base EDITOR_ID`, the store's six
-    /// `--actor-value-role` lines, `--damage-resist-av PLUGIN:OBJECTID`).
+    /// `--actor-value-role` lines, `--damage-resist-av PLUGIN:OBJECTID`) or
+    /// the player's path as the person walks it (`--track FILE`).
     /// The preset never makes them up: without them the switch stays off.
     pub local: &'static [&'static str],
     /// A reading of the run's state the caller's own switches commonly
@@ -89,6 +90,8 @@ const BASES: &str = "base readings";
 const SEARCH: &str = "alias search";
 const ALIASES: &str = "quest aliases";
 const QUESTS: &str = "quest starts and globals";
+const STAGES: &str = "quest stages and records";
+const WORLD: &str = "world model";
 const EFFECTS: &str = "effects";
 const PERKS: &str = "perks";
 
@@ -797,6 +800,37 @@ pub const ENTRIES: &[Entry] = &[
         &[rules::GLOBAL_CONSTANT_REFUSED_AL1],
         &[],
     ),
+    // CF16's quest readings (`crate::quest`, `crate::chain`).
+    e(
+        "--stage-current-highest",
+        STAGES,
+        &[rules::QUEST_CURRENT_HIGHEST],
+        &[],
+    ),
+    e(
+        "--quest-partial-previous",
+        STAGES,
+        &[rules::QUEST_PARTIAL_PREVIOUS],
+        &[],
+    ),
+    // CF16's world readings (`crate::chain`, `crate::track`): the location
+    // change is delivered for the caller's changes only, and a trigger's
+    // enable state needs the caller's track.
+    e(
+        "--location-change-events",
+        WORLD,
+        &[rules::LOCATION_CHANGE_EVENT],
+        &[],
+    ),
+    Entry {
+        local: &["--track"],
+        ..e(
+            "--trigger-enabled",
+            WORLD,
+            &[rules::WORLD_TRIGGER_ENABLED],
+            &[],
+        )
+    },
 ];
 
 /// Switch families refused beside the preset unless [`ENTRIES`] lists the
@@ -1207,10 +1241,6 @@ pub const OTHER: &[(&str, Kind)] = &[
         Kind::Reading(&["world_load_player_arrives_v1"]),
     ),
     (
-        "--location-change-events",
-        Kind::Reading(&["world_location_change_event_v1"]),
-    ),
-    (
         "--location-native",
         Kind::Reading(&["world_location_native_v1"]),
     ),
@@ -1311,10 +1341,6 @@ pub const OTHER: &[(&str, Kind)] = &[
         "--property-implicit-instance",
         Kind::Reading(&["pex_property_implicit_instance_v1"]),
     ),
-    (
-        "--quest-partial-previous",
-        Kind::Reading(&["quest_record_partial_previous_v1"]),
-    ),
     ("--queued", Kind::Assumption),
     (
         "--scene-actions-skipped-start",
@@ -1352,10 +1378,6 @@ pub const OTHER: &[(&str, Kind)] = &[
     ("--sit-events", Kind::Reading(&["vm_event_sit_v1"])),
     ("--sit-state", Kind::Reading(&["vm_sit_state_v1"])),
     (
-        "--stage-current-highest",
-        Kind::Reading(&["quest_current_stage_highest_v1"]),
-    ),
-    (
         "--stage-fields",
         Kind::Reading(&["record_set_stage_fields_v1"]),
     ),
@@ -1381,16 +1403,8 @@ pub const OTHER: &[(&str, Kind)] = &[
     ("--timeline-sits", Kind::Caller("an output")),
     ("--timers", Kind::Assumption),
     ("--timers-per-timer", Kind::Assumption),
-    (
-        "--track",
-        Kind::Caller("the player's path, as the person walks it"),
-    ),
     ("--trigger-body", Kind::Reading(&["world_trigger_body_v1"])),
     ("--trigger-box", Kind::Reading(&["world_trigger_box_v1"])),
-    (
-        "--trigger-enabled",
-        Kind::Reading(&["world_trigger_enabled_v1"]),
-    ),
     (
         "--trigger-instant",
         Kind::Reading(&["world_trigger_instant_v1"]),
@@ -1569,9 +1583,17 @@ pub fn unmeasured_relied<'a>(
 /// (`--effect-change-layer damage`, or per actor value) applies it to every
 /// actor value the caller names, rads included, which EF1 measured on the
 /// modifier layer; the preset keeps EF1's per value layers instead.
+/// CF16's: setting a stage the record holds, objectives, enable children
+/// with bit 1 and condition functions 56, 58 and 59 answer in every run;
+/// Disable hiding a placed reference and children's own flags agreeing with
+/// their chain are the drawing side's (`render`, `fo4-view`; the switches
+/// `--timeline-child-flag-agrees`, `--draw-child-flag-agrees` and
+/// `--play-collision-child-flag-agrees` are not `quest_run`'s); function 1's
+/// meaning is not evaluated (the track's reading,
+/// `cond_fn_1_track_distance_v1`, stays pending).
 /// A test fails when the registry gains a `supported` rule that is neither
 /// here nor in [`ENTRIES`].
-pub const NO_SWITCH: [&str; 45] = [
+pub const NO_SWITCH: [&str; 54] = [
     "modt_not_in_frame_v1",
     "editor_marker_hidden_v1",
     "refr_absent_xscl_identity_v1",
@@ -1624,6 +1646,16 @@ pub const NO_SWITCH: [&str; 45] = [
     rules::COND_FN_426,
     // CF13 part E's damage layer (above).
     rules::EFFECT_LAYER_DAMAGE,
+    // CF16's (above).
+    rules::QUEST_SET_STAGE,
+    rules::QUEST_OBJECTIVES,
+    rules::XESP_BIT1,
+    rules::COND_FN_56,
+    rules::COND_FN_58,
+    rules::COND_FN_59,
+    rules::DISABLE_HIDES,
+    "xesp_child_flag_agrees_chain_v1",
+    "cond_fn_1_distance_v1",
 ];
 
 /// Measured rules the preset still holds until the owner decides: a rule
@@ -1836,6 +1868,8 @@ impl Measured {
                 off.insert(e.flag);
                 let what = if CALLER.contains(l) {
                     "the caller's entry point roles, perk_entry_point_roles_caller_v1"
+                } else if *l == "--track" {
+                    "the player's path, as the person walks it"
                 } else {
                     "a value naming the person's own records"
                 };
@@ -2300,6 +2334,8 @@ mod tests {
         ] {
             a.extend(["--perk-entry-point".to_string(), r.into(), n.into()]);
         }
+        // The player's path (the trigger reading needs it).
+        a.extend(["--track".to_string(), "t.tsv".into()]);
         a
     }
 
@@ -2367,7 +2403,7 @@ mod tests {
 
     /// The rules whose model was written after the data (`observed`), each
     /// with the switch that turns it on (`None`: no switch).
-    const OBSERVED: [(&str, Option<&str>); 10] = [
+    const OBSERVED: [(&str, Option<&str>); 11] = [
         (
             rules::EFFECT_CONDITIONS_CONTINUOUS_EF1,
             Some("--effect-conditions-continuous"),
@@ -2398,6 +2434,9 @@ mod tests {
             "inventory_container_template_unkeyed_unmodified_sums_cf8_v1",
             None,
         ),
+        // CF16's absent stage, written after its data: no switch, the run
+        // still leaves the quest undetermined.
+        ("quest_set_stage_absent_state_cf16_v1", None),
     ];
 
     /// CF1 (2026-12-12), a confirmation run with its predictions fixed
@@ -2750,6 +2789,68 @@ mod tests {
         assert!(b
             .windows(2)
             .any(|w| w[0] == "--player-level" && w[1] == "20"));
+    }
+
+    /// CF16 (2026-12-13 UTC), predictions fixed before the run: the higher
+    /// current stage, the partial quest record, the location change event
+    /// and the enabled triggers are on through their switches (the triggers
+    /// with the caller's `--track`); the other nine answer in every run, are
+    /// the drawing side's or are not evaluated. The refuted absent-stage
+    /// default has no switch: nothing to take out.
+    #[test]
+    fn the_preset_takes_cf16s_rules() {
+        for r in rules::MEASURED_CF16 {
+            assert!(supported(r), "{r}");
+            assert!(
+                rules::MEASURED.contains(&r) && !rules::ALL.contains(&r),
+                "{r}"
+            );
+        }
+        let mut a = locals();
+        a.push(FLAG.into());
+        let m = Measured::expand(&mut a).unwrap().unwrap();
+        for (f, r) in [
+            ("--stage-current-highest", rules::QUEST_CURRENT_HIGHEST),
+            ("--quest-partial-previous", rules::QUEST_PARTIAL_PREVIOUS),
+            ("--location-change-events", rules::LOCATION_CHANGE_EVENT),
+            ("--trigger-enabled", rules::WORLD_TRIGGER_ENABLED),
+        ] {
+            assert!(a.iter().any(|x| x == f), "{f} is not on");
+            assert!(m.rules_on.iter().any(|(_, x)| *x == r), "{r} is not on");
+            assert!(!m.held.holds(r), "{r}");
+        }
+        for r in [
+            rules::QUEST_SET_STAGE,
+            rules::QUEST_OBJECTIVES,
+            rules::XESP_BIT1,
+            rules::COND_FN_56,
+            rules::COND_FN_58,
+            rules::COND_FN_59,
+            rules::DISABLE_HIDES,
+            "xesp_child_flag_agrees_chain_v1",
+            "cond_fn_1_distance_v1",
+        ] {
+            assert!(supported(r), "{r}");
+            assert!(NO_SWITCH.contains(&r), "{r}");
+        }
+        assert_eq!(
+            rules::status(rules::QUEST_STAGE_ABSENT_OPEN),
+            Some("refuted")
+        );
+        assert!(!reading(rules::QUEST_STAGE_ABSENT_OPEN));
+        // The track's distance reading and the caller's location change
+        // stay refused beside the preset.
+        for x in ["--cond-1-distance", "--assume-location-change"] {
+            let mut b = locals();
+            b.extend([FLAG.to_string(), x.to_string()]);
+            assert!(Measured::expand(&mut b).is_err(), "{x}");
+        }
+        // Without the caller's track the trigger reading stays off.
+        let mut b = vec![FLAG.to_string()];
+        let m = Measured::expand(&mut b).unwrap().unwrap();
+        assert!(!b.iter().any(|x| x == "--trigger-enabled"));
+        assert!(m.off.iter().any(|o| o.flag == "--trigger-enabled"));
+        assert!(b.iter().any(|x| x == "--stage-current-highest"));
     }
 
     /// CF6 (2026-12-13), predictions fixed before the run, confirmed the

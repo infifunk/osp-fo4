@@ -575,7 +575,6 @@ fn every_rule_past_the_museum_is_registered_pending() {
         rules::ITEM_ADDED_EVENT,
         rules::INVENTORY_FILTER_INIT,
         rules::ITEM_ADDED_COUNT,
-        rules::QUEST_CURRENT_HIGHEST,
         rules::COND_SCENE_SUBJECT_PLAYER,
         rules::CAST_NOT_OF_TYPE_NONE,
         rules::ACTIVATION_BLOCKED_STATE,
@@ -589,6 +588,12 @@ fn every_rule_past_the_museum_is_registered_pending() {
         assert_eq!(rules::status(r), Some("supported"), "{r}");
         assert!(rules::MEASURED_C1.contains(&r), "{r}");
     }
+    // CF16 confirmed the higher current stage.
+    assert_eq!(
+        rules::status(rules::QUEST_CURRENT_HIGHEST),
+        Some("supported")
+    );
+    assert!(rules::MEASURED_CF16.contains(&rules::QUEST_CURRENT_HIGHEST));
 }
 
 /// QS starts with the game and holds stages 10 and 20.

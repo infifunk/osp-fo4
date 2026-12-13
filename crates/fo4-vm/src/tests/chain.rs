@@ -543,10 +543,7 @@ fn a_timer_re_armed_with_a_fresh_id_each_time_stops_at_the_distinct_timer_ceilin
 #[test]
 fn every_rule_of_the_chain_step_is_registered_pending() {
     for r in [
-        rules::QUEST_PARTIAL_PREVIOUS,
-        rules::QUEST_STAGE_ABSENT_OPEN,
         rules::CONTAINER_CHANGED_EVENT,
-        rules::LOCATION_CHANGE_EVENT,
         rules::LOCATION_IS_CHILD_PARENT,
         rules::TIMER_BUDGET_PER_TIMER,
     ] {
@@ -556,4 +553,20 @@ fn every_rule_of_the_chain_step_is_registered_pending() {
         );
         assert!(rules::ALL.contains(&r), "{r}");
     }
+    // CF16: the partial record and the location change confirmed; the
+    // absent stage's undetermined state refuted as needed, kept for old
+    // runs and still the default.
+    for r in [rules::QUEST_PARTIAL_PREVIOUS, rules::LOCATION_CHANGE_EVENT] {
+        assert_eq!(rules::status(r), Some("supported"), "{r}");
+        assert!(rules::MEASURED_CF16.contains(&r), "{r}");
+        assert!(!rules::ALL.contains(&r), "{r}");
+    }
+    let r = rules::QUEST_STAGE_ABSENT_OPEN;
+    assert_eq!(rules::status(r), Some("refuted"));
+    assert!(!rules::ALL.contains(&r) && !rules::MEASURED.contains(&r));
+    assert!(fo4_scene::hypotheses::refuted_note(r).is_some_and(|n| n.contains("CF16")));
+    assert_eq!(
+        rules::status("quest_set_stage_absent_state_cf16_v1"),
+        Some("observed")
+    );
 }

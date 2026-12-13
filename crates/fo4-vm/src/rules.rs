@@ -173,7 +173,7 @@ pub const XESP_BIT1: &str = "xesp_flag_bit1_not_presence_v1";
 pub const XESP_PROPAGATES: &str = "xesp_script_change_propagates_v1";
 
 /// Every rule above.
-pub const ALL: [&str; 238] = [
+pub const ALL: [&str; 226] = [
     ARITHMETIC,
     COMPARE,
     NOT_COPY_CAST,
@@ -193,7 +193,6 @@ pub const ALL: [&str; 238] = [
     EVENTS,
     VMAD_SCRIPTS,
     VMAD_VALUES,
-    DISABLE_HIDES,
     DATA_STATE,
     LINKED_REF,
     LINKED_REF_CHAIN,
@@ -205,13 +204,11 @@ pub const ALL: [&str; 238] = [
     QUEST_LAYOUT,
     QUEST_FRAGMENT_ENTRY,
     QUEST_FRAGMENT_INSTANCE,
-    QUEST_SET_STAGE,
     QUEST_LOG_ENTRY,
     QUEST_ORDER,
     QUEST_REPEATED_STAGE,
     QUEST_START,
     QUEST_STOP,
-    QUEST_OBJECTIVES,
     QUEST_START_GAME,
     QUEST_ISOLATED,
     QUEST_ON_STAGE_SET,
@@ -221,9 +218,6 @@ pub const ALL: [&str; 238] = [
     COND_OPS,
     COND_GLOBAL,
     COND_FLAGS,
-    COND_FN_56,
-    COND_FN_58,
-    COND_FN_59,
     COND_FN_576,
     COND_RUN_ON,
     COND_FN_84,
@@ -237,7 +231,6 @@ pub const ALL: [&str; 238] = [
     SM_TREE_WALK,
     SM_QUEST_START,
     SM_SCRIPT_EVENT,
-    XESP_BIT1,
     FRAGMENT_BLOCKS,
     FRAGMENT_INSTANCE,
     SCEN_LAYOUT,
@@ -274,7 +267,6 @@ pub const ALL: [&str; 238] = [
     WORLD_TRIGGER_POINT,
     WORLD_TRIGGER_BODY,
     WORLD_TRIGGER_INSTANT,
-    WORLD_TRIGGER_ENABLED,
     WORLD_TRIGGER_ORDER,
     WORLD_DISTANCE_EVENTS,
     WORLD_DISTANCE_ONCE,
@@ -352,10 +344,7 @@ pub const ALL: [&str; 238] = [
     COND_FN_562,
     LINE_SCRIPT_EVENTS,
     SIT_ENDED_BY_TRACK,
-    QUEST_PARTIAL_PREVIOUS,
-    QUEST_STAGE_ABSENT_OPEN,
     CONTAINER_CHANGED_EVENT,
-    LOCATION_CHANGE_EVENT,
     LOCATION_IS_CHILD_PARENT,
     TIMER_BUDGET_PER_TIMER,
     ACTION_AFTER_OFFSET,
@@ -378,7 +367,6 @@ pub const ALL: [&str; 238] = [
     INVENTORY_EQUIP_SETTLE,
     INVENTORY_UNOPENED_COUNTS,
     COND_FN_47,
-    QUEST_CURRENT_HIGHEST,
     COND_SCENE_SUBJECT_PLAYER,
     CAST_NOT_OF_TYPE_NONE,
     ACTIVATION_BLOCKED_STATE,
@@ -432,9 +420,9 @@ pub const ALL: [&str; 238] = [
 /// CF7 confirmed eight of the interpreter's own pending rules (`MEASURED_CF7`),
 /// CF8 one more (`MEASURED_CF8`), CF9 three (`MEASURED_CF9`), CF10 three
 /// (`MEASURED_CF10`), CF12 eight (`MEASURED_CF12`), CF13 five
-/// (`MEASURED_CF13`), CF15 five (`MEASURED_CF15`) and CF13's part E three
-/// (`MEASURED_CF13E`).
-pub const MEASURED: [&str; 120] = [
+/// (`MEASURED_CF13`), CF15 five (`MEASURED_CF15`), CF13's part E three
+/// (`MEASURED_CF13E`) and CF16 eleven (`MEASURED_CF16`).
+pub const MEASURED: [&str; 131] = [
     AV_PLAYER_HEALTH_E1,
     AV_PLAYER_ACTION_POINTS_E1,
     AV_PLAYER_CARRY_WEIGHT_E1,
@@ -555,6 +543,17 @@ pub const MEASURED: [&str; 120] = [
     EFFECT_LAYER_DAMAGE,
     EFFECT_STACK_OTHER_SOURCE,
     EFFECT_ADDSPELL_ABILITY,
+    QUEST_SET_STAGE,
+    QUEST_CURRENT_HIGHEST,
+    QUEST_OBJECTIVES,
+    QUEST_PARTIAL_PREVIOUS,
+    LOCATION_CHANGE_EVENT,
+    DISABLE_HIDES,
+    XESP_BIT1,
+    WORLD_TRIGGER_ENABLED,
+    COND_FN_56,
+    COND_FN_58,
+    COND_FN_59,
 ];
 
 /// The rules of [`MEASURED`] that PK1 measured
@@ -808,6 +807,33 @@ pub const MEASURED_CF13E: [&str; 3] = [
     EFFECT_LAYER_DAMAGE,
     EFFECT_STACK_OTHER_SOURCE,
     EFFECT_ADDSPELL_ABILITY,
+];
+
+/// The rules of [`MEASURED`] that CF16 confirmed
+/// (results/cf16-windows-2026-12-13.json of the measuring repository at
+/// commit ece1013, predictions fixed before the run), each within the cases
+/// it read (`spec/hypotheses.tsv` names them): stages set by the console on
+/// running and stopped quests, objectives, a partial quest record, a player
+/// alias's location change, the console's Disable and Enable on placed
+/// references, enable children with bit 1, triggers under a disabled
+/// parent, and condition functions 56, 58 and 59 against the natives. The
+/// same run confirmed two rules that are not the interpreter's
+/// (`xesp_child_flag_agrees_chain_v1`, the drawing side's, and
+/// `cond_fn_1_distance_v1`, a meaning the run does not evaluate) and
+/// refuted [`QUEST_STAGE_ABSENT_OPEN`] as needed (kept for old runs and
+/// still the default: an undetermined answer).
+pub const MEASURED_CF16: [&str; 11] = [
+    QUEST_SET_STAGE,
+    QUEST_CURRENT_HIGHEST,
+    QUEST_OBJECTIVES,
+    QUEST_PARTIAL_PREVIOUS,
+    LOCATION_CHANGE_EVENT,
+    DISABLE_HIDES,
+    XESP_BIT1,
+    WORLD_TRIGGER_ENABLED,
+    COND_FN_56,
+    COND_FN_58,
+    COND_FN_59,
 ];
 
 /// The rules of [`MEASURED`] that AV1 measured.
@@ -1360,7 +1386,10 @@ pub const QUEST_PARTIAL_PREVIOUS: &str = "quest_record_partial_previous_v1";
 /// hold is set: the quest's whole state becomes undetermined
 /// (`crate::quest`, `set_stage`). The run's default since the quest
 /// step; registered on its own so a measurement can settle it. The run's
-/// census counts it under `quest_set_stage_v1`, as before.
+/// census counts it under `quest_set_stage_v1`, as before. Refuted by CF16
+/// as needed (a stopped quest started, a running one was unchanged:
+/// `quest_set_stage_absent_state_cf16_v1`, observed): kept for old runs and
+/// still the default, an undetermined answer.
 pub const QUEST_STAGE_ABSENT_OPEN: &str = "quest_set_stage_absent_open_v1";
 /// The caller's container change of a placed reference raises
 /// `OnContainerChanged(new, old)` on the reference's own scripts, the

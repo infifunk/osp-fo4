@@ -548,7 +548,6 @@ fn every_rule_of_the_step_is_registered_pending() {
         rules::WORLD_TRIGGER_POINT,
         rules::WORLD_TRIGGER_BODY,
         rules::WORLD_TRIGGER_INSTANT,
-        rules::WORLD_TRIGGER_ENABLED,
         rules::WORLD_TRIGGER_ORDER,
         rules::WORLD_DISTANCE_EVENTS,
         rules::WORLD_DISTANCE_ONCE,
@@ -563,6 +562,13 @@ fn every_rule_of_the_step_is_registered_pending() {
         assert_eq!(rules::status(r), Some("supported"), "{r}");
         assert!(rules::MEASURED_CF7.contains(&r), "{r}");
     }
+    // CF16 confirmed the enabled triggers.
+    assert_eq!(
+        rules::status(rules::WORLD_TRIGGER_ENABLED),
+        Some("supported")
+    );
+    assert!(rules::MEASURED_CF16.contains(&rules::WORLD_TRIGGER_ENABLED));
+    assert!(!rules::ALL.contains(&rules::WORLD_TRIGGER_ENABLED));
     // CF8 confirmed GetParentCell at exterior cell borders.
     assert_eq!(rules::status(rules::WORLD_CELL_NATIVES), Some("supported"));
     assert!(rules::MEASURED_CF8.contains(&rules::WORLD_CELL_NATIVES));
