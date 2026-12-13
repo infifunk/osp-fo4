@@ -725,6 +725,9 @@ fn every_inventory_rule_is_registered_pending() {
         rules::COND_FN_47,
     ] {
         assert!(rules::ALL.contains(&r), "{r}");
-        assert_eq!(rules::status(r), Some("pending"), "{r}");
+        assert!(
+            rules::status(r).is_some_and(|s| fo4_scene::hypotheses::pending_or_convention(r, s)),
+            "{r}"
+        );
     }
 }

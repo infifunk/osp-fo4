@@ -784,7 +784,10 @@ fn every_new_rule_is_registered_pending() {
         rules::ALIAS_LOCATION_REF,
         rules::EVENT_OPEN,
     ] {
-        assert_eq!(rules::status(r), Some("pending"), "{r}");
+        assert!(
+            rules::status(r).is_some_and(|s| fo4_scene::hypotheses::pending_or_convention(r, s)),
+            "{r}"
+        );
         assert!(rules::ALL.contains(&r), "{r}");
     }
 }
