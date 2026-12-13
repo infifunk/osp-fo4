@@ -765,8 +765,9 @@ pub const CALLER: [&str; 2] = ["--perk-entry-point", "--perk-entry-points-unname
 /// `OnHit`). IT1's sums of a container never opened had no switch either;
 /// CF2 refuted them. M1's walk and run speeds, eye height and camera
 /// frustum, confirmed by CF3, have no switch of the run: the walker is the
-/// play mode's (`fo4_walk::Params`), and the frustum's numbers are the
-/// reference frame's already.
+/// play mode's, which takes the first three under the preset
+/// (`fo4_play::options::Play::walker_params`), and the frustum's numbers
+/// are the reference frame's already.
 /// A test fails when the registry gains a `supported` rule that is neither
 /// here nor in [`ENTRIES`].
 pub const NO_SWITCH: [&str; 16] = [

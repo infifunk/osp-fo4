@@ -1837,3 +1837,74 @@ fn confirm_batch_3_directions_diagonal_eye_and_drop_fixed_before_the_run() {
         assert!(near(c.feet[2], want, 1e-6), "tick {n}: {:?}", c.feet);
     }
 }
+
+/// The measured walk, run and eye values (M1, confirmed by CF3) are the
+/// ones the batch predicted, taken only where the registry marks their rule
+/// supported; gravity and the other fields stay; the default stays the
+/// placeholders; provenance names the measured rule.
+#[test]
+fn measured_params_take_the_supported_rows_only() {
+    for (m, placeholder) in rules::MEASURED {
+        assert_eq!(hypotheses::status(m), Some(Status::Supported), "{m}");
+        assert_eq!(
+            hypotheses::status(placeholder),
+            Some(Status::Pending),
+            "{placeholder}"
+        );
+    }
+    assert_eq!(Params::default(), Params::PROVISIONAL);
+    let m = P.measured(hypotheses::status);
+    assert_eq!(m.walk_speed, 92.550_003_051_757_81);
+    assert_eq!(m.run_speed, 372.980_010_986_328_1);
+    assert_eq!(m.eye_height, 120.485_94);
+    assert_eq!(m.walk_speed, f64::from(92.55_f32));
+    assert_eq!(m.run_speed, f64::from(372.98_f32));
+    assert_eq!(
+        Params {
+            walk_speed: P.walk_speed,
+            run_speed: P.run_speed,
+            eye_height: P.eye_height,
+            ..m
+        },
+        P,
+        "only the three fields change"
+    );
+    m.validate().unwrap();
+    let rows = m.provenance();
+    let row = |name: &str| rows.iter().find(|r| r.0 == name).copied().unwrap();
+    assert_eq!(
+        row("walk_speed"),
+        (
+            "walk_speed",
+            rules::WALK_SPEED_MEASURED,
+            m.walk_speed,
+            Origin::Measured
+        )
+    );
+    assert_eq!(row("run_speed").1, rules::RUN_SPEED_MEASURED);
+    assert_eq!(row("eye_height").3, Origin::Measured);
+    assert_eq!(
+        row("gravity"),
+        ("gravity", rules::GRAVITY, P.gravity, Origin::Provisional)
+    );
+    // A rule the registry does not mark supported keeps the field.
+    let pending = |r: &str| {
+        if r == rules::RUN_SPEED_MEASURED {
+            Some(Status::Pending)
+        } else {
+            hypotheses::status(r)
+        }
+    };
+    let n = P.measured(pending);
+    assert_eq!(n.run_speed, P.run_speed);
+    assert_eq!(n.walk_speed, m.walk_speed);
+    // A caller's value is the caller's.
+    let c = Params {
+        walk_speed: 300.0,
+        ..P
+    };
+    assert_eq!(
+        c.provenance()[6],
+        ("walk_speed", rules::WALK_SPEED, 300.0, Origin::Caller)
+    );
+}

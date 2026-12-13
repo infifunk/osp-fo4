@@ -47,6 +47,19 @@ pub mod rules {
     /// radius ahead are tried (`Settings::step_lookahead_unless_climbed`,
     /// off by default).
     pub const STEP_LOOKAHEAD: &str = "walk_step_lookahead_unless_climbed_v1";
+    /// The measured walk speed (M1, confirmed by CF3), taken under the
+    /// measured preset in place of [`WALK_SPEED`] ([`crate::Params::measured`]).
+    pub const WALK_SPEED_MEASURED: &str = "walk_speed_walk_movt_m1_v1";
+    /// The measured run speed, in place of [`RUN_SPEED`].
+    pub const RUN_SPEED_MEASURED: &str = "walk_speed_run_movt_m1_v1";
+    /// The measured eye height, in place of [`EYE_HEIGHT`].
+    pub const EYE_HEIGHT_MEASURED: &str = "walk_eye_height_m1_v1";
+    /// Each measured rule with the placeholder rule it stands in for.
+    pub const MEASURED: [(&str, &str); 3] = [
+        (WALK_SPEED_MEASURED, WALK_SPEED),
+        (RUN_SPEED_MEASURED, RUN_SPEED),
+        (EYE_HEIGHT_MEASURED, EYE_HEIGHT),
+    ];
     /// Every rule of [`crate::Params`] (the triangle rule belongs to the
     /// world, [`crate::World::rules`]).
     pub const PARAMS: [&str; 9] = [
@@ -96,6 +109,8 @@ pub enum Origin {
     Provisional,
     /// Set by the caller (command line, viewer).
     Caller,
+    /// A `supported` rule's measured value ([`Params::measured`]).
+    Measured,
 }
 
 impl Params {
@@ -115,7 +130,39 @@ impl Params {
         no_air_control: true,
     };
 
-    /// Each field with its rule, its value and where the value comes from.
+    /// The measured walk speed (`walk_speed_walk_movt_m1_v1`): the walk
+    /// word of the player's default movement-type record, a 32-bit float,
+    /// measured by M1 and confirmed by CF3 (92.488 pooled over four keys).
+    pub const MEASURED_WALK_SPEED: f64 = 92.550_003_051_757_81;
+    /// The measured run speed (`walk_speed_run_movt_m1_v1`), the record's
+    /// run word (CF3: 372.064 pooled).
+    pub const MEASURED_RUN_SPEED: f64 = 372.980_010_986_328_1;
+    /// The measured eye height over the root at rest
+    /// (`walk_eye_height_m1_v1`; CF3: 120.485835 to 120.485942).
+    pub const MEASURED_EYE_HEIGHT: f64 = 120.485_94;
+
+    /// These parameters with the measured value of each field whose
+    /// measured rule ([`rules::MEASURED`]) `status` marks supported: the
+    /// walk and run speeds and the eye height. Gravity and every other
+    /// field are kept. Taken under the measured preset only (`--measured`,
+    /// `fo4_play::options::Play::measured`); the default is unchanged.
+    pub fn measured(self, status: impl Fn(&str) -> Option<Status>) -> Self {
+        let on = |r: &str| status(r) == Some(Status::Supported);
+        let mut p = self;
+        if on(rules::WALK_SPEED_MEASURED) {
+            p.walk_speed = Self::MEASURED_WALK_SPEED;
+        }
+        if on(rules::RUN_SPEED_MEASURED) {
+            p.run_speed = Self::MEASURED_RUN_SPEED;
+        }
+        if on(rules::EYE_HEIGHT_MEASURED) {
+            p.eye_height = Self::MEASURED_EYE_HEIGHT;
+        }
+        p
+    }
+
+    /// Each field with its rule, its value and where the value comes from
+    /// (a measured value with its measured rule).
     pub fn provenance(&self) -> Vec<(&'static str, &'static str, f64, Origin)> {
         let p = Self::PROVISIONAL;
         let origin = |a: f64, b: f64| {
@@ -125,6 +172,34 @@ impl Params {
                 Origin::Caller
             }
         };
+        let measured = |rule: &'static str, v: f64, m: f64, provisional: f64| {
+            let measured_rule = rules::MEASURED
+                .iter()
+                .find(|(_, r)| *r == rule)
+                .map(|(x, _)| *x);
+            match measured_rule {
+                Some(x) if v.to_bits() == m.to_bits() => (x, Origin::Measured),
+                _ => (rule, origin(v, provisional)),
+            }
+        };
+        let (eye_rule, eye_origin) = measured(
+            rules::EYE_HEIGHT,
+            self.eye_height,
+            Self::MEASURED_EYE_HEIGHT,
+            p.eye_height,
+        );
+        let (walk_rule, walk_origin) = measured(
+            rules::WALK_SPEED,
+            self.walk_speed,
+            Self::MEASURED_WALK_SPEED,
+            p.walk_speed,
+        );
+        let (run_rule, run_origin) = measured(
+            rules::RUN_SPEED,
+            self.run_speed,
+            Self::MEASURED_RUN_SPEED,
+            p.run_speed,
+        );
         let flag = |x: bool| f64::from(u8::from(x));
         vec![
             (
@@ -139,12 +214,7 @@ impl Params {
                 self.height,
                 origin(self.height, p.height),
             ),
-            (
-                "eye_height",
-                rules::EYE_HEIGHT,
-                self.eye_height,
-                origin(self.eye_height, p.eye_height),
-            ),
+            ("eye_height", eye_rule, self.eye_height, eye_origin),
             (
                 "step_height",
                 rules::STEP_HEIGHT,
@@ -163,18 +233,8 @@ impl Params {
                 self.gravity,
                 origin(self.gravity, p.gravity),
             ),
-            (
-                "walk_speed",
-                rules::WALK_SPEED,
-                self.walk_speed,
-                origin(self.walk_speed, p.walk_speed),
-            ),
-            (
-                "run_speed",
-                rules::RUN_SPEED,
-                self.run_speed,
-                origin(self.run_speed, p.run_speed),
-            ),
+            ("walk_speed", walk_rule, self.walk_speed, walk_origin),
+            ("run_speed", run_rule, self.run_speed, run_origin),
             (
                 "no_air_control",
                 rules::AIR_CONTROL,

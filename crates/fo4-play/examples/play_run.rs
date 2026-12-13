@@ -174,7 +174,7 @@ fn run() -> Result<(), E> {
         }
         None => Vec::new(),
     };
-    let (play, mut a) = Play::parse(&a)?;
+    let (mut play, mut a) = Play::parse(&a)?;
     let replay: Option<f64> = value(&mut a, "--replay")?;
     play.check()?;
     let (manifest, input, out) = match (replay, a.as_slice()) {
@@ -198,6 +198,8 @@ fn run() -> Result<(), E> {
     let timeline = fo4_play::situation::timeline_of(&switches);
     let given = fo4_play::situation::Given::of(&switches);
     let measured = fo4_vm::preset::Measured::of(&switches);
+    // Under the measured preset the walker takes the supported walk rows.
+    play.measured = measured.is_some();
     let mut args = vec![manifest.clone(), "new-game".to_string(), out.clone()];
     args.extend(switches);
     let args = play.run_args(args);

@@ -149,7 +149,9 @@ rule a preset comment names that the table lacks, or a rule here that is not pen
 `--under-hypotheses` sets the rule level to hypotheses: every pending rule the code reads by level
 (`fo4_scene::RuleLevel`) applies, besides those the switches above turn on, and the run is no claim about the
 game beyond its sourced facts. `--walk-speed 300` gives `walk_speed_walk_v1`'s speed the caller's value (three
-times the rule's placeholder), a choice for playing, not a measurement.
+times the rule's placeholder), a choice for playing, not a measurement. With `--measured` the walker takes the
+measured walk rows instead (`walk_speed_walk_movt_m1_v1` 92.55, `walk_speed_run_movt_m1_v1` 372.98,
+`walk_eye_height_m1_v1` 120.48594, `supported`), except that the preset's `--walk-speed 300` stays the caller's.
 
 The preset's other switches belong to no rule of their own: they choose what the window loads and how the play
 mode runs (viewer or play-mode policy, the caller's values): `--walk`, `--terrain`, `--around`, `--no-stream`,

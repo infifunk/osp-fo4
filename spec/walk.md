@@ -180,8 +180,9 @@ All values are provisional: none was taken from game data.
 
 Measured since (M1, confirmed by CF3 on 2026-12-12, `spec/hypotheses.tsv`): walking 92.55 units/s
 (`walk_speed_walk_movt_m1_v1`), running 372.98 (`walk_speed_run_movt_m1_v1`), the eye 120.48594 above the root
-(`walk_eye_height_m1_v1`), all `supported`. The walker's default keeps the placeholders above until a separate change
-moves it. Observed only, not confirmed: a fall from rest at about 1250 units/s^2 (`walk_gravity_drop_cf3_v1`, 1248.6,
+(`walk_eye_height_m1_v1`), all `supported`. `Params::measured` gives them, where the registry marks them supported;
+the play mode's walker takes them under the measured preset only (`--measured`, spec/play.md), and the default
+keeps the placeholders above. Observed only, not confirmed: a fall from rest at about 1250 units/s^2 (`walk_gravity_drop_cf3_v1`, 1248.6,
 standard error 94.7, 5.9 standard errors above the placeholder; it rests on the start from rest), a standing jump's
 top at about 82 units (`walk_jump_standing_cf3_v1`, no gravity from it), the diagonal at one key's speed
 (`walk_diagonal_one_key_speed_cf3_v1`), sneaking at 205 and 90 (`walk_sneak_speed_cf3_v1`) and the start of a hold

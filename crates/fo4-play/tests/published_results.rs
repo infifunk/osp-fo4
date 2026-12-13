@@ -893,3 +893,68 @@ fn extracts_match_their_published_sources() {
         }
     }
 }
+
+/// CF3: under the measured preset the walker's speeds and eye height
+/// (`fo4_walk::Params::measured`) against the confirmation's judged reads,
+/// within its pre-registered tolerances (3 % a key set, 1.25 % pooled, 0.05
+/// on the eye); the frustum's 15 and 12000 are the reference frame's. The
+/// default walker keeps the placeholders (not replayed: they are pending).
+#[test]
+fn cf3_measured_walk_replays_the_confirmation() {
+    rows(&[
+        ("walk_speed_walk_movt_m1_v1", Status::Supported),
+        ("walk_speed_run_movt_m1_v1", Status::Supported),
+        ("walk_eye_height_m1_v1", Status::Supported),
+        ("camera_frustum_near_far_m1_v1", Status::Supported),
+    ]);
+    let v = copy("cf3-windows-2026-12-13.json");
+    assert_eq!(v["accepted_measurement"], Value::Bool(true));
+    let p = fo4_walk::Params::PROVISIONAL.measured(hypotheses::status);
+    for (gait, engine) in [("walk", p.walk_speed), ("run", p.run_speed)] {
+        let g = &v["models"]["speeds"][gait];
+        assert_eq!(g["verdict"], Value::String("confirmed".into()), "{gait}");
+        close(
+            &format!("CF3 {gait} pooled"),
+            engine,
+            num(g, "/pooled_speed"),
+            0.0125 * engine,
+        );
+        let keys = g["per_key_set"].as_object().unwrap();
+        assert_eq!(keys.len(), 4, "{gait}");
+        for (k, d) in keys {
+            close(
+                &format!("CF3 {gait} {k}"),
+                engine,
+                num(d, "/speed"),
+                0.03 * engine,
+            );
+        }
+    }
+    let dumps = v["models"]["camera_dumps"].as_object().unwrap();
+    let mut judged = 0;
+    for (name, d) in dumps {
+        if d["judged"] != Value::Bool(true) {
+            continue;
+        }
+        judged += 1;
+        close(
+            &format!("CF3 eye {name}"),
+            p.eye_height,
+            num(d, "/height"),
+            0.05,
+        );
+        close(
+            &format!("CF3 near {name}"),
+            fo4_scene::camera::REFERENCE_NEAR,
+            num(d, "/near"),
+            0.001,
+        );
+        close(
+            &format!("CF3 far {name}"),
+            fo4_scene::camera::REFERENCE_FAR,
+            num(d, "/far"),
+            0.5,
+        );
+    }
+    assert_eq!(judged, 5);
+}

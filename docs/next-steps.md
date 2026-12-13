@@ -23,7 +23,8 @@ never opened as written (`inventory_unopened_container_sums_it1_v1`): 5 of 19 su
 record's sums, in weight alone or in weight and value. No replacement is registered: what the game counts in a
 container never opened needs its own measurement before any rule is written. CF3, the third, confirmed M1's walk and
 run speeds in four keys (92.55 and 372.98, the player's default movement-type words), the eye 120.48594 above the
-root and the frustum's 15 and 12000; the walker's default keeps its placeholders until a separate change. Its
+root and the frustum's 15 and 12000; under `--measured` the play mode's walker takes the three values, the default
+keeps its placeholders. Its
 measured part is `observed` only: a fall from rest at 1248.6 units/s^2 (standard error 94.7; not told apart from
 1122.6, far from the placeholder 686.6, which stays), a standing jump's top at about 82 with no gravity from it, the
 diagonal at one key's speed, sneaking at 205 and 90, the start of a hold. The step notes below predate that:
