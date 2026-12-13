@@ -1046,7 +1046,10 @@ pub const OTHER: &[(&str, Kind)] = &[
     ("--assume-item-count", Kind::Assumption),
     ("--assume-line", Kind::Assumption),
     ("--assume-line-seconds", Kind::Assumption),
-    ("--assume-location-change", Kind::Assumption),
+    (
+        "--assume-location-change",
+        Kind::Caller("a location change the person made, as --track states the path walked"),
+    ),
     ("--assume-looks-menu-event", Kind::Assumption),
     ("--assume-los", Kind::Assumption),
     ("--assume-menu", Kind::Assumption),
@@ -2854,13 +2857,29 @@ mod tests {
         let mut b = locals();
         b.extend([FLAG.to_string(), "--stage-absent-state".to_string()]);
         assert!(Measured::expand(&mut b).is_err());
-        // The track's distance reading and the caller's location change
-        // stay refused beside the preset.
-        for x in ["--cond-1-distance", "--assume-location-change"] {
-            let mut b = locals();
-            b.extend([FLAG.to_string(), x.to_string()]);
-            assert!(Measured::expand(&mut b).is_err(), "{x}");
-        }
+        // The track's distance reading stays refused beside the preset; the
+        // caller's location change is the caller's, as the track is, so the
+        // location change event answers for it.
+        let mut b = locals();
+        b.extend([FLAG.to_string(), "--cond-1-distance".to_string()]);
+        assert!(Measured::expand(&mut b).is_err());
+        let mut b = locals();
+        b.extend([
+            FLAG.to_string(),
+            "--assume-location-change".to_string(),
+            "player".to_string(),
+            "none".to_string(),
+            "test.esm:00000A03".to_string(),
+        ]);
+        let m = Measured::expand(&mut b).unwrap().unwrap();
+        assert!(m
+            .rules_on
+            .iter()
+            .any(|(_, x)| *x == rules::LOCATION_CHANGE_EVENT));
+        assert_eq!(
+            other("--assume-location-change").map(|k| k.taken()),
+            Some(true)
+        );
         // Without the caller's track the trigger reading stays off.
         let mut b = vec![FLAG.to_string()];
         let m = Measured::expand(&mut b).unwrap().unwrap();

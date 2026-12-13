@@ -3414,7 +3414,8 @@ at 1901.6 s, before it is due.
 | `--location-change-events` | the caller's location change raises `OnLocationChange(old, new)` on the actor's receivers (`chain`) | `world_location_change_event_v1` |
 | `--location-parents` | `Location.IsChild` from the chain of the other location's parents (`PNAM`) | `world_location_is_child_parent_chain_v1` |
 | `--timers-per-timer` (with `--timers N`) | the timer budget counts per timer; a timer that used it up is dropped when it comes due again | `vm_timer_budget_per_timer_v1` |
-| `--assume-container-change REF NEW OLD[@S]`, `--assume-location-change ACTOR OLD NEW[@S]` | a reference changes container; an actor changes location | caller assumptions |
+| `--assume-container-change REF NEW OLD[@S]` | a reference changes container | caller assumption |
+| `--assume-location-change ACTOR OLD NEW[@S]` | an actor changes location: what the person did (as `--track` states the path walked), not a reading of the game; the measured preset takes it as the caller's | the caller's |
 
 - Reached: the next main quest **49 of 54 stages** (adds 62 at 1905 s and 200
   at 2080 s), the town quest 13 (adds 100), the town's dialogue quest 6 (adds
