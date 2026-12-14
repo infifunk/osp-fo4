@@ -634,6 +634,259 @@ pub fn not_measured_reason(not: &[String]) -> String {
 pub fn measured_refusal(x: &str, why: &str, how: &str) -> String {
     format!("{x}: --measured turns on measured rules only, and {why} (take it out, or {how})")
 }
+/// The switches of the drawing programs (`fo4-view` and the CPU render,
+/// `fo4-unpack`'s `render`) that turn on a reading of the registry, with the
+/// rules each turns on: every pair the switch's own text gives (the viewer's
+/// usage sentence, "pending rule X", or a doc comment that puts the rule and
+/// the switch side by side, `RULE` (`--switch`) or `--switch` (`RULE`), or a
+/// rule constant's doc that names the switch). Their measured level takes a
+/// switch only when every rule it turns on is supported ([`reading_refusal`]).
+/// The viewer's test keeps the table equal to the pairs the texts give.
+pub const READING_SWITCHES: &[(&str, &[&str])] = &[
+    ("--actor-clip-folder", &["char_graph_clip_folder_order_v1"]),
+    (
+        "--actor-clip-play-clock",
+        &["char_graph_clip_play_clock_v1"],
+    ),
+    (
+        "--actor-effect-stored",
+        &["actor_effect_controller_stored_v1"],
+    ),
+    (
+        "--actor-head-conditions",
+        &["npc_head_part_conditions_run_stages_v1"],
+    ),
+    (
+        "--actor-head-race-fill",
+        &["npc_head_parts_race_fill_kinds_v1"],
+    ),
+    ("--actor-head-slots", &["npc_head_hidden_by_head_slot_v1"]),
+    (
+        "--actor-leveled-chance-none",
+        &["npc_leveled_item_chance_none_seeded_v1"],
+    ),
+    (
+        "--actor-leveled-seed",
+        &["npc_leveled_entry_seeded_pick_v1"],
+    ),
+    (
+        "--actor-leveled-use-all",
+        &["npc_leveled_item_flag_use_all_v1"],
+    ),
+    (
+        "--actor-missing-bone-bind",
+        &["actor_missing_bone_bind_pose_v1"],
+    ),
+    (
+        "--actor-missing-bone-nearest",
+        &["actor_missing_bone_follows_nearest_v1"],
+    ),
+    (
+        "--actor-model-graph-idle",
+        &["actor_model_graph_start_no_sequence_v1"],
+    ),
+    (
+        "--actor-sit-clip",
+        &["char_graph_furniture_entry_keywords_v1"],
+    ),
+    ("--actor-start-clip", &["char_graph_start_state_clip_v1"]),
+    ("--actor-start-clip-loop", &["char_graph_clip_mode_loop_v1"]),
+    (
+        "--actor-subgraph-flag-one",
+        &["char_graph_swap_subgraph_flag_one_v1"],
+    ),
+    (
+        "--actor-subgraph-keywords",
+        &["char_graph_swap_subgraph_keywords_v1"],
+    ),
+    (
+        "--actor-template-bits",
+        &["npc_template_bits_traits_inventory_v1"],
+    ),
+    (
+        "--actor-unread-texture-slots",
+        &["actor_texture_missing_unread_slot_v1"],
+    ),
+    ("--actor-walk-clip", &["char_graph_walk_state_by_motion_v1"]),
+    (
+        "--clock-emissive-colour",
+        &["effect_clock_emissive_colour_v1"],
+    ),
+    (
+        "--clock-emissive-multiple",
+        &["effect_clock_emissive_multiple_v1"],
+    ),
+    ("--clock-falloff", &["effect_clock_falloff_v1"]),
+    (
+        "--clock-rotation",
+        &["nif_clock_transform_rotation_quaternion_v1"],
+    ),
+    (
+        "--clock-rotation-xyz",
+        &["nif_clock_transform_rotation_xyz_v1"],
+    ),
+    ("--clock-scale", &["nif_clock_transform_scale_v1"]),
+    (
+        "--clock-translation",
+        &["nif_clock_transform_translation_v1"],
+    ),
+    (
+        "--draw-activator-fields",
+        &["acti_fields_render_unchanged_v1"],
+    ),
+    ("--draw-activator-parts", &["acti_unmoved_parts_drawn_v1"]),
+    (
+        "--draw-activator-receiver",
+        &["acti_receiver_location_render_unchanged_v1"],
+    ),
+    (
+        "--draw-cast-keeps-clear",
+        &["play_cast_kept_clear_of_walker_v1"],
+    ),
+    (
+        "--draw-cast-keeps-its-part",
+        &["play_cast_keeps_its_part_v1"],
+    ),
+    (
+        "--draw-cast-on-platforms",
+        &["play_cast_stands_on_platform_v1"],
+    ),
+    ("--draw-cast-settles", &["play_cast_settles_on_ground_v1"]),
+    ("--draw-cast-walk-ground", &["play_cast_walk_on_ground_v1"]),
+    (
+        "--draw-child-flag-agrees",
+        &["xesp_child_flag_agrees_chain_v1"],
+    ),
+    (
+        "--draw-effect-environment-left-out",
+        &[
+            "effect_environment_adds_to_colour_v1",
+            "effect_environment_left_out_v1",
+        ],
+    ),
+    ("--draw-furniture-at-rest", &["furn_parts_drawn_at_rest_v1"]),
+    (
+        "--draw-furniture-fields",
+        &["furn_fields_render_unchanged_v1"],
+    ),
+    ("--draw-furniture-parts", &["furn_unmoved_parts_drawn_v1"]),
+    (
+        "--draw-furniture-template",
+        &["furn_template_text_render_unchanged_v1"],
+    ),
+    (
+        "--draw-held-doors",
+        &[
+            "play_door_activation_toggles_v1",
+            "play_door_drawn_as_held_v1",
+        ],
+    ),
+    (
+        "--draw-platform-nearest-part",
+        &["play_platform_shape_nearest_part_v1"],
+    ),
+    (
+        "--draw-platform-skins",
+        &["play_platform_skin_follows_parts_v1"],
+    ),
+    (
+        "--draw-platforms",
+        &["play_platform_drawn_v1", "play_platform_shapes_left_out_v1"],
+    ),
+    ("--draw-reference-alpha", &["refr_xalp_render_unchanged_v1"]),
+    (
+        "--draw-refraction-left-out",
+        &["lighting_refraction_surface_left_out_v1"],
+    ),
+    ("--draw-ride-cuts-terrain", &["play_ride_terrain_cut_v1"]),
+    (
+        "--draw-scripted-as-stored",
+        &["refr_script_render_as_stored_v1"],
+    ),
+    ("--draw-soft-effects", &["effect_soft_depth_fade_linear_v1"]),
+    (
+        "--draw-static-fields",
+        &["refr_static_fields_render_unchanged_v1"],
+    ),
+    ("--draw-static-leaves", &["play_static_leaf_two_pose_v1"]),
+    ("--draw-static-parts", &["static_unmoved_parts_drawn_v1"]),
+    ("--draw-water", &["cell_water_height_plane_v1"]),
+    (
+        "--draw-world-persistent",
+        &["world_persistent_refs_drawn_in_square_v1"],
+    ),
+    ("--exposure-cinematic", &["image_space_cinematic_tint_v1"]),
+    ("--exposure-eye", &["frame_exposure_seen_light_v1"]),
+    (
+        "--exposure-eye-floor",
+        &["frame_exposure_seen_light_floor_v1"],
+    ),
+    (
+        "--exposure-eye-visible",
+        &["frame_exposure_seen_visible_v1"],
+    ),
+    ("--exposure-white", &["image_space_hdr_white_v1"]),
+    ("--fog-weather", &["weather_fog_rows_v1"]),
+    ("--light-cell", &["cell_light_ambient_directional_v1"]),
+    ("--light-fade", &["light_fade_scales_colour_v1"]),
+    ("--light-fog", &["cell_fog_linear_v1"]),
+    ("--light-inherits", &["cell_light_template_inherits_v1"]),
+    ("--light-points", &["light_point_linear_cutoff_v1"]),
+    (
+        "--light-reference-radius",
+        &["light_reference_radius_added_v1"],
+    ),
+    ("--light-vertex-normals", &["light_vertex_normals_v1"]),
+    ("--light-weather", &["weather_ambient_cube_v1"]),
+    ("--script-event", &["xesp_script_change_propagates_v1"]),
+    (
+        "--skinned-models-own-nodes",
+        &["model_skinned_own_nodes_every_placement_v1"],
+    ),
+    (
+        "--skinned-models-ragdoll-left-out",
+        &["refr_ragdoll_pose_unread_left_out_v1"],
+    ),
+    ("--sky-weather", &["weather_sky_rows_v1"]),
+    (
+        "--timeline-child-flag-agrees",
+        &["xesp_child_flag_agrees_chain_v1"],
+    ),
+    (
+        "--timeline-dead-left-out",
+        &["timeline_dead_actor_left_out_v1"],
+    ),
+    (
+        "--timeline-dead-lying",
+        &["timeline_dead_actor_lying_placeholder_v1"],
+    ),
+    ("--timeline-nowait", &["timeline_nowait_visibility_v1"]),
+    ("--timeline-ride", &["timeline_ride_sequence_nodes_v1"]),
+    ("--timeline-ride-model", &["model_skinned_own_nodes_v1"]),
+    ("--timeline-sit-marker", &["timeline_sit_marker_nearest_v1"]),
+    (
+        "--timeline-target-rotation",
+        &["timeline_actor_target_rotation_v1"],
+    ),
+    ("--timeline-walk", &["timeline_move_walks_navmesh_v1"]),
+    (
+        "--timeline-walk-faces-way",
+        &["timeline_actor_faces_way_v1"],
+    ),
+    ("--timeline-walk-speed", &["actor_walk_speed_stated_v1"]),
+    ("--view-near", &["window_near_clip_assumed_v1"]),
+];
+
+/// The measured level's refusal of the first of `args` that turns on a rule
+/// not measured ([`READING_SWITCHES`]), in the measured preset's words, with
+/// the way on (`how`); `None` when every reading switch is measured.
+pub fn reading_refusal(args: &[String], how: &str) -> Option<String> {
+    args.iter().find_map(|a| {
+        let (_, rs) = READING_SWITCHES.iter().find(|(f, _)| f == a)?;
+        let not = not_measured(rs, &[]);
+        (!not.is_empty()).then(|| measured_refusal(a, &not_measured_reason(&not), how))
+    })
+}
 /// The rule's name as the overlay and the census write it: a refuted rule
 /// followed by its [`refuted_note`] in parentheses, any other as it is.
 pub fn named(rule: &str) -> String {

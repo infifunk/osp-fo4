@@ -1720,6 +1720,28 @@ model (`damage_player_shot_factor_two_v1`) within 0.001. A version 6 (confirm-33
 12 shots per point, the two loss classes judged by class, the victim's resistances read after equipping as the expected
 value, a position read before each volley, and the bit on new bases at 10 shots each.
 
+### Reading switches whose rule is not named yet (2026-12-13)
+
+The `--measured` level of the viewer and of the CPU render refuses a switch whose reading rests on a rule that is not
+supported (`fo4_scene::hypotheses::READING_SWITCHES`). Eleven viewer switches (six of them also the render's) rest on
+rules their texts do not name beside them, so both still take them at `--measured` (`NOT_MAPPED` in
+`apps/fo4-view/src/cli.rs` and `crates/fo4-unpack/examples/render.rs`). To do, each from the code's own list, not
+by guess; then the switch moves into the table:
+
+- `--actor-clip`: name the pending rules `clip::state` lists (its `ActorClipRuleLevel` refusal prints them).
+- `--actor-clip-time`: the same rules as `--actor-clip`, whose clip it times.
+- `--assume-hour`: a caller's assumption, not a rule: decide whether the measured level refuses it as the preset's
+  assumptions are refused.
+- `--assume-weather`: the same decision as `--assume-hour`.
+- `--backface-cull`: name `nif_backface_cull_v1` (`hypotheses::CULL`) in its usage beside the switch.
+- `--play-run`: the window already needs `--under-hypotheses`; the run's own switches answer to the run's preset.
+  Name none, or list it among the viewer's own switches.
+- `--terrain`: name the terrain rules `fo4_scene::terrain` reads at each level (the `LAND_*` constants).
+- `--time`: name the clock rules the clock path relies on (the `CLOCK_*` constants of `fo4_scene::hypotheses`).
+- `--timeline`: name the rules the frame applies to the run's changes (the level checks of `fo4_scene::timeline`).
+- `--timeline-cast`: name the cast's own rules (the rest pose and the stored rotation in `fo4_scene::timeline::cast`).
+- `--walk`: name the walker's movement rules (the provisional rules `fo4-walk` reads).
+
 ### Quest lab readings against the engine (test profile, no registry trace)
 
 The harness's test profile runs our own quest lab plugin (tp-2 to tp-10, 2026-12-13; at best `observed`, labelled

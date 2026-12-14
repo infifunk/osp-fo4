@@ -12,9 +12,40 @@ use std::path::Path;
 type AnyResult<T> = Result<T, Box<dyn std::error::Error>>;
 /// The terrain key of `summary.json` describes how the terrain was drawn.
 const TERRAIN_SHADING: &str = "ground textures weighted per vertex under the pending terrain texture rules, times VCLR; untextured weight as flat neutral grey per triangle by geometric normal; unlit, not game lighting";
+/// The render's switches that may rest on a rule but whose texts name none
+/// yet, with why (as `fo4-view`'s): `--measured` takes them as before and
+/// says so on stderr. Every other reading switch is in
+/// `fo4_scene::hypotheses::READING_SWITCHES` (a test, tests/render_levels.rs,
+/// keeps each switch of the render in one list).
+const NOT_MAPPED: &[(&str, &str)] = &[
+    (
+        "--assume-hour",
+        "the caller's hour for the light step (an assumption, not a rule)",
+    ),
+    (
+        "--assume-weather",
+        "the caller's weather for the light step (an assumption, not a rule)",
+    ),
+    (
+        "--terrain",
+        "its text names no rule; the terrain takes what the level allows",
+    ),
+    (
+        "--time",
+        "the clock rules it rests on are not named beside it",
+    ),
+    (
+        "--timeline",
+        "its rules are not named beside it; the frame applies what the level allows",
+    ),
+    (
+        "--timeline-cast",
+        "its text names the readings of its companions only",
+    ),
+];
 fn run() -> AnyResult<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
-    const USAGE: &str = "usage: render MANIFEST DATA_DIRECTORY CELL_EDITOR_ID build/OUTPUT [--strict|--measured|--under-hypotheses] [--eye X,Y,Z --look X,Y,Z] [--instance-ids] [--collision-overlay] [--terrain] [--around N] [--texture-mib N] [--time SECONDS] [--clock-emissive-multiple] [--clock-emissive-colour] [--clock-falloff] [--clock-translation] [--clock-rotation] [--clock-rotation-xyz] [--clock-scale] [--timeline FILE --at SECONDS --eye-height UNITS [--look-heading DEGREES] [--timeline-nowait] [--timeline-child-flag-agrees] [--timeline-dead-lying | --timeline-dead-left-out] [--timeline-sit-marker] [--timeline-cast [--timeline-target-rotation] [--actor-missing-bone-bind [--actor-missing-bone-nearest]] [--actor-start-clip] [--actor-subgraph-keywords] [--actor-clip-folder] [--actor-start-clip-loop] [--actor-sit-clip] [--actor-subgraph-flag-one] [--actor-model-graph-idle] [--actor-template-bits] [--actor-head-slots] [--actor-head-race-fill] [--actor-unread-texture-slots] [--actor-leveled-seed SEED [--actor-leveled-chance-none] [--actor-leveled-use-all]] [--timeline-ride-model PLUGIN:HEX [--timeline-ride SEQUENCE,START]] [--skinned-models-own-nodes]] [--look-at X,Y,Z | --look-at-actor nearest|speaker]] [--light-cell] [--light-inherits] [--light-points [--light-reference-radius] [--light-fade]] [--light-fog] [--sky-weather] [--light-weather] [--fog-weather] [--assume-hour H] [--assume-weather N] [--exposure-eye] [--exposure-white] [--exposure-cinematic] [--light-vertex-normals] (with --timeline, CELL_EDITOR_ID - draws the player's cell)";
+    const USAGE: &str = "usage: render MANIFEST DATA_DIRECTORY CELL_EDITOR_ID build/OUTPUT [--strict|--measured|--under-hypotheses] [--eye X,Y,Z --look X,Y,Z] [--instance-ids] [--collision-overlay] [--terrain] [--around N] [--texture-mib N] [--time SECONDS] [--clock-emissive-multiple] [--clock-emissive-colour] [--clock-falloff] [--clock-translation] [--clock-rotation] [--clock-rotation-xyz] [--clock-scale] [--timeline FILE --at SECONDS --eye-height UNITS [--look-heading DEGREES] [--timeline-nowait] [--timeline-child-flag-agrees] [--timeline-dead-lying | --timeline-dead-left-out] [--timeline-sit-marker] [--timeline-cast [--timeline-target-rotation] [--actor-missing-bone-bind [--actor-missing-bone-nearest]] [--actor-start-clip] [--actor-subgraph-keywords] [--actor-clip-folder] [--actor-start-clip-loop] [--actor-sit-clip] [--actor-subgraph-flag-one] [--actor-model-graph-idle] [--actor-template-bits] [--actor-head-slots] [--actor-head-race-fill] [--actor-unread-texture-slots] [--actor-leveled-seed SEED [--actor-leveled-chance-none] [--actor-leveled-use-all]] [--timeline-ride-model PLUGIN:HEX [--timeline-ride SEQUENCE,START]] [--skinned-models-own-nodes]] [--look-at X,Y,Z | --look-at-actor nearest|speaker]] [--light-cell] [--light-inherits] [--light-points [--light-reference-radius] [--light-fade]] [--light-fog] [--sky-weather] [--light-weather] [--fog-weather] [--assume-hour H] [--assume-weather N] [--exposure-eye] [--exposure-white] [--exposure-cinematic] [--light-vertex-normals] (with --timeline, CELL_EDITOR_ID - draws the player's cell; --measured, the default, refuses a switch whose reading rests on a rule that is not supported: give --under-hypotheses)";
     if args.len() < 4 {
         return Err(USAGE.into());
     }
@@ -233,6 +264,22 @@ fn run() -> AnyResult<()> {
         reference,
         sequence: ride_sequence,
     });
+    // The measured level (the default) takes a reading's switch only when
+    // every rule it turns on is supported, as fo4-view's does.
+    if level_name == "--measured" {
+        if let Some(why) = fo4_scene::hypotheses::reading_refusal(
+            &args[4..],
+            "give --under-hypotheses: --measured is the render's default level",
+        ) {
+            return Err(why.into());
+        }
+        for (f, why) in NOT_MAPPED
+            .iter()
+            .filter(|(f, _)| args[4..].iter().any(|a| a == f))
+        {
+            eprintln!("render: {f} is taken at --measured, its rule not named yet: {why}");
+        }
+    }
     let policy = match level_name {
         "--under-hypotheses" => RuleLevel::Hypotheses,
         "--measured" => RuleLevel::Measured,
