@@ -688,6 +688,8 @@ fn the_measured_rules_are_supported_and_listed_apart_from_the_pending() {
             "cf17-windows-2026-12-13.json"
         } else if rules::MEASURED_CF14.contains(&r) {
             "cf14-windows-2026-12-13-v3.json"
+        } else if rules::MEASURED_CF14V5.contains(&r) {
+            "cf14-windows-2026-12-13-v5.json"
         } else if rules::MEASURED_CF18.contains(&r) {
             "cf18-windows-2026-12-13.json"
         } else if rules::MEASURED_CF19.contains(&r) {

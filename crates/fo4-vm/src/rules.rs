@@ -173,7 +173,7 @@ pub const XESP_BIT1: &str = "xesp_flag_bit1_not_presence_v1";
 pub const XESP_PROPAGATES: &str = "xesp_script_change_propagates_v1";
 
 /// Every rule above.
-pub const ALL: [&str; 211] = [
+pub const ALL: [&str; 209] = [
     ARITHMETIC,
     COMPARE,
     NOT_COPY_CAST,
@@ -365,10 +365,8 @@ pub const ALL: [&str; 211] = [
     DAMAGE_TYPED_FORMULA,
     DAMAGE_ARMOUR_SUM,
     DAMAGE_DEATH_AT_ZERO,
-    DAMAGE_MODEL_EVENTS,
     DAMAGE_PLAYER_SHOT_FACTOR_TWO,
     DAMAGE_RADIATION_RADS,
-    DAMAGE_DEATH_BY_HIT,
     EFFECT_ORDER_RECORD,
     EFFECT_START_EFFECTS,
     INVENTORY_WEAPON_AMMO_TWO_DRAWS,
@@ -408,9 +406,9 @@ pub const ALL: [&str; 211] = [
 /// (`MEASURED_CF13`), CF15 five (`MEASURED_CF15`), CF13's part E three
 /// (`MEASURED_CF13E`), CF16 eleven (`MEASURED_CF16`), CF17 three
 /// (`MEASURED_CF17`), CF14's version 3 five (`MEASURED_CF14`), CF18 five
-/// (`MEASURED_CF18`), CF19's version 2 three (`MEASURED_CF19`) and CF22 two
-/// (`MEASURED_CF22`).
-pub const MEASURED: [&str; 149] = [
+/// (`MEASURED_CF18`), CF19's version 2 three (`MEASURED_CF19`), CF22 two
+/// (`MEASURED_CF22`) and CF14's version 5 two (`MEASURED_CF14V5`).
+pub const MEASURED: [&str; 151] = [
     AV_PLAYER_HEALTH_E1,
     AV_PLAYER_ACTION_POINTS_E1,
     AV_PLAYER_CARRY_WEIGHT_E1,
@@ -560,6 +558,8 @@ pub const MEASURED: [&str; 149] = [
     LOCATION_SPECIAL_ADDED,
     INVENTORY_START_CONTAINER,
     INVENTORY_UNOPENED_COUNTS,
+    DAMAGE_MODEL_EVENTS,
+    DAMAGE_DEATH_BY_HIT,
 ];
 
 /// The rules of [`MEASURED`] that PK1 measured
@@ -924,6 +924,17 @@ pub const MEASURED_CF19: [&str; 3] = [
 /// (inconclusive); the readings written after its data are
 /// `quest_start_game_enabled_v2` and `world_actor_placed_position_v2`.
 pub const MEASURED_CF22: [&str; 2] = [INVENTORY_START_CONTAINER, INVENTORY_UNOPENED_COUNTS];
+
+/// The rules of [`MEASURED`] that CF14's version 5 confirmed
+/// (results/cf14-windows-2026-12-13-v5.json at 0193838, predictions fixed
+/// before the run), each within the cases it read (`spec/hypotheses.tsv`
+/// names them): a hit on an actor other than the player raises one OnHit
+/// naming the aggressor (31 of 33; the 2 others were killing shots with two
+/// events each), and a hit to 0 health kills (3 of 3, at the minimum). Its
+/// armour-sum and perk-site rules stayed pending (too few hits per point),
+/// and `damage_acbs_bit29_no_shot_hit_v1` (no engine behaviour) was not
+/// judged.
+pub const MEASURED_CF14V5: [&str; 2] = [DAMAGE_MODEL_EVENTS, DAMAGE_DEATH_BY_HIT];
 
 /// The rules of [`MEASURED`] that AV1 measured.
 pub const MEASURED_AV1: [&str; 4] = [

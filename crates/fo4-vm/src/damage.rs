@@ -717,12 +717,15 @@ pub fn after_value_change(store: &Store, max: u64, c: &NativeCall, w: &mut World
 }
 
 /// Why a hit's death is left open without its pending rule.
-pub const HIT_DEATH_OPEN: &str = "a hit took the actor's health to 0 or less: death by a hit is not measured (DM1 killed by DamageValue and Kill; --damage-death-by-hit, pending)";
+pub const HIT_DEATH_OPEN: &str =
+    "a hit took the actor's health to 0 or less: death by a hit is off (--damage-death-by-hit)";
 
 /// Decides the death of an actor at 0 health or less: by a script's value
 /// change (`rules::DAMAGE_DEATH_AT_ZERO_DM1`, the player's
-/// `rules::DAMAGE_DEATH_AT_ZERO`) or by a hit (`rules::DAMAGE_DEATH_BY_HIT`,
-/// pending): dead, or open when an alias holds it or the rule is held.
+/// `rules::DAMAGE_DEATH_AT_ZERO`) or by a hit (`rules::DAMAGE_DEATH_BY_HIT`
+/// on an actor other than the player, CF14's version 5; the player's death
+/// by a hit is `rules::DAMAGE_DEATH_AT_ZERO`'s, which no run read): dead,
+/// or open when an alias holds it or the rule is held.
 fn settle_zero(
     vm: &mut Vm<'_>,
     store: &Store,
@@ -735,10 +738,10 @@ fn settle_zero(
         vm.world.damage.open.insert(o, HIT_DEATH_OPEN);
         vm.world
             .damage
-            .count("deaths\tleft open at 0 health: death by a hit is not measured");
+            .count("deaths\tleft open at 0 health: death by a hit is off");
         return false;
     }
-    let rule = if by_hit {
+    let rule = if by_hit && vm.world.player != Some(o) {
         rules::DAMAGE_DEATH_BY_HIT
     } else if vm.world.player != Some(o) {
         let (aliases, open) = crate::player::holders_of(vm, store, o);

@@ -1707,6 +1707,19 @@ when no package of the master package template is in its packages or default pac
 (`world_actor_placed_position_v2`; the 18 of 72 that stood elsewhere all have one, 5 more with it stood still). Both
 wait for a pre-registered run on new quests and new actors (CF25).
 
+### Hit events, death by a hit and the ACBS bit (2026-12-13)
+
+CF14's version 5 ran on 2026-12-13 (209 of 209 probe calls) on victim bases without ACBS bit 0x20000000: one OnHit
+naming the player per shot that lowered an actor's health (31 of 33; the 2 others were killing shots with two events
+each) and death by a hit to 0 health (3 of 3, at the pre-registered minimum) confirmed, so `--damage-events` and
+`--damage-death-by-hit` answer unheld under the measured preset. The bit (`damage_acbs_bit29_no_shot_hit_v1`, no engine
+behaviour) read 0 of 18 shots lowering health over 3 bases with it and 18 of 18 over 3 without it, but the pair's base
+without it landed 3 of 10, below its gate: not judged. The armour sum and the perk sites stayed pending: 4 shots per
+point landed too few hits in one loss class (full or half). Every control point with a value follows the player's shot
+model (`damage_player_shot_factor_two_v1`) within 0.001. A version 6 (confirm-33) reads only what version 5 could not:
+12 shots per point, the two loss classes judged by class, the victim's resistances read after equipping as the expected
+value, a position read before each volley, and the bit on new bases at 10 shots each.
+
 ### Quest lab readings against the engine (test profile, no registry trace)
 
 The harness's test profile runs our own quest lab plugin (tp-2 to tp-10, 2026-12-13; at best `observed`, labelled

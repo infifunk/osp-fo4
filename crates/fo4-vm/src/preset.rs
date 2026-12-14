@@ -3057,14 +3057,21 @@ mod tests {
         assert!(a.iter().any(|x| x == "--damage-outside-e2"));
         assert!(m.held.holds(rules::DAMAGE_PHYSICAL_OUTSIDE));
         assert!(!m.held.holds(rules::DAMAGE_REDUCTION_BOUNDS));
-        for r in [
-            rules::DAMAGE_MODEL_EVENTS,
-            rules::DAMAGE_DEATH_BY_HIT,
-            rules::DAMAGE_ARMOUR_SUM,
-            rules::PERK_DAMAGE_OUTSIDE_PK1,
-        ] {
+        for r in [rules::DAMAGE_ARMOUR_SUM, rules::PERK_DAMAGE_OUTSIDE_PK1] {
             assert_eq!(rules::status(r), Some("pending"), "{r}");
             assert!(!m.rules_on.iter().any(|(_, x)| *x == r), "{r}");
+        }
+        // CF14's version 5 confirmed the hit event and death by a hit since:
+        // their switches answer unheld under the measured preset.
+        for (flag, r) in [
+            ("--damage-events", rules::DAMAGE_MODEL_EVENTS),
+            ("--damage-death-by-hit", rules::DAMAGE_DEATH_BY_HIT),
+        ] {
+            assert!(supported(r), "{r}");
+            assert!(rules::MEASURED_CF14V5.contains(&r), "{r}");
+            assert!(a.iter().any(|x| x == flag), "{flag}");
+            assert!(m.rules_on.iter().any(|(_, x)| *x == r), "{r}");
+            assert!(!m.held.holds(r), "{r}");
         }
     }
 

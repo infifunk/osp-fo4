@@ -526,9 +526,11 @@ fn the_headless_fight_an_actor_kills_the_player_by_e2_hit_by_hit() {
     }
     // 85 / 2.8376 = 29.96: the 30th hit takes the health below 0.
     assert_eq!(n, 30);
+    // The player's death by a hit is the player's rule (pending), not the
+    // one CF14's version 5 confirmed on actors other than the player.
     assert_eq!(
         damage::is_dead(&s, MAX, &vm.world, p),
-        Ok((true, rules::DAMAGE_DEATH_BY_HIT))
+        Ok((true, rules::DAMAGE_DEATH_AT_ZERO))
     );
     // IsDead from the model; a hit on the dead loses nothing.
     let isdead = call("isdead", p, Vec::new());
@@ -541,11 +543,12 @@ fn the_headless_fight_an_actor_kills_the_player_by_e2_hit_by_hit() {
     for rule in [
         rules::DAMAGE_PHYSICAL_E2,
         rules::DAMAGE_HIT_HEALTH,
-        rules::DAMAGE_DEATH_BY_HIT,
+        rules::DAMAGE_DEATH_AT_ZERO,
     ] {
         assert!(vm.rules.contains(rule), "{rule}");
     }
     assert!(!vm.rules.contains(rules::DAMAGE_PHYSICAL_OUTSIDE));
+    assert!(!vm.rules.contains(rules::DAMAGE_DEATH_BY_HIT));
 }
 
 #[test]
@@ -799,10 +802,17 @@ fn every_rule_of_the_damage_step_is_registered() {
         rules::DAMAGE_DEATH_AT_ZERO,
         rules::DAMAGE_PLAYER_SHOT_FACTOR_TWO,
         rules::DAMAGE_RADIATION_RADS,
-        rules::DAMAGE_MODEL_EVENTS,
     ] {
         assert_eq!(rules::status(r), Some("pending"), "{r}");
         assert!(rules::ALL.contains(&r), "{r}");
+    }
+    // Confirmed by CF14's version 5 (results/cf14-windows-2026-12-13-v5.json).
+    for r in [rules::DAMAGE_MODEL_EVENTS, rules::DAMAGE_DEATH_BY_HIT] {
+        assert_eq!(rules::status(r), Some("supported"), "{r}");
+        assert!(
+            rules::MEASURED_CF14V5.contains(&r) && !rules::ALL.contains(&r),
+            "{r}"
+        );
     }
     // Confirmed by CF17 (results/cf17-windows-2026-12-13.json): measured.
     let r = rules::DAMAGE_ALIVE_AT_START;
@@ -1275,11 +1285,11 @@ fn dm1_rules_are_registered_measured_or_pending_as_the_data_allows() {
             "{r}"
         );
     }
-    // Fitted after the data or one point: pending.
+    // Fitted after the data or one point: pending (death by a hit until
+    // CF14's version 5 confirmed it, checked above).
     for r in [
         rules::DAMAGE_PLAYER_SHOT_FACTOR_TWO,
         rules::DAMAGE_RADIATION_RADS,
-        rules::DAMAGE_DEATH_BY_HIT,
         rules::DAMAGE_TYPED_FORMULA,
     ] {
         assert_eq!(rules::status(r), Some("pending"), "{r}");
