@@ -173,7 +173,7 @@ pub const XESP_BIT1: &str = "xesp_flag_bit1_not_presence_v1";
 pub const XESP_PROPAGATES: &str = "xesp_script_change_propagates_v1";
 
 /// Every rule above.
-pub const ALL: [&str; 210] = [
+pub const ALL: [&str; 211] = [
     ARITHMETIC,
     COMPARE,
     NOT_COPY_CAST,
@@ -352,6 +352,7 @@ pub const ALL: [&str; 210] = [
     SIT_EVENTS_ENDED_BY_OTHER_ACTIVATION,
     AV_BASE_RECORDS,
     COND_FN_80,
+    INVENTORY_START,
     INVENTORY_DRAW_SEEDED,
     INVENTORY_EVENTS,
     INVENTORY_EQUIP_SETTLE,
@@ -557,7 +558,7 @@ pub const MEASURED: [&str; 149] = [
     WORLD_TRIGGER_BOX,
     ALIAS_LOCATION_REF,
     LOCATION_SPECIAL_ADDED,
-    INVENTORY_START,
+    INVENTORY_START_CONTAINER,
     INVENTORY_UNOPENED_COUNTS,
 ];
 
@@ -917,12 +918,12 @@ pub const MEASURED_CF19: [&str; 3] = [
 
 /// The rules of [`MEASURED`] that CF22 (results/cf22-windows-2026-12-13.json
 /// at 31ccd8e, predictions fixed before the run) confirmed: a placed
-/// container's fixed entries at their counts (the actor and player halves
-/// not read) and a never-opened container's counts though its listing is
-/// empty. Its start-quest and actor-position rules stayed pending
+/// container's fixed entries at their counts (the start rule's container
+/// half; the actor and player half, [`INVENTORY_START`], stays pending) and
+/// a never-opened container's counts though its listing is empty. Its start-quest and actor-position rules stayed pending
 /// (inconclusive); the readings written after its data are
 /// `quest_start_game_enabled_v2` and `world_actor_placed_position_v2`.
-pub const MEASURED_CF22: [&str; 2] = [INVENTORY_START, INVENTORY_UNOPENED_COUNTS];
+pub const MEASURED_CF22: [&str; 2] = [INVENTORY_START_CONTAINER, INVENTORY_UNOPENED_COUNTS];
 
 /// The rules of [`MEASURED`] that AV1 measured.
 pub const MEASURED_AV1: [&str; 4] = [
@@ -1628,12 +1629,16 @@ pub const COND_FN_80: &str = "cond_fn_80_level_v1";
 /// `level` and `av`) set the store as `setlevel` and `setav` would.
 pub const AV_SET_BY_CALLER: &str = "av_set_by_caller_v1";
 
-/// The inventory model (`crate::invstore`, `--inventories`): the player, a
-/// placed actor of an untemplated NPC_ and a placed container (REFR of a
-/// CONT) start holding their base's CNTO entries with their counts, and
-/// nothing else (no reset, no respawn, nothing a script of an earlier
-/// game moment gave).
+/// The inventory model (`crate::invstore`, `--inventories`): the player and
+/// a placed actor of an untemplated NPC_ start holding their base's CNTO
+/// entries with their counts, and nothing else (no reset, no respawn,
+/// nothing a script of an earlier game moment gave). Pending: CF22 read
+/// only the container half ([`INVENTORY_START_CONTAINER`]).
 pub const INVENTORY_START: &str = "inventory_start_records_v1";
+/// The container half of the start rule: a placed container (REFR of a
+/// CONT) starts holding its base's CNTO entries with their counts, and
+/// nothing else (confirmed by CF22, [`MEASURED_CF22`]).
+pub const INVENTORY_START_CONTAINER: &str = "inventory_start_container_records_v1";
 /// An actor (the player too) also holds one of each item of its base's
 /// default outfit (DOFT, OTFT INAM) and wears them.
 pub const INVENTORY_OUTFIT: &str = "inventory_outfit_worn_v1";
@@ -1715,9 +1720,10 @@ pub const INVENTORY_MAX_COUNT_CAP_AFTER: &str = "inventory_leveled_max_count_cap
 /// put on and what it takes off) is undetermined until 1 s of the run's
 /// clock has passed.
 pub const INVENTORY_EQUIP_SETTLE: &str = "inventory_equip_settles_within_second_v1";
-/// Pending: a container never opened holds its record's fixed entries,
-/// though the script extender's listing shows none (IT1); its counts are
-/// those of `inventory_start_records_v1`.
+/// A container never opened holds its record's fixed entries, though the
+/// script extender's listing shows none (IT1; confirmed by CF22,
+/// [`MEASURED_CF22`]); its counts are those of
+/// [`INVENTORY_START_CONTAINER`].
 pub const INVENTORY_UNOPENED_COUNTS: &str = "inventory_unopened_container_counts_v1";
 /// Condition function 47: the count of the item its first parameter names
 /// held by the subject, from the inventory model.

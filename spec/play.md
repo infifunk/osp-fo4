@@ -4515,8 +4515,8 @@ edit, and a file of switches would be a hand list that drifts.
   stays the caller's (the play preset's `--walk-speed 300` is the person's pace), and `play.txt` says whose each
   value is (`walker walk_speed ... (rule, Measured|Caller|Provisional)`). The window's own walker, without a
   scripted input, keeps the placeholders and says so.
-- **Held parts.** The models those rules sit in have pending parts: an inventory starts from the records
-  (`inventory_start_records_v1`), the store's values start from the records (`av_base_records_v1`) and its
+- **Held parts.** The models those rules sit in have pending parts: an actor's or the player's inventory starts
+  from the records (`inventory_start_records_v1`; a container's start is supported since CF22), the store's values start from the records (`av_base_records_v1`) and its
   natives are `av_natives_store_v1`, a hit's loss is taken off the health by `damage_hit_health_damage_v1`,
   function 359 under C1's parent reading rests on the state step's own reading (`cond_fn_359_location_v1`, the
   cell's XLCN as the current location, refuted by CF1: every answer of 359 stays undetermined), and the alias search

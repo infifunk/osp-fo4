@@ -11,8 +11,11 @@
 //!   leveled item list's entries with their level and count and its LVLD,
 //!   LVLF bytes, the value and weight of the item types whose layout is
 //!   read, an armour's BOD2 slot word, an actor base's default outfit.
-//! - **Pending** (`spec/hypotheses.tsv`): a holder starts with its base's
-//!   entries and nothing else (`inventory_start_records_v1`); an actor
+//! - **Supported** (CF22): a placed container starts with its base's
+//!   entries and nothing else (`inventory_start_container_records_v1`).
+//! - **Pending** (`spec/hypotheses.tsv`): an actor and the player start with
+//!   their base's entries and nothing else (`inventory_start_records_v1`,
+//!   held by the measured preset); an actor
 //!   also holds and wears one of each item of its base's default outfit
 //!   (`inventory_outfit_worn_v1`); a leveled list gives what its level,
 //!   flags, chance of nothing and counts decide, the holder's level being
@@ -348,9 +351,10 @@ impl Inv {
 /// The model (kept in `crate::runstate::RunState`).
 #[derive(Debug, Default, Clone)]
 pub struct Inventories {
-    /// Set when the measured preset holds the model's start
-    /// (`inventory_start_records_v1`, pending): every inventory is open,
-    /// for that reason (`crate::preset`).
+    /// Set when the measured preset holds the actors' and the player's
+    /// start (`inventory_start_records_v1`, pending): their inventories are
+    /// open, for that reason (`crate::preset`); a placed container's start
+    /// (`inventory_start_container_records_v1`, confirmed by CF22) is read.
     pub preset: Option<&'static str>,
     /// `quest_run --inventories`.
     pub on: bool,
@@ -501,7 +505,11 @@ impl Inventories {
         used: &mut Used,
     ) -> &mut Inv {
         let k = hkey(who);
-        if let (Some(why), false) = (self.preset, self.held.contains_key(&k)) {
+        let actor = match who {
+            Holder::Player => true,
+            Holder::Ref(r) => matches!(store.signature(r), Some(s) if s == *b"ACHR"),
+        };
+        if let (Some(why), false, true) = (self.preset, self.held.contains_key(&k), actor) {
             let inv = Inv {
                 all_open: Some(why),
                 ..Inv::default()
@@ -609,7 +617,11 @@ impl Inventories {
         let Ok(entries) = items::item_entries(&r, store.order(), plugin, &b) else {
             return all_open("the base's CNTO could not be read");
         };
-        used.insert(rules::INVENTORY_START);
+        used.insert(if actor {
+            rules::INVENTORY_START
+        } else {
+            rules::INVENTORY_START_CONTAINER
+        });
         let key = hkey(who);
         for e in entries {
             match e.item {

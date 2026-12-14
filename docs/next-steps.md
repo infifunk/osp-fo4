@@ -1696,8 +1696,10 @@ stage is done (or leaves such quests out) can separate.
 
 CF22 ran on 2026-12-13 (367 of 367 probe calls, reads only at the level-1 save): a placed container's fixed entries at
 their record's counts (31 entries of 19 containers, the control item 0 in 19 of 19) and a never-opened container's
-counts with an empty listing (19 of 19) confirmed; under the measured preset `--inventories` (with the caller's
-`--player-base`) answers both unheld. The actor and player halves of the start rule were not read. Two rules stayed
+counts with an empty listing (19 of 19) confirmed. The start rule was split by holder: its container half
+(`inventory_start_container_records_v1`) is supported and its actor and player half (`inventory_start_records_v1`, not
+read by CF22) stays pending; under the measured preset `--inventories` answers a placed container's counts and leaves an
+actor's and the player's open. Two rules stayed
 inconclusive and pending, each with a reading written after the data as its own pending row: a quest with DNAM bit 0
 runs unless a function its start runs calls Stop, Reset or CompleteQuest (`quest_start_game_enabled_v2`; the one quest
 of 186 that did not run stops itself in its own script's OnQuestInit), and an actor stands at its record's position

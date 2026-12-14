@@ -171,6 +171,7 @@ pub const ENTRIES: &[Entry] = &[
             ITEMS,
             &[
                 rules::INVENTORY_START,
+                rules::INVENTORY_START_CONTAINER,
                 rules::INVENTORY_OUTFIT,
                 rules::INVENTORY_LEVELED,
                 rules::INVENTORY_NATIVES,
@@ -1581,8 +1582,9 @@ pub fn unmeasured_relied<'a>(
 /// either: they are the walker's. CF4's two container readings, confirmed
 /// by CF5, have none: the inventory model does not answer by them
 /// (`inventory_unopened_container_counts_v1` and the start rule it rests on
-/// stayed pending until CF22 confirmed both, which `--inventories` then
-/// answers unheld). CF7's eight: the initial-disabled flag, the enable-parent
+/// stayed pending until CF22 confirmed both for placed containers, which
+/// `--inventories` then answers unheld; an actor's and the player's start
+/// stays held). CF7's eight: the initial-disabled flag, the enable-parent
 /// chain and a global's stored value answer in every run already (the
 /// chain unless `--no-enable-chain`); the placed positions and position
 /// natives have switches of the run (`--placed-positions`,
@@ -3090,11 +3092,13 @@ mod tests {
             rules::INVENTORY_WEIGHT,
             rules::INVENTORY_LEVELED,
             // confirmed by CF22 since
-            rules::INVENTORY_START,
+            rules::INVENTORY_START_CONTAINER,
             rules::INVENTORY_UNOPENED_COUNTS,
         ] {
             assert!(!m.held.holds(r), "{r}");
         }
+        // the actors' and the player's start (not read by CF22) stays held
+        assert!(m.held.holds(rules::INVENTORY_START));
         assert!(m.held.holds(rules::COND_FN_47));
         // the caller's set count waits for its removeitem half: not taken
         let set = ENTRIES
@@ -3104,7 +3108,11 @@ mod tests {
         assert!(!caller_valued(set));
         assert!(!a.iter().any(|x| x == "--set-item-count"));
         assert!(WAITING.contains(&rules::INVENTORY_SET_BY_CALLER));
-        for r in [rules::COND_FN_47, rules::QUEST_START_GAME] {
+        for r in [
+            rules::INVENTORY_START,
+            rules::COND_FN_47,
+            rules::QUEST_START_GAME,
+        ] {
             assert_eq!(rules::status(r), Some("pending"), "{r}");
         }
         for r in rules::MEASURED_CF22 {

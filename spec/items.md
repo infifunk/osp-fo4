@@ -85,11 +85,13 @@ supports, and says so.
 
 ## The model
 
-- **Start** (`inventory_start_records_v1`): a holder starts the first time
-  the run asks about it. A placed container holds its CONT's CNTO entries;
-  a placed actor holds its untemplated NPC_'s entries; the player holds the
-  entries of the base the caller names. Templated and leveled actor bases,
-  and other holders, stay open.
+- **Start**: a holder starts the first time the run asks about it. A
+  placed container holds its CONT's CNTO entries
+  (`inventory_start_container_records_v1`, supported by CF22); a placed
+  actor holds its untemplated NPC_'s entries and the player the entries of
+  the base the caller names (`inventory_start_records_v1`, pending, held by
+  the measured preset). Templated and leveled actor bases, and other
+  holders, stay open.
 - **Outfit** (`inventory_outfit_worn_v1`): an actor also holds and wears
   one of each item of its DOFT's outfit.
 - **Leveled lists** (`inventory_leveled_list_v1`): see the rule's text.

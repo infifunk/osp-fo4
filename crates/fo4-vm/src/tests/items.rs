@@ -342,7 +342,8 @@ fn a_container_starts_from_its_entries_and_a_choice_without_a_source_stays_open(
         m.count(&s, MAX, &c, &rk(A1), Some(&mut av), &mut used),
         Ok(0)
     );
-    assert!(used.contains(rules::INVENTORY_START));
+    assert!(used.contains(rules::INVENTORY_START_CONTAINER));
+    assert!(!used.contains(rules::INVENTORY_START));
     assert!(used.contains(rules::INVENTORY_LEVELED));
     assert!(!used.contains(rules::INVENTORY_DRAW_SEEDED));
     assert!(m.draws.is_empty());
@@ -434,6 +435,8 @@ fn actors_hold_their_entries_and_wear_their_outfit_templates_stay_open() {
         Ok(1)
     );
     assert!(used.contains(rules::INVENTORY_OUTFIT));
+    assert!(used.contains(rules::INVENTORY_START));
+    assert!(!used.contains(rules::INVENTORY_START_CONTAINER));
     assert_eq!(
         m.is_worn(&s, MAX, &n, &rk(A1), Some(&mut av), &mut used),
         Ok(true)
@@ -710,11 +713,37 @@ fn the_natives_read_and_change_the_model_and_the_assumption_comes_first() {
     }
 }
 
+/// Under the measured preset the actors' and the player's start is held
+/// (`inventory_start_records_v1`, pending) and a placed container's is read
+/// (`inventory_start_container_records_v1`, confirmed by CF22): a container
+/// answers its entries, an actor and the player stay open.
+#[test]
+fn the_preset_holds_the_actor_start_and_reads_the_container_start() {
+    let s = store();
+    let mut used = Used::new();
+    let mut av = levels(1);
+    let mut m = model(None);
+    m.preset = Some(crate::preset::HELD);
+    let c = Holder::Ref(key(R_C1));
+    assert_eq!(
+        m.count(&s, MAX, &c, &rk(M1), Some(&mut av), &mut used),
+        Ok(5)
+    );
+    for who in [Holder::Ref(key(A_N1)), Holder::Player] {
+        assert!(m
+            .count(&s, MAX, &who, &rk(M1), Some(&mut av), &mut used)
+            .is_err());
+    }
+    assert!(used.contains(rules::INVENTORY_START_CONTAINER));
+    assert!(!used.contains(rules::INVENTORY_START));
+}
+
 #[test]
 fn every_inventory_rule_is_registered() {
-    // CF22 confirmed the start rule (`rules::MEASURED_CF22`).
-    assert!(rules::MEASURED.contains(&rules::INVENTORY_START));
+    // CF22 confirmed the start rule's container half (`rules::MEASURED_CF22`).
+    assert!(rules::MEASURED.contains(&rules::INVENTORY_START_CONTAINER));
     for r in [
+        rules::INVENTORY_START,
         rules::INVENTORY_DRAW_SEEDED,
         rules::INVENTORY_EVENTS,
         rules::COND_FN_47,
