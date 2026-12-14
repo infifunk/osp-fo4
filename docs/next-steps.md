@@ -1692,6 +1692,31 @@ GetItemCount's condition (pending); `--set-item-count` waits for the removeitem 
 bit ran, and the 3 others each stop themselves at their start-up stage, which a run that reads whether the start-up
 stage is done (or leaves such quests out) can separate.
 
+### Quest lab readings against the engine (test profile, no registry trace)
+
+The harness's test profile runs our own quest lab plugin (tp-2 to tp-10, 2026-12-13; at best `observed`, labelled
+test profile, never a registry status). Of the rules they read, these readings contradict the engine as written;
+each waits for a confirmation batch on the game's own records before any change here (the harness's
+docs/tp3-preregistration.md names each point needed, and TP3 reads them again under one pre-registration):
+
+- `quest_stage_log_entry_v1` and `cond_log_entry_state_v1`: every log entry whose conditions hold ran, with the
+  conditions read before the stage is current (`every_before`), where the engine runs the first holding entry with
+  the conditions read after (tp-3, tp-4b, tp-10; tp-2's G1 fitted none of the engine's candidates).
+- `quest_fragment_instance_v1`: a value a stage's fragment stored was not there in a later stage's fragment
+  (`not_kept`, tp-2), where the engine keeps one fragment script instance.
+- `quest_on_stage_set_v1`: the quest's stage event came before the stage's fragment (`before_fragment`, tp-2),
+  where the engine delivers it after.
+- `vmad_reference_scripts_v1`: a reference's own script entry replaced its base's entry of the same script
+  (`reference_replaces`, tp-3, tp-4b, tp-10), where the engine applies the base's values and then the reference's.
+- `quest_objectives_v1`: an objective hidden after it was completed read not completed (`hide_clears_completed`,
+  G14 of tp-4b and tp-10), where the engine keeps the completion; display and completion as set are supported by
+  CF16.
+
+The other readings agreed with the engine: operator codes, OR groups, a global as the comparison value, functions
+58, 59, 74, 56, 72 and 47 with their run-on subjects, the repeat flag, the startup stage before the start event,
+nested fragment order, remote stage events, forced alias references, alias property values, alias scripts' events
+while filled, and objectives kept after a stop.
+
 ### Trigger boxes, absent stages and location rows (2026-12-13)
 
 CF19's version 2 ran on 2026-12-13 (193 of 193 probe calls): boxes of scale 1 turned about z, the one-row location
