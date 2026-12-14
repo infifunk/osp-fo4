@@ -20,8 +20,9 @@ behind its own switch, off by default.
 | `--item-entry-chance` | IT1: an LVLO entry's byte 10 as its chance of nothing (`inventory_leveled_entry_chance_it1_v1`). |
 | `--item-list-global` | IT1: LVLG's live value replaces LVLD (`inventory_leveled_global_it1_v1`). |
 | `--item-list-max-count` | IT1: LVLM on a use-all list of items gives the first M (`inventory_leveled_max_count_first_it1_v1`). |
-| `--item-list-max-count-open pick-first\|cap-after\|first-gave\|first-forms` | With the switch above: LVLM where entries may give nothing, outside AM1's measured first-gave. `pick-first`, `cap-after` and `first-gave` are refuted by AM1 and kept for old runs (`inventory_leveled_max_count_pick_first_v1`, `inventory_leveled_max_count_cap_after_v1`, `inventory_leveled_max_count_first_gave_v1`); `first-forms` is pending, fitted after AM1's data (`inventory_leveled_max_count_first_forms_v1`). Without it such a list is open. |
+| `--item-list-max-count-open pick-first\|cap-after\|first-gave\|first-forms` | With the switch above: LVLM where entries may give nothing, outside AM1's measured first-gave. `pick-first`, `cap-after` and `first-gave` are refuted by AM1 and kept for old runs (`inventory_leveled_max_count_pick_first_v1`, `inventory_leveled_max_count_cap_after_v1`, `inventory_leveled_max_count_first_gave_v1`); `first-forms` is the reading of the next switch but one. Without either such a list is open. |
 | `--item-list-max-count-first-gave` | AM1, with `--item-list-max-count`: on a use-all LVLM list whose entries each give at most one form, the first M entries that gave something (`inventory_leveled_max_count_first_gave_am1_v1`). |
+| `--item-list-max-count-first-forms` | CF20, with `--item-list-max-count`: the other use-all LVLM lists whose entries may give nothing, read as first-forms (`inventory_leveled_max_count_first_forms_v1`); a round where first-gave, forms-all or forms-round-stop, not separated by CF20, would give another result is open. On under `--measured`. |
 | `--item-list-fields-no-effect` | IT1: LLKC and ONAM change no draw (`inventory_leveled_keyword_chance_name_it1_v1`). |
 | `--item-listed-weapon-ammo` | Refuted by AM1, kept for old runs: a listed weapon brings ammo of unknown kind and count; the holder's ammo counts are open (`inventory_listed_weapon_ammo_it1_v1`). |
 | `--item-template-own` | IT1: a templated actor base without template flag 0x100 holds its own entries (`inventory_template_no_inventory_bit_own_it1_v1`). |
@@ -194,9 +195,9 @@ list AM1 drew had entries at level 1 only.
 | `inventory_weapon_ammo_direct_one_draw_am1_v1` (same switch) | supported (confirmed by CF2) | One draw a unit given directly: to an empty container, 6 of 7 weapons, 200 gifts each (p 0.25 to 0.71); a gift of 2, two draws (p 0.76); to the player (40 gifts of each of two weapons, p 0.18 and 0.71) and to a placed actor (40, p 0.41); 100 containers whose record holds the weapon (p 0.08). CF2, fixed before the run: 3 weapons no earlier run gave, gifts of 1 and 3 units, 200 each, 6 of 6 cases kept (p 0.10 to 0.98), every other draw count rejected. |
 | `inventory_weapon_ammo_listed_two_draws_am1_v1` (same switch) | supported | Two independent draws a weapon a list gives: four single-weapon lists, 200 draws each (p 0.50, 0.58, 0.78, 0.93); 40 actors of each of two bases holding the weapon by a list (p 0.39, 0.50); 100 containers holding it by a list (p 0.56). An entry of more than one weapon is open (not measured). |
 | `inventory_weapon_ammo_use_all_untemplated_v1` | pending | The seventh direct weapon, without an object template and with a list whose flags are the use-all bit alone, gave no ammo in 200 of 200 although its list cannot give fewer than 40 rounds. One case cannot tell the two causes apart, so under the switch either one opens the list's forms. |
-| `inventory_weapon_ammo_actor_own_v1` | pending | Actors whose own record holds the weapon directly (40 of each of two bases) lean high: one draw p 0.0027 and 0.02; "the larger of two draws", fitted after the data, p 0.98 and 0.35. Under the switch the list's forms are open. A container's own weapon fits one draw. |
+| `inventory_weapon_ammo_actor_own_v1` (same switch) | supported (CF20) | Actors whose own record holds the weapon directly (40 of each of two bases) lean high: one draw p 0.0027 and 0.02; "the larger of two draws", fitted after the data, p 0.98 and 0.35. CF20, fixed before the run: 100 actors of each of four bases, the larger of two the only consistent model (p 0.13 to 0.84). Under the switch: the larger by total count of two draws for a templated weapon held once by a placed actor's own record; the player's own record, two or more of the weapon, and untemplated or use-all weapons stay open. A container's own weapon fits one draw. |
 | `inventory_leveled_max_count_first_gave_am1_v1` (`--item-list-max-count-first-gave`) | supported (confirmed by CF2; on under `--measured`) | C1's first-gave, fixed before the run, held where every entry gives at most one form: the list of single items with M 1 (p 0.66; pick-first and cap-after p 0), C1's list with M 2 (p 0.99 alone), IT1's constant-global list at console values 0 and 50 (p 0.41 and 0.41). Scoped to lists whose eligible entries each give at most one form and, with M above 1, share no form but with the last entry. CF2, fixed before the run: 5 use-all lists, M 3 and 4 over six single-form entries, 200 draws each, first-gave's exact distribution kept in 5 of 5 (p 0.11 to 0.80). |
-| `inventory_leveled_max_count_first_forms_v1` (`--item-list-max-count-open first-forms`) | pending, fitted after the data | M caps the distinct forms of a round: entries in record order until M forms are held; a nested entry of count N is N rounds of its list, each form joining if held or if a place is free. Fits all eight LVLM cases (p 0.85, 0.021, 0.66, 0.99) and the six global cases. Labelled; off unless named. |
+| `inventory_leveled_max_count_first_forms_v1` (`--item-list-max-count-first-forms`) | supported (CF20) | M caps the distinct forms of a round: entries in record order until M forms are held; a nested entry of count N is N rounds of its list with the each-count flag, else one round of count N; each form joins if held or if a place is free. Fitted after AM1's data (all eight LVLM cases and the six global cases); CF20, fixed before the run: consistent on 8 of 8 lists of the first master, the 5 variants those lists separate rejected; first-gave, forms-all and forms-round-stop not separated, so a round where they differ is open. |
 | `inventory_leveled_global_it1_v1` (`--item-list-global`) | supported (stands) | A global whose record is not constant, set by the probe to 0 and 50 and read back: its list gave 200 of 200 at 0 and 103 of 200 at 50 (p 0.67); the record's value and LVLD rejected. IT1's constant global set by the console's `set` to 0 and 50, read back, fit only the run-time value. IT1's rule stands; AM1 adds run-time values that are not the record's. (The pre-set LVLG claim reads "unexplained" only because the design tied it to some LVLM rule fitting every list.) |
 | `inventory_listed_weapon_ammo_it1_v1`, `inventory_weapon_own_ammo_c1_v1` | refuted | A direct gift brings ammo (against IT1's "none"); the kind is the list's, not DNAM's (against C1). Kept, off, for old runs. |
 | `inventory_leveled_max_count_pick_first_v1`, `_cap_after_v1`, `_first_gave_v1` | refuted | Pick-first and cap-after: p 0 in the single-form lists. First-gave as written: rejected in the two lists whose last entry is a nested pick-one list of count 3 and 2 (every pre-set rule failed there); it lives on, scoped, in the measured rule above. |
@@ -275,8 +276,8 @@ on:
   determined 987 without a seed and 3,751 with seed 1 (986 and 3,706
   before); the first-gave reading (observed, then confirmed by CF2) settles 36 of the 2,044 containers left
   open by LVLM (2,008 stay open: their lists have a nested entry of several
-  forms or earlier entries that share a form); the pending `first-forms`
-  reading would settle all of them (5,759). Actors determined 662 without a
+  forms or earlier entries that share a form); the `first-forms`
+  reading, then pending, would settle all of them (5,759). Actors determined 662 without a
   seed and 750 with seed 1 (646 and 727 before). Ammo, seed 1: actors
   holding ammo with every ammo count determined 644 (42 before), with an
   ammo form open 3,751 (4,303 before); containers 321 (306) and 4,575
@@ -306,14 +307,13 @@ IT1 answered the item step's four requests (above). Still wanted, through the
 Papyrus probe's read-outs:
 
 1. **LVLM where an entry gives several forms** (AM1 settled single-form
-   lists). The pending `first-forms` reading, fixed before the run: lists
-   whose last entry is a nested pick-one list of count 2 to 4 with one, two
-   and three places left, and a nested entry before the last that shares
-   forms with an earlier one.
+   lists, CF20 first-forms against five variants). Lists that separate
+   first-gave, forms-all and forms-round-stop from first-forms.
 2. **A weapon's ammo** (AM1 settled the main rule). Left: a templated weapon
    whose list has the use-all flag and an untemplated one whose list lacks
-   it, given directly; actors whose own record holds the weapon, against one
-   draw, the larger of two draws and two draws; a weapon an outfit gives.
+   it, given directly; the player's own record holding a weapon, and an
+   actor's own record holding two or more (CF20 read placed actors holding
+   one); a weapon an outfit gives.
 3. **LVSG.** A list with LVSG and no weapon, so ammo cannot mask it.
 4. **`EquipItem`'s timing.** `IsEquipped` at 0, 0.1, 0.25, 0.5 and 1 s after
    equipping a second armour of the same slot.

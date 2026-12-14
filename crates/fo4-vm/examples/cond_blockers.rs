@@ -11,7 +11,8 @@
 //!     [--actor-values PLAYER_BASE (--actor-value-role ROLE PLUGIN:OBJECTID)...] [--cond-player-word]
 //!     [--inventories PLAYER_BASE [--item-leveled-seed SEED] [IT1's readings: --item-entry-chance,
 //!     --item-list-global, --item-list-max-count [--item-list-max-count-open
-//!     pick-first|cap-after|first-gave|first-forms] [--item-list-max-count-first-gave],
+//!     pick-first|cap-after|first-gave|first-forms] [--item-list-max-count-first-gave]
+//!     [--item-list-max-count-first-forms],
 //!     --item-list-fields-no-effect, --item-listed-weapon-ammo, --item-template-own,
 //!     --item-weapon-ammo-list]]
 //!     [--scene-subject-player] [--player-base PLAYER_BASE] [--cond-fn-N]...

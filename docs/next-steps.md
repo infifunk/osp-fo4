@@ -1720,6 +1720,26 @@ model (`damage_player_shot_factor_two_v1`) within 0.001. A version 6 (confirm-33
 12 shots per point, the two loss classes judged by class, the victim's resistances read after equipping as the expected
 value, a position read before each volley, and the bit on new bases at 10 shots each.
 
+### Ammo draws, first-forms and the caller's set count (2026-12-14)
+
+CF20's part W ran on Windows on 2026-12-14 (105 of 105 probe calls, the probe's revision 3 passing 23 of 23 known-case
+checks). Supported: a listed weapon's ammo as two draws of its list and a direct one as one (no switch of its own: the
+AM1 rows of `--item-weapon-ammo-list`); LVLM's first-forms on 8 of 8 lists against the 5 variants they separate; the
+larger of two draws for a weapon an actor's own record holds, 4 of 4 bases; and the removeitem half of the caller's set
+count, 9 of 9 at each of three removals, so `--set-item-count` left `preset::WAITING` and is taken beside `--measured`
+(a situation file's `item` lines now apply under it). Under the measured preset:
+- `--item-list-max-count-first-forms` (new; the measured choice of `--item-list-max-count-open first-forms`) is on. A
+  nested entry of count N is N rounds only when its list has the each-count flag, else one round of count N, as the
+  tested model reads it (the engine gave N rounds before). First-gave, forms-all and forms-round-stop were not
+  separated: a round where one of them gives another result from the same gifts is open.
+- `--item-weapon-ammo-list` answers the larger of two draws for a templated weapon held once by a placed actor's own
+  record, whose list is not use-all. Held open: the player's own record, two or more of the weapon (not read), and an
+  untemplated weapon or a use-all list (`inventory_weapon_ammo_use_all_untemplated_v1`, pending; one of CF20's four
+  bases had an untemplated weapon and also read the larger of two).
+
+Next for these rules: lists that separate the three variants from first-forms, the player's own weapon, and an actor's
+own record holding two or more.
+
 ### Reading switches whose rule is not named yet (2026-12-13)
 
 The `--measured` level of the viewer and of the CPU render refuses a switch whose reading rests on a rule that is not

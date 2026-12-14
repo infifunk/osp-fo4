@@ -696,6 +696,8 @@ fn the_measured_rules_are_supported_and_listed_apart_from_the_pending() {
             "cf19-windows-2026-12-13-v2.json"
         } else if rules::MEASURED_CF22.contains(&r) {
             "cf22-windows-2026-12-13.json"
+        } else if rules::MEASURED_CF20W.contains(&r) {
+            "cf20-windows-2026-12-14.json"
         } else {
             "e1-windows-2026-12-05.json"
         };

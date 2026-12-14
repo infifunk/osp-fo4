@@ -228,7 +228,6 @@ pub const ENTRIES: &[Entry] = &[
                 rules::INVENTORY_MAX_COUNT_PICK_FIRST,
                 rules::INVENTORY_MAX_COUNT_CAP_AFTER,
                 rules::INVENTORY_MAX_COUNT_FIRST_GAVE,
-                rules::INVENTORY_MAX_COUNT_FIRST_FORMS,
             ],
             &["--item-list-max-count"],
         )
@@ -237,6 +236,12 @@ pub const ENTRIES: &[Entry] = &[
         "--item-list-max-count-first-gave",
         ITEMS,
         &[rules::INVENTORY_MAX_COUNT_FIRST_GAVE_AM1],
+        &["--item-list-max-count"],
+    ),
+    e(
+        "--item-list-max-count-first-forms",
+        ITEMS,
+        &[rules::INVENTORY_MAX_COUNT_FIRST_FORMS],
         &["--item-list-max-count"],
     ),
     e(
@@ -1602,9 +1607,12 @@ pub fn unmeasured_relied<'a>(
 /// `cond_fn_1_track_distance_v1`, stays pending).
 /// CF17's created reference's base: the run's created reference has no
 /// base, and nothing reads one.
+/// CF20's two draws for a listed weapon and one for a direct one: its
+/// model is AM1's two rows of `--item-weapon-ammo-list`, which the preset
+/// turns on.
 /// A test fails when the registry gains a `supported` rule that is neither
 /// here nor in [`ENTRIES`].
-pub const NO_SWITCH: [&str; 56] = [
+pub const NO_SWITCH: [&str; 57] = [
     "modt_not_in_frame_v1",
     "editor_marker_hidden_v1",
     "refr_absent_xscl_identity_v1",
@@ -1671,6 +1679,8 @@ pub const NO_SWITCH: [&str; 56] = [
     rules::ALIAS_CREATED_BASE,
     // CF19's: the added special reference rows are read in every run.
     rules::LOCATION_SPECIAL_ADDED,
+    // CF20's (above).
+    rules::INVENTORY_WEAPON_AMMO_TWO_DRAWS,
 ];
 
 /// Measured rules the preset still holds until the owner decides: a rule
@@ -1696,16 +1706,15 @@ pub const NO_SWITCH: [&str; 56] = [
 /// player only; its statement also gives a target other than the player
 /// and the player's hits at resistance 0, which no hit read, so
 /// `--damage-outside-e2` waits.
-/// CF18 confirmed a caller's set count by the console's additem only; the
-/// statement also gives removeitem, which the closed command list does not
-/// hold, so `--set-item-count` waits.
-pub const WAITING: [&str; 6] = [
+/// CF18 confirmed a caller's set count by the console's additem; CF20's
+/// part W read the removeitem half (9 of 9 at each of three removals), so
+/// `--set-item-count` waits no longer.
+pub const WAITING: [&str; 5] = [
     rules::AV_NPC_ATTRIBUTES_PLUS_FOUR,
     rules::COND_FN_67_CELL,
     rules::AV_BASE_AVIF_DEFAULT,
     rules::ALIAS_CREATED_REFERENCE,
     rules::DAMAGE_PHYSICAL_OUTSIDE,
-    rules::INVENTORY_SET_BY_CALLER,
 ];
 
 /// Whether the registry marks a rule measured (`supported`; an `observed`
@@ -2527,6 +2536,11 @@ mod tests {
                 rules::INVENTORY_MAX_COUNT_FIRST_GAVE_AM1,
                 "--item-list-max-count-first-gave",
             ),
+            // CF20's part W
+            (
+                rules::INVENTORY_MAX_COUNT_FIRST_FORMS,
+                "--item-list-max-count-first-forms",
+            ),
         ] {
             assert!(supported(r), "{r}");
             assert!(m.rules_on.iter().any(|(_, x)| *x == r), "{r} is off");
@@ -3090,14 +3104,21 @@ mod tests {
         // the actors' and the player's start (not read by CF22) stays held
         assert!(m.held.holds(rules::INVENTORY_START));
         assert!(m.held.holds(rules::COND_FN_47));
-        // the caller's set count waits for its removeitem half: not taken
+        // the caller's set count: CF20's part W read its removeitem half, so
+        // it waits no longer; the caller's values are never turned on by the
+        // preset, and taken beside it
         let set = ENTRIES
             .iter()
             .find(|e| e.flag == "--set-item-count")
             .unwrap();
-        assert!(!caller_valued(set));
+        assert!(caller_valued(set));
         assert!(!a.iter().any(|x| x == "--set-item-count"));
-        assert!(WAITING.contains(&rules::INVENTORY_SET_BY_CALLER));
+        assert!(!WAITING.contains(&rules::INVENTORY_SET_BY_CALLER));
+        let mut given: Vec<String> = ["--measured", "--set-item-count", "player", "0x1", "3"]
+            .iter()
+            .map(|x| x.to_string())
+            .collect();
+        assert!(Measured::expand(&mut given).is_ok(), "{given:?}");
         for r in [
             rules::INVENTORY_START,
             rules::COND_FN_47,
@@ -3268,7 +3289,6 @@ mod tests {
             "--perk-effect-magnitude",
             "--set-perk",
             "--av-npc-attributes-plus-four",
-            "--set-item-count",
         ] {
             let mut a = locals();
             a.push(FLAG.into());

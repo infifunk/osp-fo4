@@ -173,7 +173,7 @@ pub const XESP_BIT1: &str = "xesp_flag_bit1_not_presence_v1";
 pub const XESP_PROPAGATES: &str = "xesp_script_change_propagates_v1";
 
 /// Every rule above.
-pub const ALL: [&str; 209] = [
+pub const ALL: [&str; 206] = [
     ARITHMETIC,
     COMPARE,
     NOT_COPY_CAST,
@@ -369,10 +369,7 @@ pub const ALL: [&str; 209] = [
     DAMAGE_RADIATION_RADS,
     EFFECT_ORDER_RECORD,
     EFFECT_START_EFFECTS,
-    INVENTORY_WEAPON_AMMO_TWO_DRAWS,
-    INVENTORY_WEAPON_AMMO_ACTOR_OWN,
     INVENTORY_WEAPON_AMMO_USE_ALL_UNTEMPLATED,
-    INVENTORY_MAX_COUNT_FIRST_FORMS,
     COND_FN_391_FIRST_PERSON,
     PERK_FN_ADD,
     PERK_FN_ADD_AV_MULT,
@@ -407,8 +404,9 @@ pub const ALL: [&str; 209] = [
 /// (`MEASURED_CF13E`), CF16 eleven (`MEASURED_CF16`), CF17 three
 /// (`MEASURED_CF17`), CF14's version 3 five (`MEASURED_CF14`), CF18 five
 /// (`MEASURED_CF18`), CF19's version 2 three (`MEASURED_CF19`), CF22 two
-/// (`MEASURED_CF22`) and CF14's version 5 two (`MEASURED_CF14V5`).
-pub const MEASURED: [&str; 151] = [
+/// (`MEASURED_CF22`), CF14's version 5 two (`MEASURED_CF14V5`) and CF20's
+/// part W three (`MEASURED_CF20W`).
+pub const MEASURED: [&str; 154] = [
     AV_PLAYER_HEALTH_E1,
     AV_PLAYER_ACTION_POINTS_E1,
     AV_PLAYER_CARRY_WEIGHT_E1,
@@ -560,6 +558,9 @@ pub const MEASURED: [&str; 151] = [
     INVENTORY_UNOPENED_COUNTS,
     DAMAGE_MODEL_EVENTS,
     DAMAGE_DEATH_BY_HIT,
+    INVENTORY_WEAPON_AMMO_TWO_DRAWS,
+    INVENTORY_MAX_COUNT_FIRST_FORMS,
+    INVENTORY_WEAPON_AMMO_ACTOR_OWN,
 ];
 
 /// The rules of [`MEASURED`] that PK1 measured
@@ -884,8 +885,9 @@ pub const MEASURED_CF14: [&str; 5] = [
 /// commit 3e370a1, predictions fixed before the run), each within the cases
 /// it read (`spec/hypotheses.tsv` names them): the item and equip natives,
 /// the player's carried weight for MISC, ARMO and ALCH, a caller's set
-/// count by the console's additem (the removeitem half was not read, so
-/// [`INVENTORY_SET_BY_CALLER`] waits, `crate::preset::WAITING`), and
+/// count by the console's additem (the removeitem half was read by CF20's
+/// part W, `MEASURED_CF20W`; [`INVENTORY_SET_BY_CALLER`] waited until then,
+/// `crate::preset::WAITING`), and
 /// leveled item lists at the player's levels 1 and 20. The same run left
 /// [`QUEST_START_GAME`] pending (3 of 64 quests had stopped themselves at
 /// their start-up stage). Under `--measured`, `--inventories` still holds
@@ -935,6 +937,22 @@ pub const MEASURED_CF22: [&str; 2] = [INVENTORY_START_CONTAINER, INVENTORY_UNOPE
 /// and `damage_acbs_bit29_no_shot_hit_v1` (no engine behaviour) was not
 /// judged.
 pub const MEASURED_CF14V5: [&str; 2] = [DAMAGE_MODEL_EVENTS, DAMAGE_DEATH_BY_HIT];
+
+/// The rules of [`MEASURED`] that CF20's part W confirmed
+/// (results/cf20-windows-2026-12-14.json at f1a7893, predictions fixed
+/// before the run), each within the cases it read (`spec/hypotheses.tsv`
+/// names them): a listed weapon's ammo as two draws of its list and a
+/// direct one as one (no switch of its own), LVLM's first-forms against
+/// the five variants its lists separate (first-gave, forms-all and
+/// forms-round-stop not separated, reported), and the larger of two draws
+/// for a templated weapon held once by a placed actor's own record. The
+/// same run read the removeitem half of [`INVENTORY_SET_BY_CALLER`]
+/// (`MEASURED_CF18`), which then left `crate::preset::WAITING`.
+pub const MEASURED_CF20W: [&str; 3] = [
+    INVENTORY_WEAPON_AMMO_TWO_DRAWS,
+    INVENTORY_MAX_COUNT_FIRST_FORMS,
+    INVENTORY_WEAPON_AMMO_ACTOR_OWN,
+];
 
 /// The rules of [`MEASURED`] that AV1 measured.
 pub const MEASURED_AV1: [&str; 4] = [

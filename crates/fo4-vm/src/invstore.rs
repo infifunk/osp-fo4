@@ -132,10 +132,14 @@ pub struct Readings {
     /// `--item-list-max-count-first-gave` (AM1:
     /// `inventory_leveled_max_count_first_gave_am1_v1`, with `max_count`).
     pub max_count_first_gave: bool,
+    /// `--item-list-max-count-first-forms` (CF20's part W:
+    /// `inventory_leveled_max_count_first_forms_v1`, with `max_count`): the
+    /// measured choice of `--item-list-max-count-open first-forms`.
+    pub max_count_first_forms: bool,
 }
 
 /// The switches of [`Readings`], each with its census words.
-pub(crate) const READING_SWITCHES: [(&str, &str); 12] = [
+pub(crate) const READING_SWITCHES: [(&str, &str); 13] = [
     ("--item-entry-chance", "an LVLO entry's byte 10, b, is that entry's chance of nothing of b/100 when b is at most 100, ignored above (IT1, measured)"),
     ("--item-list-global", "a list's LVLG global's live value replaces its LVLD (IT1, measured)"),
     ("--item-list-max-count", "LVLM M on a use-all list whose eligible entries each give an item for certain gives the first M in record order (IT1, measured)"),
@@ -148,6 +152,7 @@ pub(crate) const READING_SWITCHES: [(&str, &str); 12] = [
     ("--item-template-inventory-own", "an actor base with a template whose template flags hold bit 0x100 starts with its own entries and outfit, none of its template's; forms its record does not name are open (C1, measured on 2 actors)"),
     ("--item-weapon-ammo-list", "a weapon given comes with draws of its ammunition list (WEAP LNAM) in the kind the list gives: one draw a unit given directly, two a unit given by a leveled list; no LNAM, no ammo; the ammo of an actor's own directly held weapon, of an outfit's weapon, and of a weapon without an object template or whose list has the use-all flag stays open (AM1, measured)"),
     ("--item-list-max-count-first-gave", "LVLM M on a use-all list whose eligible entries each give at most one form, sharing none but with the last, rolls each entry's chance and keeps the first M that gave something, in record order (AM1, measured)"),
+    ("--item-list-max-count-first-forms", "LVLM M on a use-all list whose entries may give nothing, outside the measured first-gave, caps the distinct forms: entries in record order until M forms are held, a form joining when held already or a place is free; open where first-gave, forms-all or forms-round-stop would give another result (CF20, measured)"),
 ];
 
 impl Readings {
@@ -175,6 +180,10 @@ impl Readings {
         if r.max_count_first_gave && !r.max_count {
             return Err("--item-list-max-count-first-gave needs --item-list-max-count");
         }
+        r.max_count_first_forms = flag("--item-list-max-count-first-forms");
+        if r.max_count_first_forms && !r.max_count {
+            return Err("--item-list-max-count-first-forms needs --item-list-max-count");
+        }
         if let Some(i) = a.iter().position(|x| x == "--item-list-max-count-open") {
             let usage = "--item-list-max-count-open pick-first|cap-after|first-gave|first-forms (with --item-list-max-count)";
             r.max_count_open = Some(match a.get(i + 1).map(String::as_str) {
@@ -187,6 +196,9 @@ impl Readings {
             a.drain(i..i + 2);
             if !r.max_count {
                 return Err(usage);
+            }
+            if r.max_count_first_forms {
+                return Err("--item-list-max-count-first-forms is --item-list-max-count-open first-forms: give one of them");
             }
         }
         Ok(r)
@@ -210,6 +222,7 @@ impl Readings {
             self.template_inventory_own,
             self.ammo_list,
             self.max_count_first_gave,
+            self.max_count_first_forms,
         ]
         .into_iter()
         .filter(|x| *x)
@@ -231,6 +244,7 @@ impl Readings {
             self.template_inventory_own,
             self.ammo_list,
             self.max_count_first_gave,
+            self.max_count_first_forms,
         ];
         let mut out: Vec<String> = READING_SWITCHES
             .iter()
@@ -242,7 +256,7 @@ impl Readings {
             Some(MaxCountOpen::PickFirst) => out.push("switch: LVLM M on a use-all list whose entries may give nothing gives M eligible entries picked uniformly by the declared source (refuted by AM1; --item-list-max-count-open pick-first)".into()),
             Some(MaxCountOpen::CapAfter) => out.push("switch: LVLM M on a use-all list whose entries may give nothing keeps M of the entries that gave something, picked uniformly by the declared source (refuted by AM1; --item-list-max-count-open cap-after)".into()),
             Some(MaxCountOpen::FirstGave) => out.push("switch: LVLM M on a use-all list whose entries may give nothing rolls each entry's chance, then keeps the first M entries that gave something, in record order (found after C1's data, refuted by AM1 where an entry gives several forms; --item-list-max-count-open first-gave)".into()),
-            Some(MaxCountOpen::FirstForms) => out.push("switch: LVLM M on a use-all list whose entries may give nothing caps the distinct forms: entries in record order until M forms are held, each round of an entry adding to a form held or taking a free place (pending, fitted after AM1's data; --item-list-max-count-open first-forms)".into()),
+            Some(MaxCountOpen::FirstForms) => out.push("switch: LVLM M on a use-all list whose entries may give nothing caps the distinct forms: entries in record order until M forms are held, each round of an entry adding to a form held or taking a free place; open where first-gave, forms-all or forms-round-stop would give another result (supported by CF20, measured as --item-list-max-count-first-forms; --item-list-max-count-open first-forms)".into()),
             None => {}
         }
         out
@@ -269,10 +283,25 @@ pub const OWN_AMMO_START: &str =
 /// (`--item-weapon-own-ammo`): every ammo count is open.
 pub const OWN_AMMO_UNREAD: &str =
     "a weapon added comes with ammo and its ammo is not read (a templated weapon or an unreadable DNAM)";
-/// The reason the ammo of a weapon an actor's own record holds directly
-/// gives (`--item-weapon-ammo-list`, `inventory_weapon_ammo_actor_own_v1`).
+/// The reason the ammo of a weapon a placed actor's own record holds
+/// directly gives when the larger of two draws is not settled
+/// (`--item-weapon-ammo-list`, `inventory_weapon_ammo_actor_own_v1`): a
+/// draw undetermined, or two draws of one total that gave different forms.
+/// The reason a use-all LVLM round under first-forms gives when one of the
+/// variants CF20 did not separate from it (first-gave, forms-all,
+/// forms-round-stop) gives another result from the same gifts.
+pub const LVLM_VARIANTS_OPEN: &str =
+    "LVLM first-forms: first-gave, forms-all or forms-round-stop, which CF20's lists did not separate from it, gives another result here";
 pub const AMMO_ACTOR_OWN: &str =
-    "the ammo of a weapon an actor's own record holds directly is not settled: one draw of its ammunition list fits AM1 poorly (pending)";
+    "the ammo of a weapon an actor's own record holds directly: a draw of its ammunition list is undetermined, or two draws of the same total gave different forms (CF20 measured the larger of two)";
+/// The reason the ammo of a weapon the player's own record holds directly
+/// gives (`--item-weapon-ammo-list`): CF20 read placed actors.
+pub const AMMO_PLAYER_OWN: &str =
+    "the ammo of a weapon the player's own record holds directly is not measured (CF20 read placed actors of four bases)";
+/// The reason an actor's own record holding more than one of a weapon
+/// gives (`--item-weapon-ammo-list`): CF20's bases held one.
+pub const AMMO_ACTOR_OWN_COUNT: &str =
+    "an actor's own record holds more than one of a weapon: CF20 measured actors holding one (pending)";
 /// The reason the ammo of a weapon an outfit gives gives
 /// (`--item-weapon-ammo-list`): AM1 measured record entries and gifts.
 pub const AMMO_OUTFIT: &str =
@@ -296,6 +325,8 @@ fn is_own_ammo(why: &str) -> bool {
     why == OWN_AMMO
         || why == OWN_AMMO_START
         || why == AMMO_ACTOR_OWN
+        || why == AMMO_PLAYER_OWN
+        || why == AMMO_ACTOR_OWN_COUNT
         || why == AMMO_OUTFIT
         || why == AMMO_USE_ALL
         || why == AMMO_LISTED_COUNT
@@ -399,6 +430,8 @@ pub struct Inventories {
     starting: bool,
     /// Whether the start being read is an actor's (the player's included).
     start_actor: bool,
+    /// Whether the start being read is the player's.
+    start_player: bool,
     /// Whether the start's outfit is being given.
     outfit: bool,
 }
@@ -423,7 +456,7 @@ pub const LVSG_OPEN: &str =
 /// The reason LVLM gives on a use-all list whose entries may give nothing
 /// without a pending variant chosen.
 pub const LVLM_OPEN: &str =
-    "LVLM on a use-all list whose entries may give nothing, outside the measured first-gave (--item-list-max-count-first-gave): AM1 rejected pick-first and cap-after, and lists with an entry of several forms fit no rule written before its run (--item-list-max-count-open)";
+    "LVLM on a use-all list whose entries may give nothing, outside the measured first-gave (--item-list-max-count-first-gave): AM1 rejected pick-first and cap-after; CF20 measured first-forms (--item-list-max-count-first-forms)";
 
 /// The reason a change on an undetermined holder gives.
 pub const LOST: &str =
@@ -521,6 +554,7 @@ impl Inventories {
             let inv = self.read_start(store, max, who, avs, used);
             self.starting = false;
             self.start_actor = false;
+            self.start_player = false;
             self.outfit = false;
             self.held.insert(k.clone(), inv);
         }
@@ -560,6 +594,7 @@ impl Inventories {
             }
         };
         self.start_actor = actor;
+        self.start_player = matches!(who, Holder::Player);
         let level = match (actor, avs) {
             (_, None) => None,
             (true, Some(a)) => a.level(store, max, who, used).ok(),
@@ -803,16 +838,19 @@ impl Inventories {
         let Ok(l) = self.list(store, max, &list) else {
             return unread(inv);
         };
+        let use_all = l.flags.unwrap_or(0) & items::LVLF_USE_ALL != 0;
+        let own = self.starting && depth == 0 && self.start_actor;
         let pending = if self.outfit {
             Some(AMMO_OUTFIT)
-        } else if self.starting && depth == 0 && self.start_actor {
-            used.insert(rules::INVENTORY_WEAPON_AMMO_ACTOR_OWN);
-            Some(AMMO_ACTOR_OWN)
-        } else if !w.templated || l.flags.unwrap_or(0) & items::LVLF_USE_ALL != 0 {
+        } else if own && self.start_player {
+            Some(AMMO_PLAYER_OWN)
+        } else if !w.templated || use_all {
             used.insert(rules::INVENTORY_WEAPON_AMMO_USE_ALL_UNTEMPLATED);
             Some(AMMO_USE_ALL)
         } else if depth > 0 && n > 1 {
             Some(AMMO_LISTED_COUNT)
+        } else if own && n != 1 {
+            Some(AMMO_ACTOR_OWN_COUNT)
         } else {
             None
         };
@@ -828,6 +866,9 @@ impl Inventories {
                 inv.open.insert(f, why);
             }
             return;
+        }
+        if own {
+            return self.larger_of_two(store, max, inv, holder, &list, level, depth, used);
         }
         let per = if depth == 0 {
             used.insert(rules::INVENTORY_WEAPON_AMMO_DIRECT_ONE_DRAW_AM1);
@@ -850,6 +891,67 @@ impl Inventories {
             self.give_list(store, max, inv, holder, &list, 1, level, depth + 1, used);
         }
         inv.ammo_draws += draws as u64;
+    }
+
+    /// The ammo of a templated weapon a placed actor's own record holds
+    /// once (`inventory_weapon_ammo_actor_own_v1`, CF20): two independent
+    /// draws of its ammunition list, the one of the larger total count
+    /// kept. Open when a draw is undetermined, or when the two draws have
+    /// the same total and different forms (which one is kept is not read).
+    #[allow(clippy::too_many_arguments)]
+    fn larger_of_two(
+        &mut self,
+        store: &Store,
+        max: u64,
+        inv: &mut Inv,
+        holder: &str,
+        list: &FormKey,
+        level: Option<i32>,
+        depth: usize,
+        used: &mut Used,
+    ) {
+        let (mut a, mut b) = (Inv::default(), Inv::default());
+        self.give_list(store, max, &mut a, holder, list, 1, level, depth + 1, used);
+        self.give_list(store, max, &mut b, holder, list, 1, level, depth + 1, used);
+        inv.ammo_draws += 2;
+        let settled = |x: &Inv| {
+            x.open.is_empty()
+                && x.all_open.is_none()
+                && x.ammo_open.is_none()
+                && x.others_open.is_none()
+        };
+        let total = |x: &Inv| x.counts.values().sum::<i64>();
+        let kept = if !settled(&a) || !settled(&b) {
+            None
+        } else if total(&a) > total(&b) || a.counts == b.counts {
+            Some(a)
+        } else if total(&b) > total(&a) {
+            Some(b)
+        } else {
+            None
+        };
+        match kept {
+            Some(k) => {
+                used.insert(rules::INVENTORY_WEAPON_AMMO_ACTOR_OWN);
+                for (f, c) in k.counts {
+                    *inv.counts.entry(f).or_insert(0) += c;
+                }
+            }
+            None => {
+                let mut forms = BTreeSet::new();
+                if self
+                    .possible(store, max, list, depth + 1, &mut forms)
+                    .is_err()
+                {
+                    inv.ammo_open = Some(AMMO_LIST_UNREAD);
+                    inv.ammo_set.clear();
+                    return;
+                }
+                for f in forms {
+                    inv.open.insert(f, AMMO_ACTOR_OWN);
+                }
+            }
+        }
     }
 
     fn list(&mut self, store: &Store, max: u64, k: &FormKey) -> Result<LeveledItem, &'static str> {
@@ -1025,7 +1127,10 @@ impl Inventories {
             used.insert(rules::INVENTORY_MAX_COUNT_FIRST_GAVE_AM1);
             Cap::FirstGave(usize::from(lvlm))
         } else {
-            match rd.max_count_open {
+            let open = rd
+                .max_count_open
+                .or(rd.max_count_first_forms.then_some(MaxCountOpen::FirstForms));
+            match open {
                 Some(MaxCountOpen::FirstForms) => {
                     used.insert(rules::INVENTORY_MAX_COUNT_FIRST_FORMS);
                     Cap::FirstForms(usize::from(lvlm))
@@ -1263,13 +1368,18 @@ impl Inventories {
         }
     }
 
-    /// One round of a use-all LVLM list read as AM1's distinct-forms fit
-    /// (`--item-list-max-count-open first-forms`,
-    /// `inventory_leveled_max_count_first_forms_v1`, pending, found after
-    /// AM1's data): entries in record order, each with its chance of
+    /// One round of a use-all LVLM list read as the distinct-forms rule
+    /// (`--item-list-max-count-first-forms`, or `--item-list-max-count-open
+    /// first-forms`; `inventory_leveled_max_count_first_forms_v1`, supported
+    /// by CF20's part W): entries in record order, each with its chance of
     /// nothing, until the round's result holds M forms; a nested list's
-    /// entry of count N is N rounds of it; a form joins the result when it
-    /// is there already or a place is free, else it is dropped.
+    /// entry of count N is N rounds of it when that list has the each-count
+    /// flag, else one round of count N (IT1's count rule, as the tested
+    /// model reads it); a form joins the result when it is there already or
+    /// a place is free, else it is dropped. The list's own count multiplies
+    /// the result. CF20 did not separate first-gave, forms-all and
+    /// forms-round-stop from it: a round where one of them gives another
+    /// result from the same gifts is open ([`LVLM_VARIANTS_OPEN`]).
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     fn first_forms(
         &mut self,
@@ -1283,26 +1393,38 @@ impl Inventories {
     ) -> Result<(), &'static str> {
         const OPEN: &str = "LVLM first-forms: which forms an entry gave is open";
         let mut result: BTreeMap<String, i64> = BTreeMap::new();
+        // Each reached entry's gift (all its rounds), for first-gave.
+        let mut gifts: Vec<BTreeMap<String, i64>> = Vec::new();
+        let mut after_full = false;
         for (i, (item, count, chance)) in eligible.iter().enumerate() {
             if result.len() >= m {
                 break;
             }
+            let mut gift: BTreeMap<String, i64> = BTreeMap::new();
             if self.entry_nothing(*chance, n, holder, lk, i, used) {
+                gifts.push(gift);
                 continue;
             }
             let Some(item) = item else {
                 return Err("a leveled entry names no record");
             };
-            let total = count.saturating_mul(mult);
             let (rounds, each) = if store.signature(item) == Some(*b"LVLI") {
-                (total, 1)
+                let Ok(nested) = self.list(store, max, item) else {
+                    return Err(OPEN);
+                };
+                if nested.flags.unwrap_or(0) & items::LVLF_EACH != 0 {
+                    (*count, 1)
+                } else {
+                    (1, *count)
+                }
             } else {
-                (1, total)
+                (1, *count)
             };
             if rounds > MAX_DRAWS {
                 return Err("more draws than the model makes at once");
             }
             for _ in 0..rounds {
+                let full = result.len() >= m;
                 let mut part = Inv::default();
                 self.give(
                     store,
@@ -1331,14 +1453,59 @@ impl Inventories {
                     return Err(OPEN);
                 }
                 for (k, c) in forms {
+                    *gift.entry(k.clone()).or_default() += c;
                     if result.contains_key(&k) || result.len() < m {
+                        // forms-round-stop gives no round once M are held
+                        after_full |= full;
                         *result.entry(k).or_default() += c;
                     }
                 }
             }
+            gifts.push(gift);
         }
-        for (k, c) in result {
-            *inv.counts.entry(k).or_default() += c;
+        // first-gave: the first M reached entries that gave something, all
+        // their forms; it reaches past first-forms' stop when those are
+        // fewer than M.
+        let mut gave: BTreeMap<String, i64> = BTreeMap::new();
+        let mut k = 0;
+        for g in &gifts {
+            if k >= m {
+                break;
+            }
+            if !g.is_empty() {
+                k += 1;
+                for (f, c) in g {
+                    *gave.entry(f.clone()).or_default() += c;
+                }
+            }
+        }
+        let mut variants_differ = after_full || gave != result;
+        // forms-all and first-gave reach the entries first-forms did not.
+        for (item, _, chance) in &eligible[gifts.len()..] {
+            if *chance >= 100 || variants_differ {
+                continue;
+            }
+            let mut could = BTreeSet::new();
+            match item {
+                Some(i) if store.signature(i) == Some(*b"LVLI") => {
+                    if self.possible(store, max, i, depth + 1, &mut could).is_err() {
+                        variants_differ = true;
+                    }
+                }
+                Some(i) => {
+                    could.insert(bind::record_key(i));
+                }
+                None => variants_differ = true,
+            }
+            if (k < m && !could.is_empty()) || could.iter().any(|f| result.contains_key(f)) {
+                variants_differ = true;
+            }
+        }
+        if variants_differ {
+            return Err(LVLM_VARIANTS_OPEN);
+        }
+        for (f, c) in result {
+            *inv.counts.entry(f).or_default() += c.saturating_mul(mult);
         }
         Ok(())
     }

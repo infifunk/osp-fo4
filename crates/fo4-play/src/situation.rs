@@ -842,11 +842,12 @@ mod tests {
 
     #[test]
     fn under_the_measured_preset_no_line_turns_a_pending_rule_on() {
-        // CF13 measured what a caller sets in the actor-value store; the
-        // inventory count and the perk stay pending.
+        // CF13 measured what a caller sets in the actor-value store, CF18
+        // and CF20's part W the inventory count (additem, then removeitem);
+        // the perk stays pending.
         assert!(measured_takes("--player-level"));
         assert!(measured_takes("--set-actor-value"));
-        assert!(!measured_takes("--set-item-count"));
+        assert!(measured_takes("--set-item-count"));
         assert!(!measured_takes("--set-perk"));
         let s = Situation::parse("room.situation", FILE).unwrap();
         let mut sw = store_switches();
@@ -857,21 +858,20 @@ mod tests {
         assert!(s.models(given).is_empty());
         let lines = s.jump_lines(given);
         assert!(!lines.iter().any(|l| l.starts_with("JUMP model: ")));
-        // Applied: only the av and level lines (below).
+        // Applied: the item, av and level lines (below).
         assert_eq!(
             lines
                 .iter()
                 .filter(|l| l.starts_with("JUMP applied: "))
                 .count(),
-            2
+            3
         );
-        for l in ["item player test.esm:00000B01 3", "perk test.esm:00000F01"] {
-            assert!(
-                lines.contains(&format!("JUMP not applied: {l} ({NO_MEASURED})")),
-                "{l}"
-            );
-        }
-        for l in ["level 5", "av player "] {
+        let l = "perk test.esm:00000F01";
+        assert!(
+            lines.contains(&format!("JUMP not applied: {l} ({NO_MEASURED})")),
+            "{l}"
+        );
+        for l in ["item player test.esm:00000B01 3", "level 5", "av player "] {
             assert!(
                 lines
                     .iter()
@@ -880,10 +880,8 @@ mod tests {
             );
         }
         let out = s.expand(sw.clone(), &scratch("measured")).unwrap();
-        for x in ["--set-item-count", "--set-perk"] {
-            assert!(!out.iter().any(|y| y == x), "{x}");
-        }
-        for x in ["--set-actor-value", "--player-level"] {
+        assert!(!out.iter().any(|y| y == "--set-perk"));
+        for x in ["--set-item-count", "--set-actor-value", "--player-level"] {
             assert!(out.iter().any(|y| y == x), "{x}");
         }
         assert_eq!(out.iter().filter(|x| *x == "--inventories").count(), 0);

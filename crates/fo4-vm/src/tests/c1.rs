@@ -416,11 +416,12 @@ fn a_weapon_added_directly_or_by_a_list_opens_its_own_ammo_and_a_melee_one_none(
         count(&s, &mut m, &r, it1::AM, &mut used),
         Err(invstore::OWN_AMMO_START)
     );
-    // The two-draws amount stays a pending rule with no switch.
-    assert!(rules::ALL.contains(&rules::INVENTORY_WEAPON_AMMO_TWO_DRAWS));
+    // The two-draws amount has no switch of its own: CF20's part W
+    // supported it, its model the AM1 rows of --item-weapon-ammo-list.
+    assert!(rules::MEASURED_CF20W.contains(&rules::INVENTORY_WEAPON_AMMO_TWO_DRAWS));
     assert_eq!(
         rules::status(rules::INVENTORY_WEAPON_AMMO_TWO_DRAWS),
-        Some("pending")
+        Some("supported")
     );
 }
 

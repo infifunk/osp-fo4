@@ -49,6 +49,8 @@ const L_WN: u32 = 0xB32;
 /// before `seeded-draws`); one of X1 or X2.
 const L_PICK: u32 = 0xB33;
 const L_PICK12: u32 = 0xB34;
+/// A pick-one list of X2 or X3 with the each-count flag.
+const L_PICK_EACH: u32 = 0xB35;
 /// Use-all LVLM lists: M1 over X1 (50), X2 (50), X3; M2 over X1 (50), X4
 /// (50), L_PICK x3; M2 over X1 (50), X1 (50), X2; M2 over X1 (50), X2
 /// (50), L_PICK12; M1 over W_A (50), X1.
@@ -57,22 +59,29 @@ const L_M_NESTED: u32 = 0xB41;
 const L_M_SHARED: u32 = 0xB42;
 const L_M_LAST: u32 = 0xB43;
 const L_M_WEAP: u32 = 0xB44;
+/// M2 over L_PICK_EACH x2, X1 (50), X4 (50).
+const L_M_EACH: u32 = 0xB45;
 /// Containers holding W_A directly and by L_W.
 const C_DIRECT: u32 = 0xB50;
 const C_LISTED: u32 = 0xB51;
 const RACE: u32 = 0xB60;
 const PB: u32 = 0xB61;
-/// Actor bases holding W_A directly, by L_W, and by an outfit.
+/// Actor bases holding W_A directly, by L_W, and by an outfit; W_A twice
+/// directly; W_UT directly.
 const N_DIRECT: u32 = 0xB62;
 const N_LISTED: u32 = 0xB63;
 const N_OUTFIT: u32 = 0xB64;
 const OUTFIT: u32 = 0xB65;
+const N_DIRECT2: u32 = 0xB66;
+const N_DIRECT_UT: u32 = 0xB67;
 const CELL: u32 = 0xB70;
 const R_CD: u32 = 0xB71;
 const R_CL: u32 = 0xB72;
 const A_D: u32 = 0xB73;
 const A_L: u32 = 0xB74;
 const A_O: u32 = 0xB75;
+const A_D2: u32 = 0xB76;
+const A_DUT: u32 = 0xB77;
 
 const MAX: u64 = 1 << 24;
 
@@ -171,6 +180,13 @@ fn store() -> Store {
             &[lvlo(X1, 1, 50), lvlo(X2, 1, 50), lvlo(L_PICK12, 1, 0)],
         ),
         lvli(L_M_WEAP, 1, 4, &[lvlo(W_A, 1, 50), lvlo(X1, 1, 0)]),
+        lvli(L_PICK_EACH, 0, 2, &[lvlo(X2, 1, 0), lvlo(X3, 1, 0)]),
+        lvli(
+            L_M_EACH,
+            2,
+            4,
+            &[lvlo(L_PICK_EACH, 2, 0), lvlo(X1, 1, 50), lvlo(X4, 1, 50)],
+        ),
     ]
     .concat();
     let cont = [
@@ -207,6 +223,8 @@ fn store() -> Store {
         npc(N_DIRECT, &[cnto(W_A, 1)]),
         npc(N_LISTED, &[cnto(L_W, 1)]),
         npc(N_OUTFIT, &[sub(b"DOFT", &w(OUTFIT))]),
+        npc(N_DIRECT2, &[cnto(W_A, 2)]),
+        npc(N_DIRECT_UT, &[cnto(W_UT, 1)]),
     ]
     .concat();
     let refs = [
@@ -215,6 +233,8 @@ fn store() -> Store {
         record(b"ACHR", A_D, &sub(b"NAME", &w(N_DIRECT))),
         record(b"ACHR", A_L, &sub(b"NAME", &w(N_LISTED))),
         record(b"ACHR", A_O, &sub(b"NAME", &w(N_OUTFIT))),
+        record(b"ACHR", A_D2, &sub(b"NAME", &w(N_DIRECT2))),
+        record(b"ACHR", A_DUT, &sub(b"NAME", &w(N_DIRECT_UT))),
     ]
     .concat();
     let cell = record(b"CELL", CELL, &sub(b"EDID", b"Room\0"));
@@ -360,7 +380,7 @@ fn the_switches_are_taken_and_first_gave_needs_the_max_count() {
     assert_eq!(r.max_count_open, Some(MaxCountOpen::FirstForms));
     assert_eq!(r.words(), 5);
     assert_eq!(r.census_lines().len(), 4);
-    assert!(r.census_lines()[3].contains("fitted after AM1"));
+    assert!(r.census_lines()[3].contains("supported by CF20"));
     let mut a = vec!["--item-list-max-count-first-gave".to_string()];
     assert!(Readings::take(&mut a).is_err());
 }
@@ -426,7 +446,7 @@ fn a_listed_weapon_brings_two_independent_draws() {
 }
 
 #[test]
-fn starts_a_containers_own_weapon_one_draw_a_listed_one_two_an_actors_own_open() {
+fn starts_a_containers_own_weapon_one_draw_a_listed_one_two_an_actors_own_the_larger_of_two() {
     let s = store();
     let mut used = Used::new();
     let (mut direct, mut listed, mut actor_listed) =
@@ -445,17 +465,52 @@ fn starts_a_containers_own_weapon_one_draw_a_listed_one_two_an_actors_own_open()
         assert!(seen.iter().all(|n| (10..=18).contains(n)), "{seen:?}");
         assert!(seen.iter().any(|n| n % 2 == 1), "{seen:?}");
     }
-    // AM1 start_1, start_2: an actor's own weapon fits one draw poorly
-    // (pending): its list's forms are open; the weapon is held.
-    let mut m = model(Some(1), measured());
+    // CF20 part W (AM1 start_1, start_2 after the data): a placed actor's
+    // own templated weapon, held once, brings the larger by total count of
+    // two draws: 5 to 9, 8 or more with 1 - (3/5)^2 = 0.64 (one draw 0.4).
     let a = Holder::Ref(key(A_D));
-    assert_eq!(count(&s, &mut m, &a, W_A, &mut used), Ok(1));
+    let mut own = Vec::new();
+    for seed in 0..200 {
+        let mut m = model(Some(seed), measured());
+        assert_eq!(count(&s, &mut m, &a, W_A, &mut used), Ok(1));
+        own.push(count(&s, &mut m, &a, AK, &mut used).unwrap());
+        assert_eq!(count(&s, &mut m, &a, AD, &mut used), Ok(0));
+    }
+    assert!(own.iter().all(|n| (5..=9).contains(n)), "{own:?}");
+    let high = own.iter().filter(|n| **n >= 8).count();
+    assert!((105..=150).contains(&high), "{high} of 200 at 8 or more");
+    assert!(used.contains(rules::INVENTORY_WEAPON_AMMO_ACTOR_OWN));
+    // Each draw is the declared source's: the same seed, the same count.
+    let again = |seed| {
+        let mut m = model(Some(seed), measured());
+        count(&s, &mut m, &a, AK, &mut Used::new())
+    };
+    assert_eq!(again(7), again(7));
+    // Without the declared source a draw is undetermined: open.
+    let mut m = model(None, measured());
     assert_eq!(
         count(&s, &mut m, &a, AK, &mut used),
         Err(invstore::AMMO_ACTOR_OWN)
     );
-    assert_eq!(count(&s, &mut m, &a, AD, &mut used), Ok(0));
-    assert!(used.contains(rules::INVENTORY_WEAPON_AMMO_ACTOR_OWN));
+    // Not measured, held open: two of the weapon, an untemplated weapon
+    // (its own pending rule), and the player's own record.
+    let mut m = model(Some(1), measured());
+    assert_eq!(
+        count(&s, &mut m, &Holder::Ref(key(A_D2)), AK, &mut used),
+        Err(invstore::AMMO_ACTOR_OWN_COUNT)
+    );
+    assert_eq!(
+        count(&s, &mut m, &Holder::Ref(key(A_DUT)), AK, &mut used),
+        Err(invstore::AMMO_USE_ALL)
+    );
+    let mut m = model(Some(1), measured());
+    m.player_base = Some(key(N_DIRECT));
+    let mut pa = avs();
+    pa.player_base = Some(key(N_DIRECT));
+    assert_eq!(
+        m.count(&s, MAX, &Holder::Player, &rk(AK), Some(&mut pa), &mut used),
+        Err(invstore::AMMO_PLAYER_OWN)
+    );
     // A weapon an outfit gives: not measured.
     let o = Holder::Ref(key(A_O));
     assert_eq!(
@@ -559,13 +614,14 @@ fn first_gave_holds_on_single_form_lists_and_leaves_the_others_open() {
 }
 
 #[test]
-fn first_forms_caps_distinct_forms_and_stays_pending() {
-    // AM1's fit after the data (lvlm_1, lvlm_2): with one place left the
-    // nested entry of count 3 gives one form, 1 to 3 of it.
+fn first_forms_caps_distinct_forms_where_the_unseparated_variants_agree() {
+    // CF20's part W supported first-forms (AM2's model): a nested list
+    // without the each-count flag, of count 3, is one round of count 3.
     let s = store();
     let mut used = Used::new();
     let r = Readings {
-        max_count_open: Some(MaxCountOpen::FirstForms),
+        max_count_first_gave: false,
+        max_count_first_forms: true,
         ..measured()
     };
     let mut one_left = BTreeSet::new();
@@ -591,13 +647,118 @@ fn first_forms_caps_distinct_forms_and_stays_pending() {
             assert_eq!(got[2] + got[3] + got[4], 0, "later entries are not reached");
         }
     }
-    assert_eq!(one_left, [1, 2, 3].into());
+    assert_eq!(one_left, [3].into());
     assert!(used.contains(rules::INVENTORY_MAX_COUNT_FIRST_FORMS));
-    assert!(rules::ALL.contains(&rules::INVENTORY_MAX_COUNT_FIRST_FORMS));
+    assert!(rules::MEASURED_CF20W.contains(&rules::INVENTORY_MAX_COUNT_FIRST_FORMS));
+    assert!(!rules::ALL.contains(&rules::INVENTORY_MAX_COUNT_FIRST_FORMS));
     assert_eq!(
         rules::status(rules::INVENTORY_MAX_COUNT_FIRST_FORMS),
-        Some("pending")
+        Some("supported")
     );
+    // The same reading by the older valued switch.
+    let old = Readings {
+        max_count_first_gave: false,
+        max_count_open: Some(MaxCountOpen::FirstForms),
+        ..measured()
+    };
+    let mut a = model(Some(5), r);
+    let mut b = model(Some(5), old);
+    let items = [X1, X4, X2, X3, X5];
+    assert_eq!(
+        add(
+            &s,
+            &mut a,
+            &Holder::Player,
+            L_M_NESTED,
+            1,
+            &items,
+            &mut used
+        ),
+        add(
+            &s,
+            &mut b,
+            &Holder::Player,
+            L_M_NESTED,
+            1,
+            &items,
+            &mut used
+        )
+    );
+    // A nested list with the each-count flag, of count 2, is two rounds:
+    // two different forms fill both places with no place for X1, where
+    // first-gave would add X1 (open); the same form twice leaves a place.
+    let (mut open, mut twice) = (0, 0);
+    for seed in 0..60 {
+        let mut m = model(Some(seed), r);
+        match add(
+            &s,
+            &mut m,
+            &Holder::Player,
+            L_M_EACH,
+            1,
+            &[X2, X3, X1],
+            &mut used,
+        )[..]
+        {
+            [Ok(a), Ok(b), Ok(x)] => {
+                assert!((a, b) == (2, 0) || (a, b) == (0, 2), "{a} {b} {x}");
+                assert!(x <= 1);
+                twice += 1;
+            }
+            [Err(why), ..] => {
+                assert_eq!(why, invstore::LVLM_VARIANTS_OPEN);
+                open += 1;
+            }
+            ref other => panic!("{other:?}"),
+        }
+    }
+    assert!(open > 0 && twice > 0, "{open} {twice}");
+    // first-gave counts entries, first-forms forms: two entries giving X1
+    // keep X2 out under first-gave, in under first-forms (open); with one
+    // of them giving, both read X1 and X2.
+    let (mut open, mut agree) = (0, 0);
+    for seed in 0..60 {
+        let mut m = model(Some(seed), r);
+        match add(
+            &s,
+            &mut m,
+            &Holder::Player,
+            L_M_SHARED,
+            1,
+            &[X1, X2],
+            &mut used,
+        )[..]
+        {
+            [Ok(1), Ok(1)] | [Ok(0), Ok(1)] => agree += 1,
+            [Err(why), _] => {
+                assert_eq!(why, invstore::LVLM_VARIANTS_OPEN);
+                open += 1;
+            }
+            ref other => panic!("{other:?}"),
+        }
+    }
+    assert!(open > 0 && agree > 0, "{open} {agree}");
+    // forms-all reaches the last entry, which may give X1 or X2 again: open
+    // when X1 and X2 filled the places.
+    let mut open = 0;
+    for seed in 0..60 {
+        let mut m = model(Some(seed), r);
+        let got = add(
+            &s,
+            &mut m,
+            &Holder::Player,
+            L_M_LAST,
+            1,
+            &[X1, X2],
+            &mut used,
+        );
+        if got[0] == Err(invstore::LVLM_VARIANTS_OPEN) {
+            open += 1;
+        } else {
+            assert!(got.iter().all(Result::is_ok), "{got:?}");
+        }
+    }
+    assert!(open > 0);
     // A weapon in such a list leaves it open when the weapon's entry gave.
     let mut open = 0;
     for seed in 0..20 {
@@ -611,6 +772,17 @@ fn first_forms_caps_distinct_forms_and_stays_pending() {
         }
     }
     assert!(open > 0);
+    // Both switches at once are refused.
+    let mut a: Vec<String> = [
+        "--item-list-max-count",
+        "--item-list-max-count-first-forms",
+        "--item-list-max-count-open",
+        "first-forms",
+    ]
+    .iter()
+    .map(|x| x.to_string())
+    .collect();
+    assert!(Readings::take(&mut a).is_err());
 }
 
 #[test]
@@ -637,20 +809,22 @@ fn the_am1_rules_are_supported_and_the_refuted_and_pending_ones_named() {
         assert_eq!(rules::status(r), Some("refuted"), "{r}");
         assert!(!rules::ALL.contains(&r) && !rules::MEASURED.contains(&r));
     }
-    for r in [
-        rules::INVENTORY_WEAPON_AMMO_ACTOR_OWN,
-        rules::INVENTORY_WEAPON_AMMO_USE_ALL_UNTEMPLATED,
-        rules::INVENTORY_MAX_COUNT_FIRST_FORMS,
-        rules::INVENTORY_WEAPON_AMMO_TWO_DRAWS,
-    ] {
-        assert_eq!(rules::status(r), Some("pending"), "{r}");
-        assert!(rules::ALL.contains(&r), "{r}");
-        let row = rules::REGISTRY
-            .lines()
-            .find(|l| l.split('\t').next() == Some(r))
-            .unwrap();
-        assert!(row.to_lowercase().contains("after the data"), "{r}");
+    // CF20's part W confirmed three of the rules found after AM1's data.
+    for r in rules::MEASURED_CF20W {
+        assert_eq!(rules::status(r), Some("supported"), "{r}");
+        assert!(
+            rules::MEASURED.contains(&r) && !rules::ALL.contains(&r),
+            "{r}"
+        );
     }
+    let r = rules::INVENTORY_WEAPON_AMMO_USE_ALL_UNTEMPLATED;
+    assert_eq!(rules::status(r), Some("pending"), "{r}");
+    assert!(rules::ALL.contains(&r), "{r}");
+    let row = rules::REGISTRY
+        .lines()
+        .find(|l| l.split('\t').next() == Some(r))
+        .unwrap();
+    assert!(row.to_lowercase().contains("after the data"), "{r}");
     // IT1's list-global rule stands, now with AM1's run-time values.
     let row = rules::REGISTRY
         .lines()
