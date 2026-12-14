@@ -173,7 +173,7 @@ pub const XESP_BIT1: &str = "xesp_flag_bit1_not_presence_v1";
 pub const XESP_PROPAGATES: &str = "xesp_script_change_propagates_v1";
 
 /// Every rule above.
-pub const ALL: [&str; 212] = [
+pub const ALL: [&str; 210] = [
     ARITHMETIC,
     COMPARE,
     NOT_COPY_CAST,
@@ -352,11 +352,9 @@ pub const ALL: [&str; 212] = [
     SIT_EVENTS_ENDED_BY_OTHER_ACTIVATION,
     AV_BASE_RECORDS,
     COND_FN_80,
-    INVENTORY_START,
     INVENTORY_DRAW_SEEDED,
     INVENTORY_EVENTS,
     INVENTORY_EQUIP_SETTLE,
-    INVENTORY_UNOPENED_COUNTS,
     COND_FN_47,
     COND_SCENE_SUBJECT_PLAYER,
     CAST_NOT_OF_TYPE_NONE,
@@ -409,8 +407,9 @@ pub const ALL: [&str; 212] = [
 /// (`MEASURED_CF13`), CF15 five (`MEASURED_CF15`), CF13's part E three
 /// (`MEASURED_CF13E`), CF16 eleven (`MEASURED_CF16`), CF17 three
 /// (`MEASURED_CF17`), CF14's version 3 five (`MEASURED_CF14`), CF18 five
-/// (`MEASURED_CF18`) and CF19's version 2 three (`MEASURED_CF19`).
-pub const MEASURED: [&str; 147] = [
+/// (`MEASURED_CF18`), CF19's version 2 three (`MEASURED_CF19`) and CF22 two
+/// (`MEASURED_CF22`).
+pub const MEASURED: [&str; 149] = [
     AV_PLAYER_HEALTH_E1,
     AV_PLAYER_ACTION_POINTS_E1,
     AV_PLAYER_CARRY_WEIGHT_E1,
@@ -558,6 +557,8 @@ pub const MEASURED: [&str; 147] = [
     WORLD_TRIGGER_BOX,
     ALIAS_LOCATION_REF,
     LOCATION_SPECIAL_ADDED,
+    INVENTORY_START,
+    INVENTORY_UNOPENED_COUNTS,
 ];
 
 /// The rules of [`MEASURED`] that PK1 measured
@@ -913,6 +914,15 @@ pub const MEASURED_CF19: [&str; 3] = [
     ALIAS_LOCATION_REF,
     LOCATION_SPECIAL_ADDED,
 ];
+
+/// The rules of [`MEASURED`] that CF22 (results/cf22-windows-2026-12-13.json
+/// at 31ccd8e, predictions fixed before the run) confirmed: a placed
+/// container's fixed entries at their counts (the actor and player halves
+/// not read) and a never-opened container's counts though its listing is
+/// empty. Its start-quest and actor-position rules stayed pending
+/// (inconclusive); the readings written after its data are
+/// `quest_start_game_enabled_v2` and `world_actor_placed_position_v2`.
+pub const MEASURED_CF22: [&str; 2] = [INVENTORY_START, INVENTORY_UNOPENED_COUNTS];
 
 /// The rules of [`MEASURED`] that AV1 measured.
 pub const MEASURED_AV1: [&str; 4] = [

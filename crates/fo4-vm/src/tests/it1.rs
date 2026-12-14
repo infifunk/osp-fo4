@@ -559,13 +559,13 @@ fn lvlm_over_entries_that_may_give_nothing_is_open_or_a_named_pending_variant() 
     }
     assert_eq!(kinds.len(), 2);
     assert!(used.contains(rules::INVENTORY_MAX_COUNT_CAP_AFTER));
-    for r in [
-        rules::INVENTORY_EQUIP_SETTLE,
-        rules::INVENTORY_UNOPENED_COUNTS,
-    ] {
-        assert!(rules::ALL.contains(&r), "{r}");
-        assert_eq!(rules::status(r), Some("pending"), "{r}");
-    }
+    assert!(rules::ALL.contains(&rules::INVENTORY_EQUIP_SETTLE));
+    assert_eq!(
+        rules::status(rules::INVENTORY_EQUIP_SETTLE),
+        Some("pending")
+    );
+    // confirmed by CF22 since
+    assert!(rules::MEASURED_CF22.contains(&rules::INVENTORY_UNOPENED_COUNTS));
     // AM1 refuted pick-first and cap-after (p 0 in its single-form lists):
     // kept for old runs, no longer pending.
     for r in [

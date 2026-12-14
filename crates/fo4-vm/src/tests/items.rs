@@ -712,8 +712,9 @@ fn the_natives_read_and_change_the_model_and_the_assumption_comes_first() {
 
 #[test]
 fn every_inventory_rule_is_registered() {
+    // CF22 confirmed the start rule (`rules::MEASURED_CF22`).
+    assert!(rules::MEASURED.contains(&rules::INVENTORY_START));
     for r in [
-        rules::INVENTORY_START,
         rules::INVENTORY_DRAW_SEEDED,
         rules::INVENTORY_EVENTS,
         rules::COND_FN_47,

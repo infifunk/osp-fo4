@@ -1692,6 +1692,19 @@ GetItemCount's condition (pending); `--set-item-count` waits for the removeitem 
 bit ran, and the 3 others each stop themselves at their start-up stage, which a run that reads whether the start-up
 stage is done (or leaves such quests out) can separate.
 
+### Start quests, unopened containers and actor positions (2026-12-13)
+
+CF22 ran on 2026-12-13 (367 of 367 probe calls, reads only at the level-1 save): a placed container's fixed entries at
+their record's counts (31 entries of 19 containers, the control item 0 in 19 of 19) and a never-opened container's
+counts with an empty listing (19 of 19) confirmed; under the measured preset `--inventories` (with the caller's
+`--player-base`) answers both unheld. The actor and player halves of the start rule were not read. Two rules stayed
+inconclusive and pending, each with a reading written after the data as its own pending row: a quest with DNAM bit 0
+runs unless a function its start runs calls Stop, Reset or CompleteQuest (`quest_start_game_enabled_v2`; the one quest
+of 186 that did not run stops itself in its own script's OnQuestInit), and an actor stands at its record's position
+when no package of the master package template is in its packages or default package list
+(`world_actor_placed_position_v2`; the 18 of 72 that stood elsewhere all have one, 5 more with it stood still). Both
+wait for a pre-registered run on new quests and new actors (CF25).
+
 ### Quest lab readings against the engine (test profile, no registry trace)
 
 The harness's test profile runs our own quest lab plugin (tp-2 to tp-10, 2026-12-13; at best `observed`, labelled

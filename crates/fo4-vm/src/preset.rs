@@ -1581,7 +1581,8 @@ pub fn unmeasured_relied<'a>(
 /// either: they are the walker's. CF4's two container readings, confirmed
 /// by CF5, have none: the inventory model does not answer by them
 /// (`inventory_unopened_container_counts_v1` and the start rule it rests on
-/// stay pending). CF7's eight: the initial-disabled flag, the enable-parent
+/// stayed pending until CF22 confirmed both, which `--inventories` then
+/// answers unheld). CF7's eight: the initial-disabled flag, the enable-parent
 /// chain and a global's stored value answer in every run already (the
 /// chain unless `--no-enable-chain`); the placed positions and position
 /// natives have switches of the run (`--placed-positions`,
@@ -2582,13 +2583,11 @@ mod tests {
             assert!(m.on.contains(&flag), "{flag} is off");
             assert!(!m.held.holds(r), "{r} is held");
         }
-        for r in [
-            "world_location_native_v1",
-            "inventory_unopened_container_counts_v1",
-        ] {
-            assert_eq!(rules::status(r), Some("pending"), "{r}");
-            assert!(!m.rules_on.iter().any(|(_, x)| *x == r), "{r} is on");
-        }
+        let r = "world_location_native_v1";
+        assert_eq!(rules::status(r), Some("pending"), "{r}");
+        assert!(!m.rules_on.iter().any(|(_, x)| *x == r), "{r} is on");
+        // the unopened counts stood pending until CF22 confirmed them
+        assert!(supported("inventory_unopened_container_counts_v1"));
     }
 
     /// CF5 (2026-12-13 UTC), the fifth confirmation run, brought CF3's
@@ -2614,13 +2613,11 @@ mod tests {
         let r = "world_current_location_radius_parent_cf4_v1";
         assert_eq!(rules::status(r), Some("refuted"));
         assert!(!ENTRIES.iter().any(|e| e.rules.contains(&r)), "{r}");
-        for r in [
-            "world_location_native_v1",
-            "inventory_unopened_container_counts_v1",
-        ] {
-            assert_eq!(rules::status(r), Some("pending"), "{r}");
-            assert!(!m.rules_on.iter().any(|(_, x)| *x == r), "{r} is on");
-        }
+        let r = "world_location_native_v1";
+        assert_eq!(rules::status(r), Some("pending"), "{r}");
+        assert!(!m.rules_on.iter().any(|(_, x)| *x == r), "{r} is on");
+        // the unopened counts stood pending until CF22 confirmed them
+        assert!(supported("inventory_unopened_container_counts_v1"));
     }
 
     /// CF7 (2026-12-13 UTC) confirmed eight of the interpreter's pending
@@ -3092,16 +3089,13 @@ mod tests {
             rules::INVENTORY_EQUIP,
             rules::INVENTORY_WEIGHT,
             rules::INVENTORY_LEVELED,
+            // confirmed by CF22 since
+            rules::INVENTORY_START,
+            rules::INVENTORY_UNOPENED_COUNTS,
         ] {
             assert!(!m.held.holds(r), "{r}");
         }
-        for r in [
-            rules::INVENTORY_START,
-            rules::INVENTORY_UNOPENED_COUNTS,
-            rules::COND_FN_47,
-        ] {
-            assert!(m.held.holds(r), "{r}");
-        }
+        assert!(m.held.holds(rules::COND_FN_47));
         // the caller's set count waits for its removeitem half: not taken
         let set = ENTRIES
             .iter()
@@ -3110,13 +3104,11 @@ mod tests {
         assert!(!caller_valued(set));
         assert!(!a.iter().any(|x| x == "--set-item-count"));
         assert!(WAITING.contains(&rules::INVENTORY_SET_BY_CALLER));
-        for r in [
-            rules::INVENTORY_START,
-            rules::INVENTORY_UNOPENED_COUNTS,
-            rules::COND_FN_47,
-            rules::QUEST_START_GAME,
-        ] {
+        for r in [rules::COND_FN_47, rules::QUEST_START_GAME] {
             assert_eq!(rules::status(r), Some("pending"), "{r}");
+        }
+        for r in rules::MEASURED_CF22 {
+            assert!(supported(r), "{r}");
         }
     }
 

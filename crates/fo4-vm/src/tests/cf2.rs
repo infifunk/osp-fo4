@@ -352,8 +352,9 @@ fn confirm_batch_2_containers_never_opened_fixed_before_the_run() {
     assert!(m
         .held_value(&s, MAX, &listed, Some(&mut a), &mut used)
         .is_err());
+    // confirmed by CF22 since
     assert_eq!(
         rules::status(rules::INVENTORY_UNOPENED_COUNTS),
-        Some("pending")
+        Some("supported")
     );
 }
