@@ -501,6 +501,40 @@ fn a_scripts_start_of_a_quest_storing_a_story_event_is_refused_only_under_its_sw
     );
 }
 
+/// CF19's absent stage (`quest_set_stage_absent_state_cf19_v1`, observed):
+/// under `--stage-absent-state` a stopped quest storing a story event stays
+/// stopped, the stage not done, and one without starts; both calls answer
+/// false. CF16's reading without the event is refuted.
+#[test]
+fn an_absent_stage_leaves_a_stopped_quest_storing_a_story_event_stopped() {
+    let s = store();
+    let mut l = super::quest::library();
+    let mut host = QuestHost::new(&s, MAX);
+    let mut vm = Vm::new(&mut l, &mut host);
+    vm.world.quests.scenario = quest::Scenario::NewGame;
+    vm.world.quests.absent_state = true;
+    for (q, runs) in [(QE, false), (QN, true)] {
+        let o = crate::data::record_object(&mut vm.world, &s, &key(q), "quest", &Budget::new(MAX))
+            .unwrap();
+        assert!(matches!(
+            quest::set_stage(&mut vm, &s, o, 995),
+            Reply::Value(Val::Bool(false))
+        ));
+        let st = vm.world.quests.state(&info(&s, q));
+        assert_eq!(st.running, Some(runs), "{q:x}");
+        assert_eq!(st.is_done(995), Some(false), "{q:x}");
+        assert!(st.open.is_none());
+    }
+    assert_eq!(
+        rules::status(rules::QUEST_STAGE_ABSENT_STATE),
+        Some("observed")
+    );
+    assert_eq!(
+        rules::status(rules::QUEST_STAGE_ABSENT_STATE_CF16),
+        Some("refuted")
+    );
+}
+
 #[test]
 fn a_scripts_set_value_on_a_constant_global_changes_nothing_only_under_its_switch() {
     let s = store();

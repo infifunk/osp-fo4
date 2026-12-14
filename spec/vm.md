@@ -1062,7 +1062,8 @@ Measured over one installation (every count in the census):
   2,850 reference aliases filled from a location alias with a ref type,
   790 resolve to exactly one row (`quest_alias_location_ref_v1`, refuted by
   CF17; `quest_alias_location_ref_v2` reads the row's reference with its
-  start state).
+  start state). Since CF19 the added rows (ACSR) are read too
+  (`quest_location_special_refs_added_v1`): 1,027 resolve to one row.
 
 **Reachability** (`quest_run new-game --next-blockers`): at the end of a
 run, every scene stopped in a phase on its conditions is read for
@@ -1770,28 +1771,38 @@ line without `--assume-cond 131=50`, with `--moveto-target`,
 The census tool is `alias_fill_census`
 ([alias-fill-census.txt](alias-fill-census.txt), counts and kinds only).
 Of the 14,432 reference aliases of the winning quests, the readings that
-exist fill 4,286 (a forced reference 1,402; a unique actor's one placed
+exist fill 4,513 (a forced reference 1,402; a unique actor's one placed
 actor 1,994 or the player 117; a location's one special reference row
-773); the rest stay empty by kind: linked to another alias 3,469, created
+1,000, its LCSR and ACSR rows read since CF19,
+`quest_location_special_refs_added_v1`; 773 from LCSR alone before); the
+rest stay empty by kind: linked to another alias 3,469, created
 at run time 1,751, from the story event 1,214, no fill value 1,155, an
 alias of another quest 508, from a location alias whose location is not
 forced 1,024, a display name only 271, by conditions only 241, a unique
 actor with no placed actor 4, and from a forced location by a ref type
-with no row of the type 279, with rows naming several distinct references
-184, or with **several rows that all name one reference 46** (the opening's
-suit giver among them: its two rows are byte-identical).
+with no row of the type 28, with rows naming several distinct references
+196, or with **several rows that all name one reference 58** (the opening's
+suit giver among them: its two rows are byte-identical). Reading ACSR moved
+251 reference aliases out of "no row of the type" (279 before): 227 to one
+row, 12 to several distinct references, 12 to several rows naming one; and
+122 collection aliases (140 to 18): 10 to one row, 109 to several, 3 to
+several rows naming one.
 
 | Switch | Reading | Rule |
 | --- | --- | --- |
 | `--location-refs-distinct` (with `--alias-location-refs`) | rows of a location's special reference list naming the same reference count once | `quest_alias_location_ref_distinct_v1` |
 | `--alias-location-placed-refs` (with `--alias-location-refs`) | where the list holds no row of the alias's ref type, the one placed reference of a cell whose `XLCN` names the location and whose own `XLRT` carries the type (`quest::LocationPlaced`, read once per run) | `quest_alias_location_ref_placed_v1` |
 
-The second reading is tested against the list itself: of the 790 aliases
-the list resolves to one row, the placed references of the location's
-cells carrying the type name the same reference in 569 and never another
-(221 none); the reference's own `XLCN` as the tie agrees far less. It
-gives one reference to 210 of the 419 aliases (collection aliases
-included) whose list holds no row of their type. Each alias reading after
+The second reading is tested against the list itself: of the 1,027 aliases
+the two lists resolve to one row (790 from LCSR alone before CF19), the
+placed references of the location's cells carrying the type name the same
+reference in 744 (569 before) and never another (283 none); the
+reference's own `XLCN` as the tie agrees far less. Its domain, the aliases
+(collection aliases included) whose lists hold no row of their type, is
+46 since the ACSR rows are read (419 before): it gives one reference to 22
+of them (210 before). Of CF15's 16 placed aliases that confirmed it, 14
+hold the one ACSR row of their type (the row's reference, the placed
+reading's too) and now take the one-row reading; 2 stay in its domain. Each alias reading after
 the list's is used through `Quests::fill_location`; with both switches off
 it is `QuestInfo::fill_of`.
 
@@ -1984,7 +1995,14 @@ aliases whose location has no row of their type held 1 to 24 references
 where this reading gives none; in 12 of 14 the members are the placed
 references carrying the type in the location's cells. The switch stays
 for old runs; play's defaults no longer give it and the measured preset
-refuses it.
+refuses it. It reads the LCSR rows alone (`quest::LocationRows::distinct_own`),
+as when it was refuted, though the engine reads the ACSR rows too since
+CF19: those 14 aliases' locations carry ACSR rows only, and 13 of the 14
+hold exactly their location's ACSR rows of the type (the reading of both
+lists is `quest_collection_alias_location_rows_v2`, pending, no switch; CF19
+reported one more collection, 13 members, equal to its rows). Over the
+winning quests, reading both lists leaves 18 of these collection aliases
+with no row of their type, against 140 from LCSR alone.
 
 ## Alias fills by search
 
@@ -3347,8 +3365,13 @@ for the stages no record holds is unchanged and is registered on its own
 (`quest_set_stage_absent_open_v1`). CF16 refuted it as needed (2026-12-13): a
 stopped quest given a stage its record does not hold started, a running one
 was unchanged, the stage never done (`quest_set_stage_absent_state_cf16_v1`,
-observed, behind `--stage-absent-state`); the default stays an undetermined
-answer until that reading is confirmed.
+observed then). CF19 refuted that reading (2026-12-13): the 3 stopped
+quests whose record stores a story event (`ENAM`) stayed stopped, under the
+console and a script's SetStage alike, while every stopped quest without
+one started under both; a script's call answered false at all 8 sets.
+`--stage-absent-state` reads that since (`quest_set_stage_absent_state_cf19_v1`,
+observed, written after the data); the default stays an undetermined
+answer until it is confirmed.
 
 The next main quest's 140 is set only by two fragments: the first quest's
 stage 1 (nothing sets it) and the second town quest's stage 0, which only
@@ -3411,7 +3434,7 @@ at 1901.6 s, before it is due.
 | --- | --- | --- |
 | `--quest-partial-previous` | a flag-0x4000 quest winner carrying only `EDID` and `VMAD` is read from the occurrence before it, its own VMAD kept when it carries one (`quest::QuestInfo::load_with`) | `quest_record_partial_previous_v1` |
 | (default) | a stage the quest record does not hold, once set, leaves the quest's state undetermined (refuted as needed by CF16, kept for old runs) | `quest_set_stage_absent_open_v1` |
-| `--stage-absent-state` | a stage the quest record does not hold, once set, starts a stopped quest and leaves a running one unchanged, the stage not done; the call's answer stays undetermined (`quest::set_absent_stage`) | `quest_set_stage_absent_state_cf16_v1` (observed) |
+| `--stage-absent-state` | a stage the quest record does not hold, once set, leaves a stopped quest whose record stores a story event stopped, starts any other stopped quest and leaves a running one unchanged, the stage not done; the call answers false (`quest::set_absent_stage`) | `quest_set_stage_absent_state_cf19_v1` (observed; CF19 refuted `quest_set_stage_absent_state_cf16_v1`) |
 | `--container-change-events` | the caller's container change raises `OnContainerChanged(new, old)` on the reference's receivers (`chain`) | `inventory_container_changed_event_v1` |
 | `--location-change-events` | the caller's location change raises `OnLocationChange(old, new)` on the actor's receivers (`chain`) | `world_location_change_event_v1` |
 | `--location-parents` | `Location.IsChild` from the chain of the other location's parents (`PNAM`) | `world_location_is_child_parent_chain_v1` |
@@ -3811,7 +3834,8 @@ census could refute ([stage-setter-census.txt](stage-setter-census.txt)):
   (`scene_start_scene_action_v1`);
 - the row layout of a location's special reference list (LCSR) and that a
   location alias's ref type picks a row (`quest_alias_location_ref_v2`;
-  the added list ACSR is not read, `quest_location_special_refs_added_v1`);
+  the added list ACSR is read with it since CF19,
+  `quest_location_special_refs_added_v1`);
 - the quest type's struct of a quest and a stage and its global setter,
   read from the installed compiled script.
 

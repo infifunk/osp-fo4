@@ -173,7 +173,7 @@ pub const XESP_BIT1: &str = "xesp_flag_bit1_not_presence_v1";
 pub const XESP_PROPAGATES: &str = "xesp_script_change_propagates_v1";
 
 /// Every rule above.
-pub const ALL: [&str; 214] = [
+pub const ALL: [&str; 212] = [
     ARITHMETIC,
     COMPARE,
     NOT_COPY_CAST,
@@ -255,14 +255,12 @@ pub const ALL: [&str; 214] = [
     SCENE_RECHECK,
     COND_FN_550_CLOCK,
     START_SCENE_ACTION,
-    ALIAS_LOCATION_REF,
     EVENT_OPEN,
     NONE_ARRAY_LENGTH,
     NONE_ARRAY_READ,
     NONE_ARRAY_FIND,
     NONE_ARRAY_CHANGE,
     LINE_STAGE_FIELDS,
-    WORLD_TRIGGER_BOX,
     WORLD_TRIGGER_SPHERE,
     WORLD_TRIGGER_POINT,
     WORLD_TRIGGER_BODY,
@@ -410,9 +408,9 @@ pub const ALL: [&str; 214] = [
 /// (`MEASURED_CF10`), CF12 eight (`MEASURED_CF12`), CF13 five
 /// (`MEASURED_CF13`), CF15 five (`MEASURED_CF15`), CF13's part E three
 /// (`MEASURED_CF13E`), CF16 eleven (`MEASURED_CF16`), CF17 three
-/// (`MEASURED_CF17`), CF14's version 3 five (`MEASURED_CF14`) and CF18 five
-/// (`MEASURED_CF18`).
-pub const MEASURED: [&str; 144] = [
+/// (`MEASURED_CF17`), CF14's version 3 five (`MEASURED_CF14`), CF18 five
+/// (`MEASURED_CF18`) and CF19's version 2 three (`MEASURED_CF19`).
+pub const MEASURED: [&str; 147] = [
     AV_PLAYER_HEALTH_E1,
     AV_PLAYER_ACTION_POINTS_E1,
     AV_PLAYER_CARRY_WEIGHT_E1,
@@ -557,6 +555,9 @@ pub const MEASURED: [&str; 144] = [
     INVENTORY_WEIGHT,
     INVENTORY_SET_BY_CALLER,
     INVENTORY_LEVELED,
+    WORLD_TRIGGER_BOX,
+    ALIAS_LOCATION_REF,
+    LOCATION_SPECIAL_ADDED,
 ];
 
 /// The rules of [`MEASURED`] that PK1 measured
@@ -896,6 +897,23 @@ pub const MEASURED_CF18: [&str; 5] = [
     INVENTORY_LEVELED,
 ];
 
+/// The rules of [`MEASURED`] that CF19 confirmed in its version 2 run
+/// (results/cf19-windows-2026-12-13-v2.json of the measuring repository at
+/// commit db75bb3, predictions fixed before the run), each within the cases
+/// it read (`spec/hypotheses.tsv` names them): boxes of scale 1 turned
+/// about z, one-row location fills by the reference's start state and flag
+/// 0x80, and the added special reference rows (ACSR), which
+/// [`special_references`](crate::quest::special_references) reads since.
+/// The same run confirmed [`LOCATION_CHANGE_EVENT`] again (`MEASURED_CF16`)
+/// and `xesp_child_flag_agrees_chain_v1` (the drawing side's), and refuted
+/// [`QUEST_STAGE_ABSENT_STATE_CF16`]: `--stage-absent-state` reads
+/// [`QUEST_STAGE_ABSENT_STATE`] (observed) since.
+pub const MEASURED_CF19: [&str; 3] = [
+    WORLD_TRIGGER_BOX,
+    ALIAS_LOCATION_REF,
+    LOCATION_SPECIAL_ADDED,
+];
+
 /// The rules of [`MEASURED`] that AV1 measured.
 pub const MEASURED_AV1: [&str; 4] = [
     AV_XP_LEVEL_CURVE,
@@ -995,7 +1013,8 @@ pub const START_SCENE_ACTION: &str = "scene_start_scene_action_v1";
 
 /// A reference alias filled from a forced location's special reference of
 /// its location ref type, when that reference starts enabled or the alias
-/// allows a disabled one (`quest_alias_location_ref_v2`, pending). CF17
+/// allows a disabled one (`quest_alias_location_ref_v2`, confirmed by
+/// CF19's version 2, [`MEASURED_CF19`]). CF17
 /// refuted the reading without the start state
 /// ([`ALIAS_LOCATION_REF_V1`]): two aliases without flag 0x80 whose
 /// reference starts disabled through its enable parent read empty.
@@ -1035,7 +1054,8 @@ pub fn status(name: &str) -> Option<&'static str> {
 
 /// An activator reference's `XPRM` of kind 1 is a box: half extents the
 /// three bound words times the reference's scale, centred on the
-/// reference, along its rotated axes (`crate::track`).
+/// reference, along its rotated axes (`crate::track`). Confirmed by CF19's
+/// version 2 at two boxes of scale 1 turned about z ([`MEASURED_CF19`]).
 pub const WORLD_TRIGGER_BOX: &str = "world_trigger_box_v1";
 /// An activator reference's `XPRM` of kind 2 is a sphere of radius the
 /// first bound word times the scale, centred on the reference.
@@ -1219,10 +1239,10 @@ pub const COLLECTION_LOCATION: &str = "quest_collection_alias_location_refs_v1";
 /// location's cells carrying the type in its own `XLRT`. No switch ever
 /// read it.
 pub const COLLECTION_LOCATION_PLACED: &str = "quest_collection_alias_location_placed_v1";
-/// Observed after the fact in CF15's and CF17's location aliases, pending:
-/// a location's special reference rows are its `LCSR`'s and its `ACSR`'s.
-/// The engine reads `LCSR` alone ([`special_references`](crate::quest::special_references));
-/// nothing reads this.
+/// A location's special reference rows are its `LCSR`'s and its `ACSR`'s
+/// (confirmed by CF19's version 2, [`MEASURED_CF19`]): read by
+/// [`special_references`](crate::quest::special_references); a one-row
+/// fill whose row is an `ACSR` row names it among the rules relied on.
 pub const LOCATION_SPECIAL_ADDED: &str = "quest_location_special_refs_added_v1";
 /// Observed after the fact (CF17 11 of 11, CF15 13 of 14), pending: a
 /// collection alias filled from a forced location by a ref type holds the
@@ -1468,10 +1488,16 @@ pub const QUEST_PARTIAL_PREVIOUS: &str = "quest_record_partial_previous_v1";
 /// `quest_set_stage_absent_state_cf16_v1`, observed): kept for old runs and
 /// still the default, an undetermined answer.
 pub const QUEST_STAGE_ABSENT_OPEN: &str = "quest_set_stage_absent_open_v1";
-/// What CF16 read when a stage the quest record does not hold was set: a
-/// stopped quest started, a running one was unchanged, the stage was not
-/// done (`--stage-absent-state`; observed, written after the data).
-pub const QUEST_STAGE_ABSENT_STATE: &str = "quest_set_stage_absent_state_cf16_v1";
+/// What CF19 read when a stage the quest record does not hold was set: a
+/// stopped quest whose record stores a story event (`ENAM`) stayed stopped,
+/// any other stopped quest started, a running one was unchanged, the stage
+/// was not done, a script's call answered false (`--stage-absent-state`;
+/// observed, written after the data).
+pub const QUEST_STAGE_ABSENT_STATE: &str = "quest_set_stage_absent_state_cf19_v1";
+/// CF16's reading of the same, without the story event: refuted by CF19
+/// (the 3 stopped quests with an event stayed stopped). No switch reads it
+/// since: the absent-stage switch reads [`QUEST_STAGE_ABSENT_STATE`].
+pub const QUEST_STAGE_ABSENT_STATE_CF16: &str = "quest_set_stage_absent_state_cf16_v1";
 /// The caller's container change of a placed reference raises
 /// `OnContainerChanged(new, old)` on the reference's own scripts, the
 /// aliases holding it and the instances registered for it.

@@ -551,9 +551,9 @@ pub const ENTRIES: &[Entry] = &[
         &[rules::ALIAS_CREATED_REFERENCE],
         &[],
     ),
-    // The one-row reading (pending; its first statement refuted by CF17,
-    // `quest_alias_location_ref_v2` since): on only as the placed
-    // reference's need, and held (`quest::Quests::location_ref_held`).
+    // The one-row reading (`quest_alias_location_ref_v2`, its first
+    // statement refuted by CF17): confirmed by CF19's version 2, on and
+    // answering.
     e(
         "--alias-location-refs",
         ALIASES,
@@ -822,8 +822,9 @@ pub const ENTRIES: &[Entry] = &[
         &[rules::QUEST_PARTIAL_PREVIOUS],
         &[],
     ),
-    // CF16's absent stage, written after its data (observed): off under
-    // the preset and refused beside it until a confirmation run.
+    // The absent stage, written after CF19's data (observed; CF16's
+    // reading without the story event refuted by CF19): off under the
+    // preset and refused beside it until a confirmation run.
     e(
         "--stage-absent-state",
         STAGES,
@@ -847,6 +848,13 @@ pub const ENTRIES: &[Entry] = &[
             &[rules::WORLD_TRIGGER_ENABLED],
             &[],
         )
+    },
+    // CF19's boxes (scale 1, turned about z): the box is read; a trigger
+    // event still needs the hold reading (point or body) and the timing
+    // (instant), both pending, so none is raised under the preset.
+    Entry {
+        local: &["--track"],
+        ..e("--trigger-box", WORLD, &[rules::WORLD_TRIGGER_BOX], &[])
     },
 ];
 
@@ -1420,7 +1428,6 @@ pub const OTHER: &[(&str, Kind)] = &[
     ("--timers", Kind::Assumption),
     ("--timers-per-timer", Kind::Assumption),
     ("--trigger-body", Kind::Reading(&["world_trigger_body_v1"])),
-    ("--trigger-box", Kind::Reading(&["world_trigger_box_v1"])),
     (
         "--trigger-instant",
         Kind::Reading(&["world_trigger_instant_v1"]),
@@ -1611,7 +1618,7 @@ pub fn unmeasured_relied<'a>(
 /// base, and nothing reads one.
 /// A test fails when the registry gains a `supported` rule that is neither
 /// here nor in [`ENTRIES`].
-pub const NO_SWITCH: [&str; 55] = [
+pub const NO_SWITCH: [&str; 56] = [
     "modt_not_in_frame_v1",
     "editor_marker_hidden_v1",
     "refr_absent_xscl_identity_v1",
@@ -1676,6 +1683,8 @@ pub const NO_SWITCH: [&str; 55] = [
     "cond_fn_1_distance_v1",
     // CF17's (above).
     rules::ALIAS_CREATED_BASE,
+    // CF19's: the added special reference rows are read in every run.
+    rules::LOCATION_SPECIAL_ADDED,
 ];
 
 /// Measured rules the preset still holds until the owner decides: a rule
@@ -2470,7 +2479,7 @@ mod tests {
             "inventory_container_template_unkeyed_unmodified_sums_cf8_v1",
             None,
         ),
-        // CF16's absent stage, written after its data: its switch is off by
+        // The absent stage, written after CF19's data: its switch is off by
         // default and refused beside the preset.
         (
             rules::QUEST_STAGE_ABSENT_STATE,
@@ -2653,11 +2662,13 @@ mod tests {
         for r in WAITING {
             assert!(supported(r), "{r}");
         }
-        assert_eq!(rules::status(rules::ALIAS_LOCATION_REF), Some("pending"));
-        assert!(!m
+        // CF19 confirmed the one-row reading: on and answering.
+        assert_eq!(rules::status(rules::ALIAS_LOCATION_REF), Some("supported"));
+        assert!(m
             .rules_on
             .iter()
             .any(|(_, x)| *x == rules::ALIAS_LOCATION_REF));
+        assert!(!m.held.holds(rules::ALIAS_LOCATION_REF));
     }
 
     /// CF8 (2026-12-13 UTC) confirmed the cell natives at exterior borders,
@@ -2772,15 +2783,15 @@ mod tests {
         for r in [rules::QUEST_ALIAS_FORCED, rules::COND_FN_426] {
             assert!(NO_SWITCH.contains(&r), "{r}");
         }
-        // The placed reference is on, with the one-row reading it needs on
-        // and held (the location fill leaves that answer open).
+        // The placed reference is on, with the one-row reading it needs
+        // (confirmed by CF19, so not held).
         assert!(a.iter().any(|x| x == "--alias-location-placed-refs"));
         assert!(a.iter().any(|x| x == "--alias-location-refs"));
         assert!(m
             .rules_on
             .iter()
             .any(|(_, x)| *x == rules::ALIAS_LOCATION_PLACED));
-        assert!(m.held.holds(rules::ALIAS_LOCATION_REF));
+        assert!(!m.held.holds(rules::ALIAS_LOCATION_REF));
         // Without the player's base the unique actors stay off.
         let mut b = vec![FLAG.to_string()];
         Measured::expand(&mut b).unwrap().unwrap();
@@ -2912,6 +2923,62 @@ mod tests {
         assert!(b.iter().any(|x| x == "--stage-current-highest"));
     }
 
+    /// CF19's version 2 (2026-12-13), predictions fixed before the run,
+    /// confirmed boxes turned about z, the one-row location fill and the
+    /// added special reference rows, and refuted CF16's absent stage: the
+    /// box and the one-row fill are on and answering (the box with the
+    /// caller's `--track`), the added rows are read in every run, and the
+    /// absent stage's switch reads the observed CF19 reading, still off and
+    /// refused beside the preset. A trigger event still waits for the hold
+    /// reading and the timing.
+    #[test]
+    fn the_preset_takes_cf19s_rules() {
+        for r in rules::MEASURED_CF19 {
+            assert!(supported(r), "{r}");
+            assert!(
+                rules::MEASURED.contains(&r) && !rules::ALL.contains(&r),
+                "{r}"
+            );
+        }
+        let mut a = locals();
+        a.push(FLAG.into());
+        let m = Measured::expand(&mut a).unwrap().unwrap();
+        for (f, r) in [
+            ("--trigger-box", rules::WORLD_TRIGGER_BOX),
+            ("--alias-location-refs", rules::ALIAS_LOCATION_REF),
+        ] {
+            assert!(a.iter().any(|x| x == f), "{f} is not on");
+            assert!(m.rules_on.iter().any(|(_, x)| *x == r), "{r} is not on");
+            assert!(!m.held.holds(r), "{r}");
+        }
+        assert!(NO_SWITCH.contains(&rules::LOCATION_SPECIAL_ADDED));
+        for f in ["--trigger-point", "--trigger-instant", "--trigger-sphere"] {
+            assert!(!a.iter().any(|x| x == f), "{f}");
+        }
+        for f in ["--trigger-point", "--trigger-instant", "--trigger-sphere"] {
+            let mut b = locals();
+            b.extend([FLAG.to_string(), f.to_string()]);
+            assert!(Measured::expand(&mut b).is_err(), "{f}");
+        }
+        assert_eq!(
+            rules::status(rules::QUEST_STAGE_ABSENT_STATE_CF16),
+            Some("refuted")
+        );
+        assert_eq!(
+            rules::status(rules::QUEST_STAGE_ABSENT_STATE),
+            Some("observed")
+        );
+        assert!(!a.iter().any(|x| x == "--stage-absent-state"));
+        let mut b = locals();
+        b.extend([FLAG.to_string(), "--stage-absent-state".to_string()]);
+        assert!(Measured::expand(&mut b).is_err());
+        // Without the caller's track the box stays off.
+        let mut b = vec![FLAG.to_string()];
+        let m = Measured::expand(&mut b).unwrap().unwrap();
+        assert!(!b.iter().any(|x| x == "--trigger-box"));
+        assert!(m.off.iter().any(|o| o.flag == "--trigger-box"));
+    }
+
     /// CF17 (2026-12-13), predictions fixed before the run, confirmed the
     /// created reference alias, its base and actors alive at the start: the
     /// preset turns the alive switch on, lists the base with no switch and
@@ -2946,9 +3013,7 @@ mod tests {
             .any(|(_, x)| *x == rules::ALIAS_CREATED_REFERENCE));
         assert!(NO_SWITCH.contains(&rules::ALIAS_CREATED_BASE));
         assert_eq!(rules::status(rules::ALIAS_LOCATION_REF_V1), Some("refuted"));
-        assert_eq!(rules::status(rules::ALIAS_LOCATION_REF), Some("pending"));
         assert!(a.iter().any(|x| x == "--alias-location-refs"));
-        assert!(m.held.holds(rules::ALIAS_LOCATION_REF));
         for r in [
             rules::COLLECTION_LOCATION_PLACED,
             rules::LOCATION_SPECIAL_ADDED,

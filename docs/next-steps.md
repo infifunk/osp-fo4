@@ -1692,6 +1692,22 @@ GetItemCount's condition (pending); `--set-item-count` waits for the removeitem 
 bit ran, and the 3 others each stop themselves at their start-up stage, which a run that reads whether the start-up
 stage is done (or leaves such quests out) can separate.
 
+### Trigger boxes, absent stages and location rows (2026-12-13)
+
+CF19's version 2 ran on 2026-12-13 (193 of 193 probe calls): boxes of scale 1 turned about z, the one-row location
+fill by the reference's start state and flag 0x80, and the added special reference rows (ACSR) confirmed; the location
+change event and children's own flags agreeing with their chain confirmed again. The engine reads a location's ACSR
+rows after its LCSR rows since: over the winning quests 1,000 reference aliases resolve to one row (773 before), 28
+keep no row of their type (279), and the placed reference reading's domain shrinks from 419 aliases to 46 (it agrees
+with the row wherever both answer: 744 same, never another). CF15's refuted collection reading keeps the LCSR rows
+alone, as when it was refuted. Under the measured preset `--trigger-box` is on with the caller's `--track` and
+`--alias-location-refs` answers (no longer held); a trigger event still waits for the hold reading (point or body,
+not separated: every judged point had both inside or both outside) and its timing (the probe read after a 120 s
+wait), so none is raised under the preset; spheres, scale and other turns were not read. CF16's absent stage was
+refuted: the 3 stopped quests whose record stores a story event stayed stopped under the console and a script alike,
+the others started under both; `--stage-absent-state` reads that (observed, off under the preset) until a run with
+more event quests, their start-up stages and a stage their record holds confirms it.
+
 ### Test plugins (2026-12-13)
 
 `crates/fo4-testplugin` builds the first test cell's plugin (the quest lab: globals, a keyword, an activator, one

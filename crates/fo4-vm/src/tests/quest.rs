@@ -500,11 +500,13 @@ fn a_stage_runs_its_fragment_on_the_quest_and_cascades() {
     assert!(vm.world.quests.states["test.esm:00000820"].open.is_some());
 }
 
-/// CF16's absent stage (`quest_set_stage_absent_state_cf16_v1`, observed):
+/// The absent stage (`quest_set_stage_absent_state_cf19_v1`, observed):
 /// with `--stage-absent-state` a running quest is unchanged and a stopped one
-/// starts, the stage not done; without it the quest's state is open.
+/// without a story event starts, the stage not done, the call answering
+/// false; without it the quest's state is open and the answer undetermined.
+/// (A stopped quest storing a story event: `tests::al1`.)
 #[test]
-fn a_stage_the_record_does_not_hold_follows_cf16_with_its_switch() {
+fn a_stage_the_record_does_not_hold_follows_cf19_with_its_switch() {
     let store = store();
     let b = Budget::new(1 << 24);
     for on in [false, true] {
@@ -516,12 +518,18 @@ fn a_stage_the_record_does_not_hold_follows_cf16_with_its_switch() {
         let q1 = started[0].1;
         quest::run_jobs(&mut vm, &store, 16, &b);
         let q2 = quest::quest_object(&mut vm, &store, &key(Q2), &b).unwrap();
-        // The call's own answer is not measured.
+        // The call's answer: false under the switch (CF19's script sets),
+        // undetermined without it.
         for q in [q1, q2] {
-            assert!(matches!(
-                quest::set_stage(&mut vm, &store, q, 5),
-                crate::Reply::Undetermined
-            ));
+            let got = quest::set_stage(&mut vm, &store, q, 5);
+            if on {
+                assert!(
+                    matches!(got, crate::Reply::Value(Val::Bool(false))),
+                    "{got:?}"
+                );
+            } else {
+                assert!(matches!(got, crate::Reply::Undetermined), "{got:?}");
+            }
         }
         let s1 = &vm.world.quests.states["test.esm:00000820"];
         let s2 = &vm.world.quests.states["test.esm:00000830"];
@@ -935,7 +943,9 @@ fn an_alias_holds_the_runs_fill_else_its_forced_reference() {
 /// reference when it starts enabled, or disabled by its own flag under an
 /// alias that allows a disabled one (FNAM 0x80); a reference that starts
 /// disabled any other way leaves the alias undetermined. The first
-/// statement (`quest_alias_location_ref_v1`, refuted) held every one.
+/// statement (`quest_alias_location_ref_v1`, refuted) held every one. A row
+/// of the location's added list (ACSR) counts as its own rows do
+/// (`quest_location_special_refs_added_v1`, CF19), and names that rule.
 #[test]
 fn a_one_row_location_fill_follows_the_references_start_state() {
     const LOC: u32 = 0x900;
@@ -946,6 +956,8 @@ fn a_one_row_location_fill_follows_the_references_start_state() {
     const CHAIN_ON: u32 = 0x913; // its parent starts enabled
     const PARENT_OFF: u32 = 0x914;
     const PARENT_ON: u32 = 0x915;
+    const ADDED: u32 = 0x916; // no enable parent, own flag clear, in ACSR only
+    const TA: u32 = 0x905;
     const QL: u32 = 0x920;
     const ROOM: u32 = 0x930;
     let w = |v: u32| v.to_le_bytes().to_vec();
@@ -973,6 +985,7 @@ fn a_one_row_location_fill_follows_the_references_start_state() {
         ),
         flagged(b"REFR", PARENT_OFF, 0x800, &name),
         flagged(b"REFR", PARENT_ON, 0, &name),
+        flagged(b"REFR", ADDED, 0, &name),
     ]
     .concat();
     let row = |t: u32, r: u32| [w(t), w(r), w(ROOM), w(0)].concat();
@@ -992,6 +1005,7 @@ fn a_one_row_location_fill_follows_the_references_start_state() {
         (4, 0, T[2]),
         (5, 0x80, T[2]),
         (6, 0, T[3]),
+        (7, 0, TA),
     ];
     let mut d = 0x0001u16.to_le_bytes().to_vec();
     d.extend([30, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
@@ -1023,13 +1037,18 @@ fn a_one_row_location_fill_follows_the_references_start_state() {
     let children = group(6, ROOM.to_le_bytes(), &group(9, ROOM.to_le_bytes(), &refs));
     let mut body = group(2, [0; 4], &[cell, children].concat());
     body.extend(record(b"STAT", STAT, &sub(b"EDID", b"S\0")));
-    for t in T {
+    for t in T.into_iter().chain([TA]) {
         body.extend(record(b"LCRT", t, &sub(b"EDID", b"T\0")));
     }
     body.extend(record(
         b"LCTN",
         LOC,
-        &[sub(b"EDID", b"Loc\0"), sub(b"LCSR", &lcsr)].concat(),
+        &[
+            sub(b"EDID", b"Loc\0"),
+            sub(b"LCSR", &lcsr),
+            sub(b"ACSR", &row(TA, ADDED)),
+        ]
+        .concat(),
     ));
     body.extend(record(b"QUST", QL, &q));
     let mut hedr = 0.95f32.to_le_bytes().to_vec();
@@ -1061,6 +1080,16 @@ fn a_one_row_location_fill_follows_the_references_start_state() {
     assert!(used.contains(&rules::XESP_FOLLOWS) && used.contains(&rules::XESP_INITIAL));
     assert!(!info.location_ref_rules.contains_key(&1));
     assert!(!info.location_ref_rules.contains_key(&3));
-    assert_eq!(rules::status(rules::ALIAS_LOCATION_REF), Some("pending"));
+    // The added row: the alias holds its reference and names the rule.
+    assert_eq!(fill(7), Ok(Some(key(ADDED))));
+    assert!(info
+        .location_ref_rules
+        .get(&7)
+        .is_some_and(|u| u.contains(&rules::LOCATION_SPECIAL_ADDED)));
+    let (own, added) = quest::special_reference_lists(&s, &key(LOC), &b)
+        .unwrap()
+        .unwrap();
+    assert_eq!((own.len(), added.len()), (4, 1));
+    assert_eq!(rules::status(rules::ALIAS_LOCATION_REF), Some("supported"));
     assert_eq!(rules::status(rules::ALIAS_LOCATION_REF_V1), Some("refuted"));
 }

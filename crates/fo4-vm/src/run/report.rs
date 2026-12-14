@@ -356,7 +356,7 @@ pub(super) fn count_switches(c: &mut Counts, o: Options) {
         ),
         (
             o.stage_absent_state,
-            "a stage the record does not hold starts a stopped quest and leaves a running one unchanged (--stage-absent-state)",
+            "a stage the record does not hold starts a stopped quest without a story event and leaves the others unchanged (--stage-absent-state)",
         ),
         (
             o.scene_subject_player,
@@ -671,9 +671,7 @@ mod tests {
         let l = switch_statuses(&c);
         assert_eq!(l.len(), 3, "{l:?}");
         assert!(l.iter().any(|x| x.starts_with("--alias-location-refs\t")
-            && x.contains(
-                "rule quest_alias_location_ref_v2 (pending): an assumption of ours, not measured"
-            )));
+            && x.contains("measured rule quest_alias_location_ref_v2 (supported)")));
         assert!(l.iter().any(|x| x.starts_with("--alias-unique-actors\t")
             && x.contains("measured rule quest_alias_unique_actor_ref_v1 (supported)")));
         assert!(l

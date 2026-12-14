@@ -440,22 +440,53 @@ pub fn partial_only_script(r: &fo4_plugin::Record) -> bool {
 /// placed reference), each `None` when its word resolves to no record.
 pub type SpecialReference = (Option<FormKey>, Option<FormKey>);
 
-/// The rows of a location's special reference list (LCSR): 16 bytes each,
-/// a location ref type, a placed reference, its world or cell, a grid word
+/// The rows of a location's special reference lists: its own (LCSR) and
+/// its added ones (ACSR), which a location of a later master and a later
+/// master's override of a location store
+/// (`quest_location_special_refs_added_v1`, CF19): 16 bytes each, a
+/// location ref type, a placed reference, its world or cell, a grid word
 /// (`quest_alias_location_ref_v2`); (ref type, reference) resolved through
-/// the location's plugin. `None` when the list does not divide into rows.
-/// The added list (ACSR), which later masters' locations hold, is not read
-/// (`quest_location_special_refs_added_v1`, pending).
+/// the location's plugin, the LCSR rows first. `None` when a list does not
+/// divide into rows.
 pub fn special_references(
     store: &Store,
     location: &FormKey,
+    b: &Budget,
+) -> fo4_core::Result<Option<Vec<SpecialReference>>> {
+    Ok(
+        special_reference_lists(store, location, b)?.map(|(mut own, added)| {
+            own.extend(added);
+            own
+        }),
+    )
+}
+
+/// [`special_references`] list by list: (the LCSR rows, the ACSR rows).
+pub fn special_reference_lists(
+    store: &Store,
+    location: &FormKey,
+    b: &Budget,
+) -> fo4_core::Result<Option<(Vec<SpecialReference>, Vec<SpecialReference>)>> {
+    let Some(own) = special_reference_rows(store, location, b"LCSR", b)? else {
+        return Ok(None);
+    };
+    let Some(added) = special_reference_rows(store, location, b"ACSR", b)? else {
+        return Ok(None);
+    };
+    Ok(Some((own, added)))
+}
+
+fn special_reference_rows(
+    store: &Store,
+    location: &FormKey,
+    list: &[u8; 4],
     b: &Budget,
 ) -> fo4_core::Result<Option<Vec<SpecialReference>>> {
     let Some((r, plugin)) = store.raw_with_plugin(location, b)? else {
         return Ok(None);
     };
     let mut out = Vec::new();
-    for s in r.subrecords.iter().filter(|s| s.signature == *b"LCSR") {
+    for s in r.subrecords.iter().filter(|s| s.signature == *list) {
         let d = r.data(s);
         if d.len() % 16 != 0 {
             return Ok(None);
@@ -477,14 +508,29 @@ pub fn special_references(
 
 /// An alias filled from a forced location by a ref type: the location,
 /// the ref type and the references the special reference rows of that
-/// type name, in row order with repeats.
+/// type name, in row order with repeats (the LCSR rows first, then the
+/// ACSR rows, `quest_location_special_refs_added_v1`); `own` of them come
+/// from the LCSR rows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LocationRows {
     pub location: FormKey,
     pub ref_type: FormKey,
     pub listed: Vec<FormKey>,
+    pub own: usize,
 }
 impl LocationRows {
+    /// The distinct references the LCSR rows alone name, in first-row
+    /// order: what CF15's refuted collection reading
+    /// (`quest_collection_alias_location_refs_v1`) holds, kept for old runs.
+    pub fn distinct_own(&self) -> Vec<&FormKey> {
+        let mut out: Vec<&FormKey> = Vec::new();
+        for k in &self.listed[..self.own] {
+            if !out.contains(&k) {
+                out.push(k);
+            }
+        }
+        out
+    }
     /// The distinct references the rows name, in first-row order.
     pub fn distinct(&self) -> Vec<&FormKey> {
         let mut out: Vec<&FormKey> = Vec::new();
@@ -585,28 +631,38 @@ fn location_refs(store: &Store, q: &Quest, b: &Budget) -> fo4_core::Result<Locat
             out.insert(a.id, Err("the location alias has no forced location"));
             continue;
         };
-        let Some(rows) = special_references(store, &loc, b)? else {
+        let Some((own_rows, added_rows)) = special_reference_lists(store, &loc, b)? else {
             out.insert(a.id, Err("the location's special references do not read"));
             continue;
         };
-        let refs: Vec<&FormKey> = rows
-            .iter()
-            .filter(|(rt, _)| rt.as_ref() == Some(&t))
-            .filter_map(|(_, r)| r.as_ref())
-            .collect();
+        let of_type = |rows: &'_ [SpecialReference]| -> Vec<FormKey> {
+            rows.iter()
+                .filter(|(rt, _)| rt.as_ref() == Some(&t))
+                .filter_map(|(_, r)| r.clone())
+                .collect()
+        };
+        let mut listed = of_type(&own_rows);
+        let own = listed.len();
+        listed.extend(of_type(&added_rows));
+        let refs: Vec<&FormKey> = listed.iter().collect();
         rows_of.insert(
             a.id,
             LocationRows {
                 location: loc.clone(),
                 ref_type: t.clone(),
-                listed: refs.iter().map(|k| (*k).clone()).collect(),
+                listed: listed.clone(),
+                own,
             },
         );
         out.insert(
             a.id,
             match refs.as_slice() {
                 [one] => {
-                    let (fill, used) = one_row_fill(store, one, a.flags, b)?;
+                    let (fill, mut used) = one_row_fill(store, one, a.flags, b)?;
+                    if own == 0 {
+                        // The one row is an added row (ACSR).
+                        used.push(rules::LOCATION_SPECIAL_ADDED);
+                    }
                     if !used.is_empty() {
                         relied.insert(a.id, used);
                     }
@@ -882,11 +938,12 @@ pub struct Quests {
     /// --stage-current-highest`). Off by default: the stage set last is
     /// the current one.
     pub current_highest: bool,
-    /// A stage the record does not hold, once set, starts a stopped quest
-    /// and leaves a running one unchanged, the stage not done
-    /// (`quest_set_stage_absent_state_cf16_v1`, observed; `quest_run
-    /// --stage-absent-state`). Off by default: the quest's state becomes
-    /// undetermined (`quest_set_stage_absent_open_v1`).
+    /// A stage the record does not hold, once set, leaves a stopped quest
+    /// whose record stores a story event stopped, starts any other stopped
+    /// quest and leaves a running one unchanged, the stage not done, the
+    /// call answering false (`quest_set_stage_absent_state_cf19_v1`,
+    /// observed; `quest_run --stage-absent-state`). Off by default: the
+    /// quest's state becomes undetermined (`quest_set_stage_absent_open_v1`).
     pub absent_state: bool,
     /// Depth of the job running now (jobs it queues are one deeper).
     pub depth: usize,
@@ -2756,11 +2813,13 @@ impl<'s> QuestHost<'s> {
     /// Sets a stage the record does not hold. By default the quest's whole
     /// state becomes undetermined (`quest_set_stage_absent_open_v1`, refuted
     /// by CF16 as needed, kept for old runs). With `--stage-absent-state`
-    /// (`quest_set_stage_absent_state_cf16_v1`, observed) a stopped quest
-    /// starts as `quest_start_v1` starts it, a running one is unchanged, and
-    /// the stage is not done; a quest whose running state is undetermined is
-    /// left undetermined. The call's own answer was not measured: it stays
-    /// undetermined either way.
+    /// (`quest_set_stage_absent_state_cf19_v1`, observed; CF16's reading
+    /// without the story event, `quest_set_stage_absent_state_cf16_v1`, was
+    /// refuted by CF19) a stopped quest whose record stores a story event
+    /// ([`stores_story_event`]) stays stopped and unchanged, any other
+    /// stopped quest starts as `quest_start_v1` starts it, a running one is
+    /// unchanged, and the stage is not done; the call answers false. A
+    /// quest whose running state is undetermined is left undetermined.
     fn set_absent_stage(&mut self, w: &mut World, o: ObjId, i: &Rc<QuestInfo>, n: i32) -> Got {
         let running = w.quests.state(i).running;
         if !w.quests.absent_state || running.is_none() {
@@ -2768,11 +2827,11 @@ impl<'s> QuestHost<'s> {
             return Err("the record holds no such stage");
         }
         self.using(rules::QUEST_STAGE_ABSENT_STATE);
-        if running == Some(false) {
+        if running == Some(false) && !stores_story_event(i) {
             self.start_quest(w, o, i, None);
         }
         w.quests.state(i).done.insert(n, false);
-        Err("the answer of setting a stage the record does not hold is not measured")
+        Ok((Val::Bool(false), data::Answer::Value))
     }
     /// Sets a stage (`quest_set_stage_v1`); the answer of
     /// `SetCurrentStageID`.
@@ -3329,7 +3388,7 @@ impl QuestHost<'_> {
         let rows = u32::try_from(id)
             .ok()
             .and_then(|u| i.location_rows.get(&u))
-            .map(|r| r.distinct().into_iter().cloned().collect::<Vec<_>>());
+            .map(|r| r.distinct_own().into_iter().cloned().collect::<Vec<_>>());
         let items = match running {
             None => return Err("whether the quest runs is undetermined"),
             Some(false) => Vec::new(),

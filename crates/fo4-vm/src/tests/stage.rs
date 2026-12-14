@@ -781,7 +781,6 @@ fn every_new_rule_is_registered_pending() {
         rules::SCENE_RECHECK,
         rules::COND_FN_550_CLOCK,
         rules::START_SCENE_ACTION,
-        rules::ALIAS_LOCATION_REF,
         rules::EVENT_OPEN,
     ] {
         assert!(

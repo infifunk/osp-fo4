@@ -567,6 +567,10 @@ fn every_rule_of_the_chain_step_is_registered_pending() {
     assert!(fo4_scene::hypotheses::refuted_note(r).is_some_and(|n| n.contains("CF16")));
     assert_eq!(
         rules::status("quest_set_stage_absent_state_cf16_v1"),
+        Some("refuted")
+    );
+    assert_eq!(
+        rules::status("quest_set_stage_absent_state_cf19_v1"),
         Some("observed")
     );
 }

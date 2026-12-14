@@ -542,8 +542,9 @@ fn position_natives_answer_from_the_track_and_the_stored_positions() {
 
 #[test]
 fn every_rule_of_the_step_is_registered_pending() {
+    // CF19 confirmed the box ([`rules::MEASURED_CF19`]).
+    assert_eq!(rules::status(rules::WORLD_TRIGGER_BOX), Some("supported"));
     for r in [
-        rules::WORLD_TRIGGER_BOX,
         rules::WORLD_TRIGGER_SPHERE,
         rules::WORLD_TRIGGER_POINT,
         rules::WORLD_TRIGGER_BODY,

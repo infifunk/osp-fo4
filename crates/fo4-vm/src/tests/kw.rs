@@ -557,7 +557,8 @@ fn every_rule_of_the_step_is_registered_pending() {
 
 /// The collection reading CF15 observed after the fact, refuted by CF17,
 /// and the two readings observed after CF17 (both special lists, the reuse
-/// flag) are registered, and nothing turns them on.
+/// flag) are registered, and no switch turns them on; the added rows,
+/// confirmed by CF19, are read by the quest model in every run.
 #[test]
 fn cf15s_observed_collection_reading_is_registered_and_unused() {
     let r = rules::COLLECTION_LOCATION_PLACED;
@@ -573,13 +574,18 @@ fn cf15s_observed_collection_reading_is_registered_and_unused() {
     );
     assert!(row.contains("9 held exactly") && row.contains("ACSR"));
     assert!(!rules::ALL.contains(&r));
-    for n in [
-        rules::LOCATION_SPECIAL_ADDED,
-        rules::COLLECTION_LOCATION_ROWS,
-    ] {
-        assert_eq!(rules::status(n), Some("pending"), "{n}");
-        assert!(!rules::ALL.contains(&n), "{n}");
-    }
+    // CF19 confirmed the added rows (read in every run since); the
+    // collection reading of both lists stays pending.
+    assert_eq!(
+        rules::status(rules::LOCATION_SPECIAL_ADDED),
+        Some("supported")
+    );
+    assert!(rules::MEASURED_CF19.contains(&rules::LOCATION_SPECIAL_ADDED));
+    assert_eq!(
+        rules::status(rules::COLLECTION_LOCATION_ROWS),
+        Some("pending")
+    );
+    assert!(!rules::ALL.contains(&rules::COLLECTION_LOCATION_ROWS));
     assert!(crate::preset::switch_status("--collection-location-placed").is_none());
     for n in [
         r,
@@ -596,13 +602,10 @@ fn cf15s_observed_collection_reading_is_registered_and_unused() {
         include_str!("../run/game.rs"),
         include_str!("../run/cli.rs"),
     ];
-    for n in [
-        "COLLECTION_LOCATION_PLACED",
-        "LOCATION_SPECIAL_ADDED",
-        "COLLECTION_LOCATION_ROWS",
-    ] {
+    for n in ["COLLECTION_LOCATION_PLACED", "COLLECTION_LOCATION_ROWS"] {
         assert!(src.iter().all(|s| !s.contains(n)), "{n}");
     }
+    assert!(src[0].contains("rules::LOCATION_SPECIAL_ADDED"));
 }
 
 /// The created reference's base reading CF15 observed after the fact and

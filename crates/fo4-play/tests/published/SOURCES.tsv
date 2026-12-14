@@ -1,4 +1,4 @@
-# The results files of the measuring repository (osp-f4se-measure at 5033d95; CF1's at 263d65e, CF2's at 5951fab, CF3's at c011ac9, CF4's at eddf851, CF5's at 8a9844e, CF6's at 92cd5ed, CF7's at 4b2b854, CF8's at a8b97aa, CF9's at c3f0f1c, CF10's at 31090c4, CF12's at 8332e08, CF13's at a9d0742 and e24acb6, CF14's at ad67111 and version 3's at fe1637f, CF15's at a5a3a51, CF16's at ece1013, CF17's at bd65d79, CF18's at 3e370a1): their SHA-256, an
+# The results files of the measuring repository (osp-f4se-measure at 5033d95; CF1's at 263d65e, CF2's at 5951fab, CF3's at c011ac9, CF4's at eddf851, CF5's at 8a9844e, CF6's at 92cd5ed, CF7's at 4b2b854, CF8's at a8b97aa, CF9's at c3f0f1c, CF10's at 31090c4, CF12's at 8332e08, CF13's at a9d0742 and e24acb6, CF14's at ad67111 and version 3's at fe1637f, CF15's at a5a3a51, CF16's at ece1013, CF17's at bd65d79, CF18's at 3e370a1, CF19's version 2 at db75bb3): their SHA-256, an
 # earlier publication the registry may still cite, how this directory keeps them (copy: the file
 # itself; extract: numbers in extracts.tsv; none) and how far tests/published_results.rs replays
 # them (full, partial, none). The reasons are in docs/published-replay.md.
@@ -34,3 +34,4 @@ cf15-windows-2026-12-13.json	b689cb05ffad0733128c6e61d4bec6d48d53b4a5f696dfe731f
 cf16-windows-2026-12-13.json	72b6b9c6e25f7a21b9b4d144c0f417421bd0c8859d1c4622483a099980b75265	-	none	none
 cf17-windows-2026-12-13.json	c97afb12f73fa6765549be116f6049978767f6093fc6da881ebba5673ab07d16	-	none	none
 cf18-windows-2026-12-13.json	fa03124fd94660e1e898369c316989867dd388079b563d2ebd795fc4136fdc2d	-	none	none
+cf19-windows-2026-12-13-v2.json	e6401171030ab2cda1858ce99522149365e77dd6fb501d44679ea656f7f90d52	-	none	none
