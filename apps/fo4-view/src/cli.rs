@@ -31,6 +31,12 @@ usage:
       Window with a free-fly camera: W/A/S/D move, Shift moves faster, hold the
       left mouse button and move the mouse to look, R returns to the start pose.
       The title bar shows the mode, the speed and the position.
+      The level: --measured (the default) takes rules the registry marks
+      supported, and refuses a switch that turns on a refuted or pending
+      reading with the rule and its status, as quest_run's --measured does.
+      With --under-hypotheses pending rules and those switches are taken
+      too; with --strict, documented format facts only (the switches as
+      before).
       --walk starts in walk mode instead: the fo4-walk controller on the
       cell's placed collision (needs --under-hypotheses; every movement
       number is a provisional rule), camera at its eye height, Shift runs;
@@ -210,7 +216,7 @@ usage:
       draws a placed reference whose enable chain is left open only by
       records below its root carrying their own initially disabled flag,
       each agreeing with the chain's start state, as its chain decides
-      (pending rule xesp_child_flag_agrees_chain_v1, as the play options'
+      (supported rule xesp_child_flag_agrees_chain_v1, as the play options'
       --play-collision-child-flag-agrees reads it for collision): drawn when
       the chain starts it enabled, hidden through the chain otherwise.
       --draw-platforms (off by default; the scripted play window with
@@ -373,7 +379,7 @@ usage:
       applies the NoWait forms of Enable and Disable (a pending rule);
       --timeline-child-flag-agrees decides actors whose enable chain is
       open only for their own initially-disabled flag where it agrees with
-      the chain (a pending rule). --timeline-cast draws the actors as their
+      the chain (supported rule xesp_child_flag_agrees_chain_v1). --timeline-cast draws the actors as their
       skinned characters in the skeleton's rest pose at the run's place
       (stored rotation; --timeline-target-rotation: the rotation of the one
       reference at a moved actor's place; pending rules), a marker only
@@ -1027,21 +1033,346 @@ pub fn expand_args(
     Ok(out)
 }
 
-/// The viewer's switches that turn on a reading of the registry, with its
-/// rules: [`usage`] names each whose rule is refuted with the batch that
-/// refuted it, kept for old runs. A test fails for a switch the usage
-/// names that a page of `spec/` or `docs/` pairs with a refuted rule and
-/// this table does not.
+/// The viewer's switches that turn on a reading of the registry, with the
+/// rules each turns on: every pair the switch's own text gives (its usage
+/// sentence's "pending rule X", or a doc comment that puts the rule and the
+/// switch side by side, `RULE` (`--switch`) or `--switch` (`RULE`), or a
+/// rule constant's doc that names the switch). At the measured level
+/// (`--measured`, the viewer's default) a switch is taken only when every
+/// rule it turns on is `supported` ([`measured_refusal`]: the measured
+/// preset's words, `fo4_scene::hypotheses::not_measured`); `--strict` and
+/// `--under-hypotheses` take them as before. [`usage`] names each whose
+/// rule is refuted, kept for old runs. A test fails for a pair the texts
+/// give that this table lacks, and for a pair here no text gives.
 pub const READING_SWITCHES: &[(&str, &[&str])] = &[
+    ("--actor-clip-folder", &["char_graph_clip_folder_order_v1"]),
+    (
+        "--actor-clip-play-clock",
+        &["char_graph_clip_play_clock_v1"],
+    ),
+    (
+        "--actor-effect-stored",
+        &["actor_effect_controller_stored_v1"],
+    ),
+    (
+        "--actor-head-conditions",
+        &["npc_head_part_conditions_run_stages_v1"],
+    ),
+    (
+        "--actor-head-race-fill",
+        &["npc_head_parts_race_fill_kinds_v1"],
+    ),
+    ("--actor-head-slots", &["npc_head_hidden_by_head_slot_v1"]),
+    (
+        "--actor-leveled-chance-none",
+        &["npc_leveled_item_chance_none_seeded_v1"],
+    ),
+    (
+        "--actor-leveled-seed",
+        &["npc_leveled_entry_seeded_pick_v1"],
+    ),
+    (
+        "--actor-leveled-use-all",
+        &["npc_leveled_item_flag_use_all_v1"],
+    ),
+    (
+        "--actor-missing-bone-bind",
+        &["actor_missing_bone_bind_pose_v1"],
+    ),
+    (
+        "--actor-missing-bone-nearest",
+        &["actor_missing_bone_follows_nearest_v1"],
+    ),
+    (
+        "--actor-model-graph-idle",
+        &["actor_model_graph_start_no_sequence_v1"],
+    ),
+    (
+        "--actor-sit-clip",
+        &["char_graph_furniture_entry_keywords_v1"],
+    ),
+    ("--actor-start-clip", &["char_graph_start_state_clip_v1"]),
+    ("--actor-start-clip-loop", &["char_graph_clip_mode_loop_v1"]),
+    (
+        "--actor-subgraph-flag-one",
+        &["char_graph_swap_subgraph_flag_one_v1"],
+    ),
+    (
+        "--actor-subgraph-keywords",
+        &["char_graph_swap_subgraph_keywords_v1"],
+    ),
+    (
+        "--actor-template-bits",
+        &["npc_template_bits_traits_inventory_v1"],
+    ),
+    (
+        "--actor-unread-texture-slots",
+        &["actor_texture_missing_unread_slot_v1"],
+    ),
+    ("--actor-walk-clip", &["char_graph_walk_state_by_motion_v1"]),
+    (
+        "--clock-emissive-colour",
+        &["effect_clock_emissive_colour_v1"],
+    ),
+    (
+        "--clock-emissive-multiple",
+        &["effect_clock_emissive_multiple_v1"],
+    ),
+    ("--clock-falloff", &["effect_clock_falloff_v1"]),
+    (
+        "--clock-rotation",
+        &["nif_clock_transform_rotation_quaternion_v1"],
+    ),
+    (
+        "--clock-rotation-xyz",
+        &["nif_clock_transform_rotation_xyz_v1"],
+    ),
+    ("--clock-scale", &["nif_clock_transform_scale_v1"]),
+    (
+        "--clock-translation",
+        &["nif_clock_transform_translation_v1"],
+    ),
+    (
+        "--draw-activator-fields",
+        &["acti_fields_render_unchanged_v1"],
+    ),
+    ("--draw-activator-parts", &["acti_unmoved_parts_drawn_v1"]),
+    (
+        "--draw-activator-receiver",
+        &["acti_receiver_location_render_unchanged_v1"],
+    ),
+    (
+        "--draw-cast-keeps-clear",
+        &["play_cast_kept_clear_of_walker_v1"],
+    ),
+    (
+        "--draw-cast-keeps-its-part",
+        &["play_cast_keeps_its_part_v1"],
+    ),
+    (
+        "--draw-cast-on-platforms",
+        &["play_cast_stands_on_platform_v1"],
+    ),
+    ("--draw-cast-settles", &["play_cast_settles_on_ground_v1"]),
+    ("--draw-cast-walk-ground", &["play_cast_walk_on_ground_v1"]),
+    (
+        "--draw-child-flag-agrees",
+        &["xesp_child_flag_agrees_chain_v1"],
+    ),
+    (
+        "--draw-effect-environment-left-out",
+        &[
+            "effect_environment_adds_to_colour_v1",
+            "effect_environment_left_out_v1",
+        ],
+    ),
+    ("--draw-furniture-at-rest", &["furn_parts_drawn_at_rest_v1"]),
+    (
+        "--draw-furniture-fields",
+        &["furn_fields_render_unchanged_v1"],
+    ),
+    ("--draw-furniture-parts", &["furn_unmoved_parts_drawn_v1"]),
+    (
+        "--draw-furniture-template",
+        &["furn_template_text_render_unchanged_v1"],
+    ),
+    (
+        "--draw-held-doors",
+        &[
+            "play_door_activation_toggles_v1",
+            "play_door_drawn_as_held_v1",
+        ],
+    ),
+    (
+        "--draw-platform-nearest-part",
+        &["play_platform_shape_nearest_part_v1"],
+    ),
+    (
+        "--draw-platform-skins",
+        &["play_platform_skin_follows_parts_v1"],
+    ),
+    (
+        "--draw-platforms",
+        &["play_platform_drawn_v1", "play_platform_shapes_left_out_v1"],
+    ),
+    ("--draw-reference-alpha", &["refr_xalp_render_unchanged_v1"]),
+    (
+        "--draw-refraction-left-out",
+        &["lighting_refraction_surface_left_out_v1"],
+    ),
+    ("--draw-ride-cuts-terrain", &["play_ride_terrain_cut_v1"]),
+    (
+        "--draw-scripted-as-stored",
+        &["refr_script_render_as_stored_v1"],
+    ),
+    ("--draw-soft-effects", &["effect_soft_depth_fade_linear_v1"]),
+    (
+        "--draw-static-fields",
+        &["refr_static_fields_render_unchanged_v1"],
+    ),
+    ("--draw-static-leaves", &["play_static_leaf_two_pose_v1"]),
+    ("--draw-static-parts", &["static_unmoved_parts_drawn_v1"]),
+    ("--draw-water", &["cell_water_height_plane_v1"]),
+    (
+        "--draw-world-persistent",
+        &["world_persistent_refs_drawn_in_square_v1"],
+    ),
+    ("--exposure-cinematic", &["image_space_cinematic_tint_v1"]),
+    ("--exposure-eye", &["frame_exposure_seen_light_v1"]),
+    (
+        "--exposure-eye-floor",
+        &["frame_exposure_seen_light_floor_v1"],
+    ),
+    (
+        "--exposure-eye-visible",
+        &["frame_exposure_seen_visible_v1"],
+    ),
+    ("--exposure-white", &["image_space_hdr_white_v1"]),
+    ("--fog-weather", &["weather_fog_rows_v1"]),
+    ("--light-cell", &["cell_light_ambient_directional_v1"]),
+    ("--light-fade", &["light_fade_scales_colour_v1"]),
+    ("--light-fog", &["cell_fog_linear_v1"]),
+    ("--light-inherits", &["cell_light_template_inherits_v1"]),
+    ("--light-points", &["light_point_linear_cutoff_v1"]),
+    (
+        "--light-reference-radius",
+        &["light_reference_radius_added_v1"],
+    ),
+    ("--light-vertex-normals", &["light_vertex_normals_v1"]),
+    ("--light-weather", &["weather_ambient_cube_v1"]),
+    ("--script-event", &["xesp_script_change_propagates_v1"]),
+    (
+        "--skinned-models-own-nodes",
+        &["model_skinned_own_nodes_every_placement_v1"],
+    ),
+    (
+        "--skinned-models-ragdoll-left-out",
+        &["refr_ragdoll_pose_unread_left_out_v1"],
+    ),
+    ("--sky-weather", &["weather_sky_rows_v1"]),
+    (
+        "--timeline-child-flag-agrees",
+        &["xesp_child_flag_agrees_chain_v1"],
+    ),
     (
         "--timeline-dead-left-out",
-        &[fo4_scene::hypotheses::TIMELINE_DEAD_LEFT_OUT],
+        &["timeline_dead_actor_left_out_v1"],
     ),
     (
         "--timeline-dead-lying",
-        &[fo4_scene::hypotheses::TIMELINE_DEAD_LYING],
+        &["timeline_dead_actor_lying_placeholder_v1"],
     ),
+    ("--timeline-nowait", &["timeline_nowait_visibility_v1"]),
+    ("--timeline-ride", &["timeline_ride_sequence_nodes_v1"]),
+    ("--timeline-ride-model", &["model_skinned_own_nodes_v1"]),
+    ("--timeline-sit-marker", &["timeline_sit_marker_nearest_v1"]),
+    (
+        "--timeline-target-rotation",
+        &["timeline_actor_target_rotation_v1"],
+    ),
+    ("--timeline-walk", &["timeline_move_walks_navmesh_v1"]),
+    (
+        "--timeline-walk-faces-way",
+        &["timeline_actor_faces_way_v1"],
+    ),
+    ("--timeline-walk-speed", &["actor_walk_speed_stated_v1"]),
+    ("--view-near", &["window_near_clip_assumed_v1"]),
 ];
+
+/// The viewer's switches that may rest on a rule but whose texts name
+/// none (or name it apart from the switch), with why: taken at every level
+/// as before, until their rule is named beside them and they join
+/// [`READING_SWITCHES`]. A test prints them.
+pub const NOT_MAPPED: &[(&str, &str)] = &[
+    ("--actor-clip", "its text says pending rules and names none; below --under-hypotheses the load refuses it (ActorClipRuleLevel)"),
+    ("--actor-clip-time", "the time of --actor-clip's clip"),
+    ("--assume-hour", "the caller's hour for the light step (an assumption, not a rule); it needs a weather switch"),
+    ("--assume-weather", "the caller's weather for the light step (an assumption, not a rule); it needs a weather switch"),
+    ("--backface-cull", "nif_backface_cull_v1 is registered, but no text of the switch names it"),
+    ("--play-run", "it needs --under-hypotheses already"),
+    ("--terrain", "its text says pending rules and names none; at --measured the terrain takes its supported readings only"),
+    ("--time", "its text says pending clock rules and names none"),
+    ("--timeline", "its text says pending rules and names none; the frame applies what its level allows"),
+    ("--timeline-cast", "its text names the readings of its companions only"),
+    ("--walk", "its text says provisional movement rules and names none"),
+];
+
+/// The viewer's own switches: the camera, sizes, inputs, outputs, the
+/// level itself, test and measurement aids. They turn on no reading; a
+/// test fails for one whose own usage sentence speaks of a rule.
+#[cfg(test)]
+pub const VIEWER_OWN: &[&str] = &[
+    "--alpha-tested-cap",
+    "--around",
+    "--at",
+    "--cpu",
+    "--cpu-tags",
+    "--debug-walk-lines",
+    "--diff",
+    "--eye",
+    "--eye-height",
+    "--fast-speed",
+    "--frame-log",
+    "--gpu",
+    "--gpu-tags",
+    "--headless",
+    "--look",
+    "--look-at",
+    "--look-at-actor",
+    "--look-heading",
+    "--measured",
+    "--memory-report",
+    "--no-actors",
+    "--no-stream",
+    "--out",
+    "--overlay",
+    "--path",
+    "--play-from",
+    "--play-hud",
+    "--play-input",
+    "--play-keys",
+    "--play-keys-after",
+    "--play-keys-from",
+    "--play-out",
+    "--play-pad",
+    "--play-pad-no-reset",
+    "--play-record",
+    "--play-shot-every",
+    "--play-shots",
+    "--play-shots-between",
+    "--radians-per-pixel",
+    "--reference-textures",
+    "--scene-memory",
+    "--script-path",
+    "--script-shots",
+    "--size",
+    "--speed",
+    "--start-pose",
+    "--strict",
+    "--tags",
+    "--texture-cap",
+    "--timeline-eye",
+    "--timeline-quiet-markers",
+    "--under-hypotheses",
+];
+
+/// The measured level's refusal of the first switch of `args` that turns
+/// on a rule not measured ([`READING_SWITCHES`]), in the measured preset's
+/// words (`fo4_scene::hypotheses::measured_refusal`), or `None`.
+pub fn measured_refusal(args: &[String]) -> Option<String> {
+    use fo4_scene::hypotheses::{measured_refusal, not_measured, not_measured_reason};
+    args.iter().find_map(|a| {
+        let (_, rs) = READING_SWITCHES.iter().find(|(f, _)| f == a)?;
+        let not = not_measured(rs, &[]);
+        (!not.is_empty()).then(|| {
+            measured_refusal(
+                a,
+                &not_measured_reason(&not),
+                "give --under-hypotheses: --measured is the viewer's default level",
+            )
+        })
+    })
+}
 
 /// [`USAGE`] and, from the registry's statuses, the switches whose reading
 /// is refuted (`fo4_scene::hypotheses::refuted_note`).
@@ -1056,9 +1387,13 @@ pub fn usage() -> String {
         })
         .collect();
     if !refuted.is_empty() {
-        out.push_str("\nswitches whose reading is refuted (kept for old runs):\n");
+        out.push_str("\nswitches whose reading is refuted (kept for old runs: --strict or --under-hypotheses; --measured refuses them):\n");
         out.push_str(&refuted.join("\n"));
         out.push('\n');
+    }
+    out.push_str("\nswitches --measured still takes whose texts name no rule yet (not mapped):\n");
+    for (f, why) in NOT_MAPPED {
+        out.push_str(&format!("  {f}: {why}\n"));
     }
     out
 }
@@ -1352,6 +1687,13 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
                 }
             }
             _ => return Err(usage()),
+        }
+    }
+    // The measured level (the default) takes a reading's switch only when
+    // every rule it turns on is supported (`READING_SWITCHES`).
+    if level == RuleLevel::Measured {
+        if let Some(why) = measured_refusal(&args[3..]) {
+            return Err(why);
         }
     }
     let textures = match (reference_textures, DEFAULT_TEXTURES) {
@@ -1899,7 +2241,7 @@ mod tests {
         };
         assert_eq!(scene.clip.map(|c| c.time), Some(0.));
         let c = parse(&args(
-            "m d C --headless --eye 1,2,3 --look 4,5,6 --out a.png --time 2 --clock-falloff --clock-rotation-xyz",
+            "m d C --under-hypotheses --headless --eye 1,2,3 --look 4,5,6 --out a.png --time 2 --clock-falloff --clock-rotation-xyz",
         ))
         .unwrap();
         let Command::Headless { scene, .. } = c else {
@@ -2105,7 +2447,7 @@ mod tests {
         // `window_near_clip_assumed_v1`.
         let near = |v: &str| {
             parse(&args(&format!(
-                "m d C --eye 1,2,3 --look 4,5,6 --view-near {v}"
+                "m d C --under-hypotheses --eye 1,2,3 --look 4,5,6 --view-near {v}"
             )))
             .map(|c| match c {
                 Command::Window { scene, .. } => scene.drawing.view_near,
@@ -2124,6 +2466,281 @@ mod tests {
         assert_eq!(scene.drawing.view_near, None);
     }
 
+    /// The pairs of a viewer switch and a rule its own texts give: its
+    /// usage sentence's "rule X" (and "rules X, Y and Z"), a doc comment's
+    /// `RULE` (`--switch`) or `--switch` (`RULE`) (also with ", "), and a
+    /// rule constant's doc that names the switch.
+    fn named_pairs() -> std::collections::BTreeSet<(String, String)> {
+        use fo4_scene::hypotheses::status_word;
+        let registered = |w: &str| status_word(w).is_some();
+        let mut out = std::collections::BTreeSet::new();
+        let sources = [
+            include_str!("cli.rs"),
+            include_str!("timeline.rs"),
+            include_str!("../../../crates/fo4-scene/src/hypotheses.rs"),
+            include_str!("../../../crates/fo4-scene/src/actor.rs"),
+            include_str!("../../../crates/fo4-scene/src/timeline/cast.rs"),
+            include_str!("../../../crates/fo4-scene/src/timeline/ride.rs"),
+            include_str!("../../../crates/fo4-scene/src/light.rs"),
+            include_str!("../../../crates/fo4-scene/src/clock.rs"),
+            include_str!("../../../crates/fo4-scene/src/char_graph.rs"),
+        ];
+        let first = |t: &str| t.split(' ').next().unwrap_or("").to_string();
+        for src in sources {
+            let lines: Vec<&str> = src.lines().map(str::trim).collect();
+            let mut doc: Vec<&str> = Vec::new();
+            for (i, l) in lines.iter().enumerate() {
+                if let Some(d) = l.strip_prefix("///").or_else(|| l.strip_prefix("//!")) {
+                    doc.push(d.trim());
+                    continue;
+                }
+                if doc.is_empty() {
+                    continue;
+                }
+                let text = doc.join(" ");
+                doc.clear();
+                let parts: Vec<&str> = text.split('`').collect();
+                let mut k = 1;
+                while k + 2 < parts.len() {
+                    let (a, sep, b) = (first(parts[k]), parts[k + 1], first(parts[k + 2]));
+                    if sep == " (" || sep == ", " {
+                        if registered(&a) && b.starts_with("--") {
+                            out.insert((b.clone(), a.clone()));
+                        }
+                        if a.starts_with("--") && registered(&b) {
+                            out.insert((a, b));
+                        }
+                    }
+                    k += 2;
+                }
+                // A rule constant's doc names its switch.
+                let item = format!("{l} {}", lines.get(i + 1).unwrap_or(&""));
+                if item.starts_with("pub const ") && item.contains(": &str =") {
+                    if let Some(rule) = item.split('"').nth(1).filter(|r| registered(r)) {
+                        for p in parts.iter().skip(1).step_by(2) {
+                            let f = first(p);
+                            if f.starts_with("--") {
+                                out.insert((f, rule.to_string()));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for sentence in usage_sentences() {
+            let words: Vec<&str> = sentence.split(' ').collect();
+            let flag = first(&sentence);
+            for i in 0..words.len() {
+                if !matches!(words[i], "rule" | "rules") {
+                    continue;
+                }
+                let mut j = i + 1;
+                while let Some(w) = words.get(j) {
+                    let name = w.trim_end_matches([',', ')', ';', '.', ':']);
+                    if !registered(name) {
+                        break;
+                    }
+                    out.insert((flag.clone(), name.to_string()));
+                    if w.ends_with(',') {
+                        j += 1;
+                    } else if words.get(j + 1) == Some(&"and") {
+                        j += 2;
+                    } else {
+                        break;
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    /// [`USAGE`]'s sentences that start with a switch (split after a full
+    /// stop or a semicolon before a switch).
+    fn usage_sentences() -> Vec<String> {
+        let text = USAGE.lines().map(str::trim).collect::<Vec<_>>().join(" ");
+        let mut out = Vec::new();
+        let mut start = 0;
+        let b = text.as_bytes();
+        let mut i = 0;
+        while i < b.len() {
+            if (b[i] == b'.' || b[i] == b';') && b.get(i + 1) == Some(&b' ') {
+                let mut j = i + 1;
+                while b.get(j) == Some(&b' ') {
+                    j += 1;
+                }
+                if text[j..].starts_with("--") {
+                    out.push(text[start..=i].to_string());
+                    start = j;
+                    i = j;
+                    continue;
+                }
+            }
+            i += 1;
+        }
+        out.push(text[start..].to_string());
+        out.into_iter().filter(|s| s.starts_with("--")).collect()
+    }
+
+    /// Every switch the window and the frame read: the parser's own and
+    /// the clock's, the light step's and the pose's.
+    fn viewer_switches() -> std::collections::BTreeSet<String> {
+        let src = include_str!("cli.rs");
+        let parse = &src
+            [src.find("pub fn parse(args").unwrap()..src.find("#[cfg(test)]\nmod tests").unwrap()];
+        let light = include_str!("../../../crates/fo4-scene/src/light.rs");
+        let light = &light[light.find("const FLAGS").unwrap()..];
+        let light = &light[..light.find("];").unwrap()];
+        let pose = include_str!("../../../crates/fo4-scene/src/char_graph.rs");
+        let pose = &pose[pose.find("pub fn set_flag").unwrap()..];
+        let pose = &pose[..pose.find("_ =>").unwrap()];
+        let mut out = std::collections::BTreeSet::new();
+        for text in [parse, light, pose] {
+            for (k, p) in text.split('"').enumerate() {
+                if k % 2 == 1
+                    && p.starts_with("--")
+                    && p[2..]
+                        .bytes()
+                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
+                {
+                    out.insert(p.to_string());
+                }
+            }
+        }
+        out.extend(
+            fo4_scene::clock::Switches::FLAGS
+                .iter()
+                .map(|f| f.to_string()),
+        );
+        out
+    }
+
+    #[test]
+    fn the_reading_table_is_what_the_switches_texts_name() {
+        let view = viewer_switches();
+        let mut named: std::collections::BTreeMap<String, Vec<String>> = Default::default();
+        for (f, r) in named_pairs() {
+            if view.contains(&f) {
+                named.entry(f).or_default().push(r);
+            }
+        }
+        let table: std::collections::BTreeMap<String, Vec<String>> = READING_SWITCHES
+            .iter()
+            .map(|(f, rs)| {
+                let mut rs: Vec<String> = rs.iter().map(|r| r.to_string()).collect();
+                rs.sort();
+                (f.to_string(), rs)
+            })
+            .collect();
+        // A pair the texts give is in the table, and the table holds no pair
+        // the texts do not give (nothing guessed).
+        assert_eq!(table, named);
+        // Every switch the viewer reads is in one list only.
+        let not_mapped: Vec<&str> = NOT_MAPPED.iter().map(|(f, _)| *f).collect();
+        for f in &view {
+            let n = [
+                table.contains_key(f),
+                not_mapped.contains(&f.as_str()),
+                VIEWER_OWN.contains(&f.as_str()),
+            ]
+            .iter()
+            .filter(|x| **x)
+            .count();
+            assert_eq!(
+                n, 1,
+                "{f}: in READING_SWITCHES, NOT_MAPPED or VIEWER_OWN, once"
+            );
+        }
+        for f in not_mapped.iter().chain(VIEWER_OWN) {
+            assert!(view.contains(*f), "{f}: not a switch of the viewer");
+        }
+        // An own switch's first sentence speaks of no rule.
+        for s in usage_sentences() {
+            let flag = s.split(' ').next().unwrap();
+            if !VIEWER_OWN.contains(&flag) || s[flag.len()..].starts_with(" [") {
+                continue;
+            }
+            let first = s.split(". ").next().unwrap();
+            for w in ["pending", " rule", "assumption", "hypothes"] {
+                assert!(
+                    !first.contains(w),
+                    "{flag} is in VIEWER_OWN, and its text says {w:?}"
+                );
+            }
+        }
+        // The gap, visible: the switches that may rest on a rule no text
+        // of theirs names.
+        println!("not mapped yet: {}", NOT_MAPPED.len());
+        for (f, why) in NOT_MAPPED {
+            println!("  {f}: {why}");
+        }
+    }
+
+    #[test]
+    fn the_measured_level_refuses_a_refuted_or_pending_reading() {
+        use fo4_scene::hypotheses::{refuted_note, status_word};
+        let timeline = "m d - --headless --timeline t --at 1 --eye-height 1 --out a.png";
+        let frame = "m d C --headless --eye 1,2,3 --look 4,5,6 --out a.png";
+        // Refuted: the dead actor lying, refused at the default level with
+        // the rule and its status, taken with --under-hypotheses or --strict.
+        let lying = "timeline_dead_actor_lying_placeholder_v1";
+        let note = refuted_note(lying).expect("refuted");
+        let e = parse(&args(&format!("{timeline} --timeline-dead-lying"))).unwrap_err();
+        assert_eq!(
+            e,
+            format!("--timeline-dead-lying: --measured turns on measured rules only, and it turns on rules that are not measured ({lying}, {note}) (take it out, or give --under-hypotheses: --measured is the viewer's default level)")
+        );
+        assert_eq!(
+            parse(&args(&format!(
+                "{timeline} --measured --timeline-dead-lying"
+            )))
+            .unwrap_err(),
+            e
+        );
+        for level in ["--under-hypotheses", "--strict"] {
+            assert!(
+                parse(&args(&format!("{timeline} {level} --timeline-dead-lying"))).is_ok(),
+                "{level}"
+            );
+        }
+        // Pending: a static drawn despite its fields.
+        let fields = "refr_static_fields_render_unchanged_v1";
+        assert_eq!(status_word(fields), Some("pending"));
+        let e = parse(&args(&format!("{frame} --draw-static-fields"))).unwrap_err();
+        assert!(
+            e.starts_with("--draw-static-fields: --measured turns on measured rules only"),
+            "{e}"
+        );
+        assert!(e.contains(&format!("({fields}, pending)")), "{e}");
+        assert!(e.ends_with("(take it out, or give --under-hypotheses: --measured is the viewer's default level)"), "{e}");
+        for level in ["--under-hypotheses", "--strict"] {
+            assert!(
+                parse(&args(&format!("{frame} {level} --draw-static-fields"))).is_ok(),
+                "{level}"
+            );
+        }
+        // Supported: the child's agreeing flag, taken at every level.
+        assert_eq!(
+            status_word("xesp_child_flag_agrees_chain_v1"),
+            Some("supported")
+        );
+        for level in ["", "--measured", "--under-hypotheses", "--strict"] {
+            assert!(
+                parse(&args(&format!("{frame} {level} --draw-child-flag-agrees"))).is_ok(),
+                "{level}"
+            );
+        }
+        // The same words as the measured preset's (one source).
+        let r = fo4_scene::hypotheses::not_measured(&[fields], &[]);
+        assert_eq!(
+            measured_refusal(&args(&format!("{frame} --draw-static-fields"))).unwrap(),
+            fo4_scene::hypotheses::measured_refusal(
+                "--draw-static-fields",
+                &fo4_scene::hypotheses::not_measured_reason(&r),
+                "give --under-hypotheses: --measured is the viewer's default level"
+            )
+        );
+    }
+
     #[test]
     fn a_switch_the_usage_names_says_when_its_reading_is_refuted() {
         use fo4_scene::hypotheses::refuted_note;
@@ -2131,9 +2748,9 @@ mod tests {
         // From the registry: the table's refuted rules, each labelled.
         let mut labelled = 0;
         for (f, rs) in READING_SWITCHES {
-            assert!(USAGE.contains(f), "{f}");
             for r in rs.iter() {
                 if let Some(n) = refuted_note(r) {
+                    assert!(USAGE.contains(f), "{f}");
                     assert!(text.contains(&format!("  {f}: {r} ({n})")), "{f} {r}");
                     labelled += 1;
                 }

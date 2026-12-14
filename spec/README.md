@@ -165,7 +165,10 @@ not a behaviour of the game: no game measurement can support it, and the code tr
 code reads this file: supported rules count at the `Measured` level, pending
 and observed ones only at the `Hypotheses` level, and a refuted rule blocks
 whatever relied on it. The measured preset (`--measured`, play.md) turns on
-supported rules only. A test keeps the table below in step with the registry.
+supported rules only. The viewer's `--measured` level (its default) refuses,
+in the preset's words, a switch whose reading rests on a rule that is not
+supported (`apps/fo4-view/src/cli.rs`, `READING_SWITCHES`); its
+`--under-hypotheses` takes them, and `--strict` takes them as before. A test keeps the table below in step with the registry.
 
 The published results behind supported rules are replayed against the engine's
 rule code by `crates/fo4-play/tests/published_results.rs`; what each results

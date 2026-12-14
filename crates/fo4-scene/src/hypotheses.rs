@@ -588,6 +588,52 @@ pub fn refuted_by(rule: &str) -> Option<&'static str> {
 pub fn refuted_note(rule: &str) -> Option<String> {
     refuted_by(rule).map(|b| format!("refuted by {b}, kept for old runs"))
 }
+/// The registry's status word of `rule` (`supported`, `pending`,
+/// `observed`, `convention`, `refuted`), from its first row, as
+/// `fo4_vm::rules::status` reads it.
+pub fn status_word(rule: &str) -> Option<&'static str> {
+    REGISTRY.lines().find_map(|row| {
+        let mut c = row.split('\t');
+        (c.next() == Some(rule)).then(|| c.nth(4)).flatten()
+    })
+}
+/// The rules of a reading that a measured level does not take, each with
+/// its status: every one not `supported`, and every one of `waiting` (a
+/// supported rule held for the rest of its statement), as `RULE, STATUS`
+/// (a refuted rule's [`refuted_note`], `waiting`, the registry's word, or
+/// `unregistered`). One source for the measured preset
+/// (`fo4_vm::preset`, `--measured` of `quest_run`) and the viewer's
+/// `--measured` level (`fo4-view`).
+pub fn not_measured(rules: &[&str], waiting: &[&str]) -> Vec<String> {
+    rules
+        .iter()
+        .filter(|r| !(status_word(r) == Some("supported") && !waiting.contains(r)))
+        .map(|r| {
+            let s = if let Some(n) = refuted_note(r) {
+                n
+            } else if waiting.contains(r) {
+                "waiting".to_string()
+            } else {
+                status_word(r).unwrap_or("unregistered").to_string()
+            };
+            format!("{r}, {s}")
+        })
+        .collect()
+}
+/// Why a measured level refuses a reading's switch: the rules
+/// [`not_measured`] names.
+pub fn not_measured_reason(not: &[String]) -> String {
+    format!(
+        "it turns on rules that are not measured ({})",
+        not.join("; ")
+    )
+}
+/// The refusal a measured level gives the switch `x`, for the reason `why`,
+/// with the way on (`how`): the measured preset's (`run without
+/// --measured`) and the viewer's (`give --under-hypotheses`) words.
+pub fn measured_refusal(x: &str, why: &str, how: &str) -> String {
+    format!("{x}: --measured turns on measured rules only, and {why} (take it out, or {how})")
+}
 /// The rule's name as the overlay and the census write it: a refuted rule
 /// followed by its [`refuted_note`] in parentheses, any other as it is.
 pub fn named(rule: &str) -> String {

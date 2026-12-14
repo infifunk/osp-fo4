@@ -32,24 +32,24 @@ pub struct Switches {
     /// A free-running controller of an effect shader's emissive multiple
     /// (EffectShaderControlledVariable 0) runs on the clock and gives the
     /// base colour scale the frame multiplies in
-    /// (`effect_clock_emissive_multiple_v1`).
+    /// (`effect_clock_emissive_multiple_v1`, `--clock-emissive-multiple`).
     pub emissive_multiple: bool,
     /// The same for the emissive colour (EffectShaderControlledColor 0),
-    /// the base colour's RGB (`effect_clock_emissive_colour_v1`).
+    /// the base colour's RGB (`effect_clock_emissive_colour_v1`, `--clock-emissive-colour`).
     pub emissive_colour: bool,
     /// The same for the four falloff fields (EffectShaderControlledVariable
-    /// 1 to 4), the angles read as degrees (`effect_clock_falloff_v1`).
+    /// 1 to 4), the angles read as degrees (`effect_clock_falloff_v1`, `--clock-falloff`).
     pub falloff: bool,
     /// A free-running transform controller's translation keys move its
-    /// node on the clock (`nif_clock_transform_translation_v1`).
+    /// node on the clock (`nif_clock_transform_translation_v1`, `--clock-translation`).
     pub translation: bool,
     /// The same for quaternion rotation keys
-    /// (`nif_clock_transform_rotation_quaternion_v1`).
+    /// (`nif_clock_transform_rotation_quaternion_v1`, `--clock-rotation`).
     pub rotation: bool,
     /// The same for rotation keys stored as three angle key groups
-    /// (`nif_clock_transform_rotation_xyz_v1`).
+    /// (`nif_clock_transform_rotation_xyz_v1`, `--clock-rotation-xyz`).
     pub rotation_xyz: bool,
-    /// The same for scale keys (`nif_clock_transform_scale_v1`).
+    /// The same for scale keys (`nif_clock_transform_scale_v1`, `--clock-scale`).
     pub scale: bool,
 }
 impl Switches {

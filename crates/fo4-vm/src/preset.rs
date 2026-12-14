@@ -948,32 +948,15 @@ impl Kind {
     /// Why the preset refuses the switch `x`.
     fn refusal(&self, x: &str) -> String {
         let why = match self {
-            Kind::Reading(rs) => {
-                let not: Vec<String> = rs
-                    .iter()
-                    .filter(|r| !(supported(r) && !WAITING.contains(r)))
-                    .map(|r| {
-                        let s = if let Some(n) = fo4_scene::hypotheses::refuted_note(r) {
-                            n
-                        } else if WAITING.contains(r) {
-                            "waiting".to_string()
-                        } else {
-                            rules::status(r).unwrap_or("unregistered").to_string()
-                        };
-                        format!("{r}, {s}")
-                    })
-                    .collect();
-                format!(
-                    "it turns on rules that are not measured ({})",
-                    not.join("; ")
-                )
-            }
+            Kind::Reading(rs) => fo4_scene::hypotheses::not_measured_reason(
+                &fo4_scene::hypotheses::not_measured(rs, &WAITING),
+            ),
             Kind::Wider(_, more) => format!("it also answers {more}"),
             Kind::Assumption => "it stands for what the running game decides".to_string(),
             Kind::Cut => "it takes a part of the game out of the run".to_string(),
             Kind::Caller(_) => String::new(),
         };
-        format!("{x}: --measured turns on measured rules only, and {why} (take it out, or run without --measured)")
+        fo4_scene::hypotheses::measured_refusal(x, &why, "run without --measured")
     }
 }
 
