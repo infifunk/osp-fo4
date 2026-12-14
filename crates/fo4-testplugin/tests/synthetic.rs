@@ -563,3 +563,25 @@ fn fixed_object_ids_keep_earlier_ids_and_flags_reach_the_record() {
         "CaseObjectId"
     );
 }
+
+/// A condition whose alias bit (0x02) is set names an alias index in its
+/// parameter, not a FormID (`cond_flag_parameters_v1`): the FormID check
+/// leaves it unchecked; without the bit a zero parameter is a FormID zero.
+#[test]
+fn alias_flagged_parameters_are_not_formids() {
+    let with = |flags: u8| -> String {
+        let mut v: serde_json::Value = serde_json::from_str(CASE).unwrap();
+        let stages = v["quests"][0]["stages"].as_array_mut().unwrap();
+        stages.push(serde_json::json!({"stage": 30, "entries": [{"conditions": [
+            {"function": 1, "op": 4, "value": 178.0, "param1": 0, "run_on": 2,
+             "reference": "ours:marker", "flags": flags}
+        ]}]}));
+        let c: Case = serde_json::from_value(v).unwrap();
+        let o = built(&c);
+        let r = check_alone("synthetic_lab.esp", &o.bytes);
+        assert_eq!(r.ok(), flags & 0x02 != 0, "{}", r.text());
+        r.text()
+    };
+    assert!(with(0x02).contains("parameters of function 1"));
+    assert!(with(0).contains("function 1 parameter 1: FormID zero"));
+}

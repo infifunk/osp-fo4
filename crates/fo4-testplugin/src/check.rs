@@ -690,7 +690,14 @@ fn condition_words(c: &[u8; 32], what: &str, w: &mut Vec<Word>, r: &mut Report) 
             what: format!("{what} global"),
         });
     }
-    match PARAM1.iter().find(|(f, _)| *f == c.function) {
+    // With the alias or package-data bit the parameters are an alias index
+    // or package data, not FormIDs (`cond_flag_parameters_v1`): unchecked.
+    let named = c.byte0 & (flag::ALIASES | flag::PACK_DATA) == 0;
+    match PARAM1
+        .iter()
+        .find(|(f, _)| *f == c.function)
+        .filter(|_| named)
+    {
         Some((_, want)) => w.push(Word {
             raw: c.param1,
             want,
