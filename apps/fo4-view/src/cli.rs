@@ -2241,9 +2241,10 @@ mod tests {
             include_str!("../../../crates/fo4-scene/src/light.rs"),
             include_str!("../../../crates/fo4-scene/src/clock.rs"),
             include_str!("../../../crates/fo4-scene/src/char_graph.rs"),
-        ];
+        ]
+        .map(unix);
         let first = |t: &str| t.split(' ').next().unwrap_or("").to_string();
-        for src in sources {
+        for src in &sources {
             let lines: Vec<&str> = src.lines().map(str::trim).collect();
             let mut doc: Vec<&str> = Vec::new();
             for (i, l) in lines.iter().enumerate() {
@@ -2338,16 +2339,22 @@ mod tests {
         out.into_iter().filter(|s| s.starts_with("--")).collect()
     }
 
+    /// A source as these tests read it: every line ending `\n`, whatever
+    /// the checkout gives (a Windows checkout may hold `\r\n`).
+    fn unix(text: &str) -> String {
+        text.replace("\r\n", "\n")
+    }
+
     /// Every switch the window and the frame read: the parser's own and
     /// the clock's, the light step's and the pose's.
     fn viewer_switches() -> std::collections::BTreeSet<String> {
-        let src = include_str!("cli.rs");
+        let src = unix(include_str!("cli.rs"));
         let parse = &src
             [src.find("pub fn parse(args").unwrap()..src.find("#[cfg(test)]\nmod tests").unwrap()];
-        let light = include_str!("../../../crates/fo4-scene/src/light.rs");
+        let light = unix(include_str!("../../../crates/fo4-scene/src/light.rs"));
         let light = &light[light.find("const FLAGS").unwrap()..];
         let light = &light[..light.find("];").unwrap()];
-        let pose = include_str!("../../../crates/fo4-scene/src/char_graph.rs");
+        let pose = unix(include_str!("../../../crates/fo4-scene/src/char_graph.rs"));
         let pose = &pose[pose.find("pub fn set_flag").unwrap()..];
         let pose = &pose[..pose.find("_ =>").unwrap()];
         let mut out = std::collections::BTreeSet::new();
@@ -2373,6 +2380,12 @@ mod tests {
 
     #[test]
     fn the_reading_table_is_what_the_switches_texts_name() {
+        // A checkout with `\r\n` line ends (Windows) reads the same.
+        let crlf = include_str!("cli.rs")
+            .replace("\r\n", "\n")
+            .replace('\n', "\r\n");
+        assert_eq!(unix(&crlf), unix(include_str!("cli.rs")));
+        assert!(unix(&crlf).contains("#[cfg(test)]\nmod tests"));
         let view = viewer_switches();
         let mut named: std::collections::BTreeMap<String, Vec<String>> = Default::default();
         for (f, r) in named_pairs() {

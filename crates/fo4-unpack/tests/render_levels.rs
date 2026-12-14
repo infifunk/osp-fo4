@@ -22,6 +22,12 @@ const OWN: &[&str] = &[
     "--under-hypotheses",
 ];
 
+/// A source as this test reads it: every line ending `\n`, whatever the
+/// checkout gives (a Windows checkout may hold `\r\n`).
+fn unix(text: &str) -> String {
+    text.replace("\r\n", "\n")
+}
+
 fn quoted_switches(text: &str) -> BTreeSet<String> {
     text.split('"')
         .enumerate()
@@ -38,7 +44,12 @@ fn quoted_switches(text: &str) -> BTreeSet<String> {
 
 #[test]
 fn every_switch_of_the_render_is_in_one_list() {
-    let src = include_str!("../examples/render.rs");
+    // A checkout with `\r\n` line ends (Windows) reads the same.
+    let crlf = include_str!("../examples/render.rs")
+        .replace("\r\n", "\n")
+        .replace('\n', "\r\n");
+    assert_eq!(unix(&crlf), unix(include_str!("../examples/render.rs")));
+    let src = unix(include_str!("../examples/render.rs"));
     let parse = &src[src.find("let mut rest = args[4..].iter();").unwrap()
         ..src.find("let policy = match level_name").unwrap()];
     let not_mapped = &src[src.find("const NOT_MAPPED").unwrap()..];
@@ -49,10 +60,10 @@ fn every_switch_of_the_render_is_in_one_list() {
             .iter()
             .map(|f| f.to_string()),
     );
-    let light = include_str!("../../fo4-scene/src/light.rs");
+    let light = unix(include_str!("../../fo4-scene/src/light.rs"));
     let light = &light[light.find("const FLAGS").unwrap()..];
     switches.extend(quoted_switches(&light[..light.find("];").unwrap()]));
-    let pose = include_str!("../../fo4-scene/src/char_graph.rs");
+    let pose = unix(include_str!("../../fo4-scene/src/char_graph.rs"));
     let pose = &pose[pose.find("pub fn set_flag").unwrap()..];
     switches.extend(quoted_switches(&pose[..pose.find("_ =>").unwrap()]));
     let table: BTreeSet<&str> = fo4_scene::hypotheses::READING_SWITCHES
